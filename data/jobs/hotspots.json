@@ -1,0 +1,138 @@
+{
+  "verifiedOn": "2026-09-30",
+  "note": "Hours and menus change; each entry links its sources. Prices are left out on purpose.",
+  "hotspots": {
+    "toit": {
+      "name": "Toit",
+      "category": "Brewpub",
+      "blurb": "One of Bengaluru's first microbreweries, on 100 Feet Road.",
+      "order": [
+        {
+          "item": "Basmati Blonde",
+          "detail": "Toit's flagship brew, made with basmati rice"
+        },
+        { "item": "Tint-In-Wit", "detail": "Belgian-style wheat beer" },
+        {
+          "item": "Nitro Stout",
+          "detail": "Creamy, nitrogen-poured dark beer"
+        },
+        { "item": "Banger Lager", "detail": "Crisp, easy lager" },
+        {
+          "item": "Hefeweizen / Red Ale / India Pale Ale",
+          "detail": "The rest of the regular taps"
+        }
+      ],
+      "hours": "8:30 AM to 1:00 AM, daily",
+      "address": "298, 100 Feet Road, Indiranagar 2nd Stage, Bengaluru 560038 (by Namma Metro pillar 62)",
+      "phone": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Toit+Brewpub+298+100+Feet+Road+Indiranagar+Bengaluru",
+      "website": "https://toit.in/restaurant/toit-bangalore/",
+      "sources": [
+        "https://toit.in/restaurant/toit-bangalore/",
+        "https://www.mappls.com/place-toit+indiranagar-no+298-100+feet+road-2nd+stage-indiranagar-bengaluru-karnataka-560038-yw463x"
+      ]
+    },
+    "mtr": {
+      "name": "MTR 1924",
+      "category": "South Indian tiffin room",
+      "blurb": "Mavalli Tiffin Rooms, serving Bengaluru since 1924. MTR says it invented rava idli here.",
+      "order": [
+        {
+          "item": "Rava idli",
+          "detail": "Steamed semolina cakes with curd, cashew, curry leaves and mustard seeds"
+        },
+        {
+          "item": "Masala dosa",
+          "detail": "Ghee-roasted rice-and-lentil crepe stuffed with spiced potato"
+        },
+        {
+          "item": "Filter coffee",
+          "detail": "Chikkamagaluru beans, roasted and ground fresh twice a day"
+        }
+      ],
+      "hours": "Closed Mondays. Breakfast 7:00 AM to 12:30 PM, lunch 12:30 to 3:30 PM, afternoon tiffin 3:30 to 7:30 PM, evening 7:30 to 9:30 PM",
+      "address": "#305, 1st Stage, 100 Feet Road, Indiranagar, Bengaluru 560038",
+      "phone": "+91 98868 94116",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=MTR+Mavalli+Tiffin+Rooms+305+100+Feet+Road+Indiranagar+Bengaluru",
+      "website": "https://mavallitiffinrooms.com/locations/indiranagar",
+      "sources": [
+        "https://mavallitiffinrooms.com/locations/indiranagar",
+        "https://mavallitiffinrooms.com/",
+        "https://en.wikipedia.org/wiki/Mavalli_Tiffin_Rooms"
+      ]
+    },
+    "rameshwaram": {
+      "name": "The Rameshwaram Cafe",
+      "category": "South Indian cafe",
+      "blurb": "The Indiranagar flagship on 100 Feet Road: quick, standing-table breakfast and filter coffee.",
+      "order": [
+        { "item": "Ghee podi idli", "detail": "The one everyone queues for" },
+        {
+          "item": "Filter coffee",
+          "detail": "Traditional South Indian decoction coffee"
+        },
+        {
+          "item": "Vada and dosa",
+          "detail": "The rest of the classic tiffin menu"
+        }
+      ],
+      "hours": "6:30 AM to 1:00 AM, daily (per the outlet's own page; aggregator listings show shorter hours)",
+      "address": "847/1 (Old No. 847/A), Binnamangala 1st Stage, 100 Feet Road, Indiranagar, Bengaluru 560038",
+      "phone": "+91 90711 79191",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=The+Rameshwaram+Cafe+847+100+Feet+Road+Indiranagar+Bengaluru",
+      "website": "https://therameshwaram.cafe/indiranagar",
+      "sources": [
+        "https://therameshwaram.cafe/indiranagar",
+        "https://www.zomato.com/bangalore/the-rameshwaram-cafe-indiranagar-bangalore"
+      ]
+    },
+    "araku": {
+      "name": "ARAKU Coffee",
+      "category": "Specialty coffee cafe and roastery",
+      "blurb": "ARAKU's flagship cafe on 12th Main, with an in-house roastery and India's first SCA-certified coffee academy upstairs.",
+      "order": [
+        {
+          "item": "A manual brew at the Modbar",
+          "detail": "French press, V60, AeroPress, Moka pot or Chemex, brewed in front of you"
+        },
+        { "item": "Signature blend", "detail": "Their house coffee" },
+        {
+          "item": "Micro Climate, Grand Reserve or High Altitude",
+          "detail": "Single-origin ranges from the Araku valley"
+        }
+      ],
+      "hours": "8:00 AM to 11:00 PM, Monday to Sunday",
+      "address": "968, 12th Main Road, HAL 2nd Stage, Doopanahalli, Indiranagar, Bengaluru 560008",
+      "phone": "+91 90003 94000",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=ARAKU+Coffee+968+12th+Main+Indiranagar+Bengaluru",
+      "website": "https://www.arakucoffee.in/pages/bangalore",
+      "sources": ["https://www.arakucoffee.in/pages/bangalore"]
+    },
+    "paperandpie": {
+      "name": "Paper & Pie",
+      "category": "Cafe",
+      "blurb": "A white three-storey cafe on 100 Feet Road built for the creator crowd, with podcast and conference rooms.",
+      "order": [
+        {
+          "item": "Spinach and ricotta ravioli",
+          "detail": "Burnt butter and sage sauce"
+        },
+        {
+          "item": "Signature chicken quiche",
+          "detail": "Chicken and leek custard in flaky pastry"
+        },
+        { "item": "Cortado", "detail": "Equal parts espresso and steamed milk" }
+      ],
+      "hours": "8:00 AM to 11:00 PM (from delivery-app listings; confirm before you go)",
+      "address": "Metro Pillar 55, 842/A, 100 Feet Road, Indiranagar 1st Stage, Bengaluru 560038",
+      "phone": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Paper+%26+Pie+842%2FA+100+Feet+Road+Indiranagar+Bengaluru",
+      "website": null,
+      "sources": [
+        "https://www.district.in/dining/bangalore/paper-and-pie-indiranagar-bangalore",
+        "https://www.zomato.com/bangalore/paper-and-pie-indiranagar-bangalore/menu",
+        "https://boldoutline.in/paper-pies-exuberance-is-the-perfect-blend-of-calm-flavor.html"
+      ]
+    }
+  }
+}

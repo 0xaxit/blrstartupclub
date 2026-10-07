@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MTR sign faces</title>
+    <style>
+      /* Sign faces for landmarks/mtr.py (MTR 1924, 100 Feet Road, Indiranagar).
+         Rendered to PNG with alpha by signs.mjs. Fonts: Noto Sans Kannada Bold (OFL),
+         Archivo Bold (OFL). */
+      @font-face {
+        font-family: Kan;
+        src: url(NotoSansKannada-Bold.ttf);
+      }
+      @font-face {
+        font-family: Arc;
+        src: url(Archivo-Bold.ttf);
+      }
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      .tex {
+        display: inline-block;
+        margin: 8px;
+        vertical-align: top;
+      }
+      #kannada {
+        width: 1024px;
+        height: 300px;
+        font: 190px/300px Kan;
+        color: #151313;
+        text-align: center;
+      }
+      #roofboard {
+        width: 1536px;
+        height: 256px;
+        background: linear-gradient(#c8102e, #b50d28 70%, #9c0a22);
+        font: 170px/250px Kan;
+        color: #fff2e6;
+        text-align: center;
+        box-sizing: border-box;
+        border-top: 10px solid #1b1b1b;
+      }
+      #gstin {
+        width: 512px;
+        height: 128px;
+        font: 44px/52px Arc;
+        color: #fff;
+        text-align: right;
+        padding-top: 10px;
+        box-sizing: border-box;
+      }
+      #before {
+        width: 256px;
+        height: 256px;
+        background: #fbfaf6;
+        box-sizing: border-box;
+        border: 4px solid #d8a318;
+        padding: 10px 8px;
+        font: 19px/24px Arc;
+        color: #222;
+        text-align: center;
+      }
+      #before .icons {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 16px;
+      }
+      #before .icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 7px solid #c01822;
+        box-sizing: border-box;
+        font: 26px/50px Arc;
+        color: #c01822;
+      }
+      #before .icon.ok {
+        border-color: #d8a318;
+        color: #d8a318;
+      }
+      #before small {
+        display: block;
+        margin-top: 12px;
+        font-size: 15px;
+        line-height: 19px;
+        color: #444;
+      }
+      #timings {
+        width: 256px;
+        height: 384px;
+        background: #fbfaf6;
+        box-sizing: border-box;
+        padding: 12px 10px;
+        font: 22px/28px Arc;
+        color: #c01822;
+        text-align: center;
+      }
+      #timings b {
+        font-size: 30px;
+        display: block;
+      }
+      #park {
+        width: 512px;
+        height: 96px;
+        background: #f4f4f0;
+        border: 5px solid #222;
+        box-sizing: border-box;
+        font: 34px/86px Arc;
+        color: #111;
+        text-align: center;
+      }
+      #blade {
+        width: 460px;
+        height: 1000px;
+        background: #fbfaf6;
+        border: 14px solid #e9e6de;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #blade img {
+        height: 78%;
+      }
+      #menu {
+        width: 384px;
+        height: 512px;
+        background: #faf8f2;
+        box-sizing: border-box;
+        padding: 20px 22px;
+        font: 17px/25px Arc;
+        color: #222;
+      }
+      #menu img {
+        display: block;
+        height: 70px;
+        margin: 0 auto 8px;
+      }
+      #menu h3 {
+        margin: 6px 0;
+        color: #bd0128;
+        font: 22px Arc;
+      }
+      #menu .row {
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tex" id="kannada">ಎಂಟಿಆರ್</div>
+    <div class="tex" id="roofboard">ಎಂಟಿಆರ್ 1924</div>
+    <div class="tex" id="gstin">GSTIN<br />29AAOFM2551N1ZN</div>
+    <div class="tex" id="before">
+      BEFORE ENTERING
+      <div class="icons">
+        <div class="icon">&#10005;</div>
+        <div class="icon ok">&#10003;</div>
+      </div>
+      <small>PLEASE WAIT FOR<br />YOUR TURN</small>
+    </div>
+    <div class="tex" id="timings">
+      <b>TIMINGS</b>
+      7.00 AM - 9.30 PM<br />
+      <b>LUNCH</b>
+      12.30 PM - 3.30 PM<br />
+      <b>DINNER</b>
+      7.30 PM - 9.30 PM<br />
+      MONDAY HOLIDAY
+    </div>
+    <div class="tex" id="park">PARK AT YOUR OWN RISK</div>
+    <div class="tex" id="blade"><img src="mtr_logo.svg" alt="MTR" /></div>
+    <div class="tex" id="menu">
+      <img src="mtr_logo.svg" alt="MTR" />
+      <h3>BREAKFAST</h3>
+      <div class="row"><span>Rava Idli</span></div>
+      <div class="row"><span>Masala Dosa</span></div>
+      <div class="row"><span>Khara Bath</span></div>
+      <div class="row"><span>Kesari Bath</span></div>
+      <div class="row"><span>Vada</span></div>
+      <h3>EVENING TIFFIN</h3>
+      <div class="row"><span>Bisibele Bath</span></div>
+      <div class="row"><span>Chow Chow Bath</span></div>
+      <div class="row"><span>Filter Coffee</span></div>
+    </div>
+  </body>
+</html>

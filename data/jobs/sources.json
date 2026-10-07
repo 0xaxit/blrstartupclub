@@ -1,0 +1,53 @@
+{
+  "researchedOn": "2026-09-30",
+  "companies": {
+    "postman": {
+      "name": "Postman",
+      "careersUrl": "https://www.postman.com/company/careers/open-positions/",
+      "ats": "Workday (postman.wd108.myworkdayjobs.com), mirrored by a public JSON feed",
+      "api": "GET https://www.postman.com/_mk-www-next/api-cache/careers-jobs.json",
+      "notes": "The open-positions page loads this feed client-side ({jobs:[{id,title,url,location,department,updated_at}]}). Job urls point at Workday. Greenhouse boards-api has no 'postman' board (404), despite third-party aggregators saying so. Bengaluru is written 'Bangalore, India'.",
+      "liveFetch": "works from datacenter IPs"
+    },
+    "pixxel": {
+      "name": "Pixxel",
+      "careersUrl": "https://pixxel.darwinbox.in/ms/candidate/careers",
+      "ats": "Darwinbox",
+      "api": "GET https://pixxel.darwinbox.in/ms/candidateapi/job?page=1&limit=100 (JSON: message.jobs[])",
+      "notes": "Job url: /ms/candidate/careers/<id>. The API is behind a Cloudflare bot check: it answers in a real browser but returns 403 to curl and Node fetch, including from m071. The route still tries it and falls back to the snapshot, which data/jobs/refresh-snapshots.mjs regenerates with headless Chromium.",
+      "liveFetch": "blocked for server-side fetch (403); snapshot via Playwright"
+    },
+    "devfolio": {
+      "name": "Devfolio",
+      "careersUrl": "https://devfolio.co/jobs",
+      "ats": "Notion public database (devfolio.notion.site 'Join us @ Devfolio' > All roles)",
+      "api": "POST https://devfolio.notion.site/api/v3/queryCollection (collection 7131036e-12ce-435d-8da1-5f662686570c, view a279bdbe-4514-4a5e-86aa-1eca73093e7f)",
+      "notes": "The database has 9 rows. On 2026-09-30 eight are real roles all tagged Type = 'Not actively hiring' and one is the template row 'Name your role'. The route only treats a row as an opening when its Type is not 'Not actively hiring', so Devfolio correctly shows zero openings today and links to the careers page.",
+      "liveFetch": "works"
+    },
+    "mokobara": {
+      "name": "Mokobara",
+      "careersUrl": "https://careers.mokobara.com/",
+      "ats": "FosterClub talent portal (mokobara.fosterclub.io); careers.mokobara.com is a creative-team page that says 'No openings right now'",
+      "api": "POST https://talent.fosterclub.io/job/api/v1/enterprise/e1e488c8-ad21-4a20-b1b8-0443930741b1/job/career-page-list  body {pageNumber,recordsPerPage,search:'{}',sortBy:'job_title',showAll:false}",
+      "notes": "Six retail sales roles, all posted in 2023 (Bangalore, Mumbai, Pune, Delhi, Hyderabad), remain published by FosterClub. They are archived in the game and shown without application links. Mokobara's own creative-team careers page says 'No openings right now' on 2026-09-30. Job url on FosterClub: /career-detail/<job_uuid>. Email fallback: careers@mokobara.com.",
+      "liveFetch": "works"
+    },
+    "chumbak": {
+      "name": "Chumbak",
+      "careersUrl": "https://www.chumbak.com/pages/careers",
+      "ats": "none found (Shopify page with culture copy only; no job feed)",
+      "api": null,
+      "notes": "Probed greenhouse, lever, ashby: no board. The careers page has no listings. LinkedIn/Indeed/Wellfound list Chumbak roles but block scraping, so nothing is shown rather than anything invented.",
+      "liveFetch": "not available"
+    },
+    "kinara": {
+      "name": "Kinara Capital",
+      "careersUrl": "https://kinaracapital.com/careers/",
+      "ats": "careers.kinaracapital.com (Akamai-hosted portal, linked from the APPLY NOW button)",
+      "api": null,
+      "notes": "careers.kinaracapital.com fails the TLS handshake (TLSV1_ALERT_INTERNAL_ERROR) from m071, WebFetch and a local curl, and kinaracapital.com returns a Cloudflare block to datacentre IPs. No public feed could be read, so the board shows no listings and links to the careers page.",
+      "liveFetch": "not available"
+    }
+  }
+}

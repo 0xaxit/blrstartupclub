@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   description:
-    "An interactive LEGO-style 3D model of the Devfolio 2586 building in Bengaluru, built in Blender and rendered with three.js.",
-  title: "Devfolio 2586 — LEGO landmark",
+    "Explore Indiranagar, Bengaluru's startup mile, as an interactive photoreal 3D map: fly to the offices of Devfolio, Postman, Pixxel, Chumbak, Mokobara and Kinara Capital.",
+  title: "Indiranagar in 3D — blr startup club",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

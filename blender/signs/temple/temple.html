@@ -1,0 +1,523 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Temple textures: painted-relief atlas (2048²) + rangoli (1024², alpha).
+      Region map (px, origin top-left) — must match REGIONS in blender/props/temple.py:
+        friezeDeity  0,0      2048x256   8 cells 256²   niche + deity row
+        lotus        0,256    2048x128   16 cells 128²  lotus petals + beads
+        kuduBand     0,384    2048x128   16 cells 128²  small kudu arches
+        scales       0,512    1024x1024  scale-tile roof (tileable)
+        niches       1024,512 1024x512   4 cells 256x512 deity niches
+        gable        1024,1024 512x512   sala gable end (kirtimukha)
+        stripes      1536,1024 512x256   red/white compound-wall stripes
+        pilaster     1536,1280 512x256   4 cells 128x256 painted pilasters
+        stone        1024,1536 512x512   granite floor tiles
+        sanctum      1536,1536 512x512   inner sanctum wall with idol + lamps
+        granite      0,1536   1024x512   4 cells 256x512 carved stone niches
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      #atlas {
+        width: 2048px;
+        height: 2048px;
+        position: relative;
+        background: #efe3c8;
+      }
+      #rangoli {
+        width: 1024px;
+        height: 1024px;
+      }
+      svg {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="atlas"></div>
+    <div id="rangoli"></div>
+    <script>
+      const C = {
+        pink: "#DC918A",
+        rose: "#C46E66",
+        teal: "#7DBFC3",
+        sky: "#A9D8DA",
+        cream: "#F3E7CD",
+        ochre: "#D9A441",
+        gold: "#E6B94E",
+        red: "#B84A40",
+        dark: "#43302F",
+        blue: "#6FA2D6",
+        green: "#8BC098",
+        peach: "#EBB897",
+        white: "#F8F1E3",
+        purple: "#8E6CB4",
+        line: "#5B3D37",
+      };
+      let seed = 2586;
+      const rnd = () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const pick = (a) => a[Math.floor(rnd() * a.length)];
+      const f = (n) => n.toFixed(1);
+
+      const DEFS = `
+        <defs>
+          <filter id="relief" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="1.6" dy="2.4" stdDeviation="1.3" flood-color="#2a1a18" flood-opacity="0.55"/>
+          </filter>
+          <filter id="reliefBig" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="3" dy="5" stdDeviation="2.5" flood-color="#2a1a18" flood-opacity="0.5"/>
+          </filter>
+          <radialGradient id="recess" cx="50%" cy="40%" r="70%">
+            <stop offset="0" stop-color="#8a5c56"/><stop offset="1" stop-color="#3d2826"/>
+          </radialGradient>
+          <linearGradient id="round" x1="0" x2="1">
+            <stop offset="0" stop-color="#000" stop-opacity="0.22"/>
+            <stop offset="0.35" stop-color="#fff" stop-opacity="0.18"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0.28"/>
+          </linearGradient>
+          <linearGradient id="vshade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.25"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0.25"/>
+          </linearGradient>
+          <radialGradient id="lamp" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#fff6c8"/><stop offset="0.3" stop-color="#ffc24a" stop-opacity="0.9"/>
+            <stop offset="1" stop-color="#ff8a00" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="scaleG" cx="50%" cy="20%" r="80%">
+            <stop offset="0" stop-color="#EFA08E"/><stop offset="0.65" stop-color="#D9776A"/>
+            <stop offset="1" stop-color="#B85A50"/>
+          </radialGradient>
+        </defs>`;
+
+      /** Painted deity in relief. (cx, base) = bottom centre, H = full height in px. */
+      function deity(cx, base, H, o = {}) {
+        const s = H / 108;
+        const skin =
+          o.skin || pick([C.peach, C.blue, C.green, C.peach, C.white]);
+        const cloth =
+          o.cloth || pick([C.pink, C.ochre, C.red, C.teal, C.purple]);
+        const sit = o.sit ?? rnd() < 0.3;
+        const four = o.four ?? rnd() < 0.6;
+        const X = (d) => f(cx + d * s);
+        const Y = (d) => f(base - d * s);
+        const sw = f(0.9 * s);
+        let g = `<g filter="url(#relief)" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round">`;
+        // lotus pedestal
+        g += `<path d="M${X(-24)} ${Y(0)} L${X(24)} ${Y(0)} L${X(20)} ${Y(8)} L${X(-20)} ${Y(8)} Z" fill="${C.rose}"/>`;
+        for (let i = -3; i <= 3; i++) {
+          g += `<ellipse cx="${X(i * 6.5)}" cy="${Y(8)}" rx="${f(3.6 * s)}" ry="${f(3.2 * s)}" fill="${C.pink}"/>`;
+        }
+        const lift = sit ? -27 : 0;
+        if (sit) {
+          g += `<path d="M${X(-24)} ${Y(10)} Q${X(0)} ${Y(4)} ${X(24)} ${Y(10)} Q${X(26)} ${Y(24)} ${X(10)} ${Y(30)} L${X(-10)} ${Y(30)} Q${X(-26)} ${Y(24)} ${X(-24)} ${Y(10)} Z" fill="${cloth}"/>`;
+          g += `<ellipse cx="${X(-13)}" cy="${Y(12)}" rx="${f(4 * s)}" ry="${f(2.5 * s)}" fill="${skin}"/>`;
+          g += `<ellipse cx="${X(13)}" cy="${Y(12)}" rx="${f(4 * s)}" ry="${f(2.5 * s)}" fill="${skin}"/>`;
+        } else {
+          g += `<ellipse cx="${X(-6)}" cy="${Y(10)}" rx="${f(4.5 * s)}" ry="${f(2.4 * s)}" fill="${skin}"/>`;
+          g += `<ellipse cx="${X(6)}" cy="${Y(10)}" rx="${f(4.5 * s)}" ry="${f(2.4 * s)}" fill="${skin}"/>`;
+          g += `<path d="M${X(-11)} ${Y(56)} L${X(11)} ${Y(56)} L${X(15)} ${Y(12)} L${X(-15)} ${Y(12)} Z" fill="${cloth}"/>`;
+          g += `<path d="M${X(-4)} ${Y(54)} L${X(-6)} ${Y(14)} M${X(4)} ${Y(54)} L${X(6)} ${Y(14)} M${X(0)} ${Y(50)} L${X(0)} ${Y(14)}" fill="none" stroke-opacity="0.5"/>`;
+        }
+        const b = lift;
+        // torso
+        g += `<path d="M${X(-14)} ${Y(b + 79)} L${X(14)} ${Y(b + 79)} L${X(10)} ${Y(b + 55)} L${X(-10)} ${Y(b + 55)} Z" fill="${skin}"/>`;
+        g += `<rect x="${X(-11)}" y="${Y(b + 58)}" width="${f(22 * s)}" height="${f(4 * s)}" fill="${C.gold}"/>`;
+        // arms
+        const arm = (pts, col) => {
+          g += `<path d="M${pts.map(([x, y]) => `${X(x)} ${Y(b + y)}`).join(" L")}" fill="none" stroke="${C.line}" stroke-width="${f(7.5 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          g += `<path d="M${pts.map(([x, y]) => `${X(x)} ${Y(b + y)}`).join(" L")}" fill="none" stroke="${col}" stroke-width="${f(5.5 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        };
+        if (four) {
+          arm(
+            [
+              [-12, 77],
+              [-22, 84],
+              [-24, 94],
+            ],
+            skin
+          );
+          arm(
+            [
+              [12, 77],
+              [22, 84],
+              [24, 94],
+            ],
+            skin
+          );
+          g += `<circle cx="${X(-24)}" cy="${Y(b + 99)}" r="${f(5 * s)}" fill="${C.gold}"/>`;
+          g += `<circle cx="${X(-24)}" cy="${Y(b + 99)}" r="${f(2 * s)}" fill="${C.red}"/>`;
+          g += `<path d="M${X(21)} ${Y(b + 96)} Q${X(24)} ${Y(b + 106)} ${X(28)} ${Y(b + 97)} Z" fill="${C.white}"/>`;
+        }
+        arm(
+          [
+            [-13, 76],
+            [-19, 64],
+            [-15, 56],
+          ],
+          skin
+        );
+        arm(
+          [
+            [13, 76],
+            [19, 66],
+            [18, 74],
+          ],
+          skin
+        );
+        // necklace + head + crown
+        g += `<path d="M${X(-9)} ${Y(b + 78)} Q${X(0)} ${Y(b + 66)} ${X(9)} ${Y(b + 78)}" fill="none" stroke="${C.gold}" stroke-width="${f(2.2 * s)}"/>`;
+        g += `<ellipse cx="${X(0)}" cy="${Y(b + 86)}" rx="${f(7 * s)}" ry="${f(8 * s)}" fill="${skin}"/>`;
+        g += `<circle cx="${X(-2.6)}" cy="${Y(b + 87)}" r="${f(0.9 * s)}" fill="${C.line}"/>`;
+        g += `<circle cx="${X(2.6)}" cy="${Y(b + 87)}" r="${f(0.9 * s)}" fill="${C.line}"/>`;
+        g += `<path d="M${X(-7.5)} ${Y(b + 92)} L${X(7.5)} ${Y(b + 92)} L${X(4)} ${Y(b + 106)} L${X(0)} ${Y(b + 110)} L${X(-4)} ${Y(b + 106)} Z" fill="${C.gold}"/>`;
+        g += `<path d="M${X(-6)} ${Y(b + 96)} L${X(6)} ${Y(b + 96)} M${X(-5)} ${Y(b + 100)} L${X(5)} ${Y(b + 100)}" stroke="${C.ochre}" stroke-width="${f(1.2 * s)}"/>`;
+        g += `</g>`;
+        return g;
+      }
+
+      /** Arched niche frame with pilasters; (x, y, w, h) box. */
+      function niche(x, y, w, h, o = {}) {
+        const pw = w * 0.14;
+        const archH = w * 0.36;
+        const ix = x + pw;
+        const iw = w - 2 * pw;
+        const top = y + archH;
+        let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.ground || C.cream}"/>`;
+        // recess with arched top
+        g += `<path d="M${ix} ${y + h} L${ix} ${top} Q${ix} ${y + archH * 0.2} ${x + w / 2} ${y + archH * 0.15} Q${ix + iw} ${y + archH * 0.2} ${ix + iw} ${top} L${ix + iw} ${y + h} Z" fill="url(#recess)"/>`;
+        // halo
+        g += `<ellipse cx="${x + w / 2}" cy="${top + h * 0.22}" rx="${iw * 0.4}" ry="${h * 0.3}" fill="${o.halo || pick([C.teal, C.sky, C.pink])}" opacity="0.8"/>`;
+        g += deity(x + w / 2, y + h - h * 0.03, (h - archH * 0.35) * 0.9, o);
+        // pilasters
+        for (const px of [x, x + w - pw]) {
+          g += `<g filter="url(#relief)" stroke="${C.line}" stroke-width="1">`;
+          g += `<rect x="${f(px)}" y="${y}" width="${f(pw)}" height="${h}" fill="${o.pil || C.teal}"/>`;
+          g += `<rect x="${f(px)}" y="${y}" width="${f(pw)}" height="${h}" fill="url(#round)" stroke="none"/>`;
+          g += `<rect x="${f(px - 1)}" y="${f(y + archH * 0.9)}" width="${f(pw + 2)}" height="${f(h * 0.05)}" fill="${C.gold}"/>`;
+          g += `<rect x="${f(px - 1)}" y="${f(y + h * 0.7)}" width="${f(pw + 2)}" height="${f(h * 0.03)}" fill="${C.pink}"/>`;
+          g += `</g>`;
+        }
+        // arch (torana) band
+        g += `<path d="M${ix - pw * 0.3} ${top + 6} Q${ix} ${y} ${x + w / 2} ${y + 2} Q${ix + iw} ${y} ${ix + iw + pw * 0.3} ${top + 6}" fill="none" stroke="${C.line}" stroke-width="${f(w * 0.07)}" filter="url(#relief)"/>`;
+        g += `<path d="M${ix - pw * 0.3} ${top + 6} Q${ix} ${y} ${x + w / 2} ${y + 2} Q${ix + iw} ${y} ${ix + iw + pw * 0.3} ${top + 6}" fill="none" stroke="${o.arch || C.pink}" stroke-width="${f(w * 0.05)}"/>`;
+        g += `<circle cx="${x + w / 2}" cy="${y + w * 0.05}" r="${f(w * 0.05)}" fill="${C.gold}" stroke="${C.line}"/>`;
+        return g;
+      }
+
+      function kudu(cx, cy, r, col = C.teal) {
+        const R = r;
+        const ri = r * 0.62;
+        const a0 = (-35 * Math.PI) / 180;
+        const a1 = (215 * Math.PI) / 180;
+        const P = (rad, a) =>
+          `${f(cx + rad * Math.cos(a))} ${f(cy - rad * Math.sin(a))}`;
+        let d = `M${P(R, a0)} A${R} ${R} 0 1 0 ${P(R, a1)} L${P(ri, a1)} A${ri} ${ri} 0 1 1 ${P(ri, a0)} Z`;
+        let g = `<g filter="url(#relief)" stroke="${C.line}" stroke-width="1.2">`;
+        g += `<circle cx="${cx}" cy="${cy}" r="${ri}" fill="url(#recess)" stroke="none"/>`;
+        g += `<circle cx="${cx}" cy="${f(cy + ri * 0.1)}" r="${f(ri * 0.45)}" fill="${C.peach}"/>`;
+        g += `<path d="${d}" fill="${col}"/>`;
+        g += `<path d="M${f(cx - r * 0.25)} ${f(cy - R * 0.92)} Q${cx} ${f(cy - R * 1.6)} ${f(cx + r * 0.25)} ${f(cy - R * 0.92)} Z" fill="${C.gold}"/>`;
+        g += `</g>`;
+        return g;
+      }
+
+      function svg(w, h, body) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${DEFS}${body}</svg>`;
+      }
+
+      function place(x, y, w, h, body) {
+        return `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px">${svg(w, h, body)}</div>`;
+      }
+
+      let html = "";
+
+      // --- friezeDeity: 8 cells 256² — niche with deity between slim pilasters
+      {
+        let b = `<rect width="2048" height="256" fill="${C.cream}"/>`;
+        for (let i = 0; i < 8; i++) {
+          b += niche(i * 256 + 8, 14, 240, 236, {
+            ground: pick([C.cream, C.sky, C.pink]),
+            pil: pick([C.teal, C.pink, C.ochre]),
+          });
+        }
+        b += `<rect y="0" width="2048" height="12" fill="${C.teal}"/><rect y="248" width="2048" height="8" fill="${C.rose}"/>`;
+        html += place(0, 0, 2048, 256, b);
+      }
+
+      // --- lotus: 16 cells 128² — bead row, teal fillet, lotus petals
+      {
+        let b = `<rect width="2048" height="128" fill="${C.teal}"/>`;
+        b += `<rect y="0" width="2048" height="30" fill="${C.cream}"/>`;
+        for (let x = 8; x < 2048; x += 16) {
+          b += `<circle cx="${x}" cy="15" r="7" fill="${C.gold}" stroke="${C.line}" filter="url(#relief)"/>`;
+        }
+        b += `<rect y="30" width="2048" height="12" fill="${C.rose}"/>`;
+        for (let x = 0; x < 2048 + 32; x += 32) {
+          b += `<path d="M${x - 15} 128 Q${x - 16} 60 ${x} 48 Q${x + 16} 60 ${x + 15} 128 Z" fill="${C.pink}" stroke="${C.line}" stroke-width="1.5" filter="url(#relief)"/>`;
+          b += `<path d="M${x - 7} 120 Q${x - 7} 72 ${x} 62 Q${x + 7} 72 ${x + 7} 120 Z" fill="${C.cream}" opacity="0.8"/>`;
+        }
+        html += place(0, 256, 2048, 128, b);
+      }
+
+      // --- kuduBand: 16 cells 128² — small kudu arches on a pink ground
+      {
+        let b = `<rect width="2048" height="128" fill="${C.pink}"/>`;
+        b += `<rect width="2048" height="128" fill="url(#vshade)"/>`;
+        for (let i = 0; i < 16; i++) {
+          b += kudu(i * 128 + 64, 74, 38, i % 2 ? C.teal : C.sky);
+        }
+        b += `<rect y="116" width="2048" height="12" fill="${C.ochre}"/>`;
+        html += place(0, 384, 2048, 128, b);
+      }
+
+      // --- scales: tileable fish-scale roof tiles, 8x8 grid (128 px period)
+      {
+        let b = `<rect width="1024" height="1024" fill="${C.rose}"/>`;
+        for (let row = -1; row < 17; row++) {
+          const y = row * 64;
+          const off = row % 2 === 0 ? 0 : 32;
+          for (let col = -1; col < 17; col++) {
+            const x = col * 64 + off;
+            b += `<path d="M${x - 32} ${y} L${x + 32} ${y} L${x + 32} ${y + 34} Q${x + 30} ${y + 66} ${x} ${y + 76} Q${x - 30} ${y + 66} ${x - 32} ${y + 34} Z" fill="url(#scaleG)" stroke="${C.teal}" stroke-width="4" filter="url(#relief)"/>`;
+            b += `<path d="M${x} ${y + 24} L${x} ${y + 64}" stroke="${C.rose}" stroke-width="3" opacity="0.6"/>`;
+          }
+        }
+        html += place(0, 512, 1024, 1024, b);
+      }
+
+      // --- niches: 4 cells 256x512 — tall deity niches for miniature shrines
+      {
+        const opts = [
+          {
+            skin: C.blue,
+            cloth: C.ochre,
+            four: true,
+            sit: false,
+            ground: C.cream,
+            halo: C.pink,
+          },
+          {
+            skin: C.peach,
+            cloth: C.pink,
+            four: false,
+            sit: false,
+            ground: C.sky,
+            halo: C.gold,
+          },
+          {
+            skin: C.white,
+            cloth: C.red,
+            four: true,
+            sit: true,
+            ground: C.cream,
+            halo: C.teal,
+          },
+          {
+            skin: C.green,
+            cloth: C.teal,
+            four: false,
+            sit: false,
+            ground: C.pink,
+            halo: C.cream,
+          },
+        ];
+        let b = "";
+        opts.forEach((o, i) => {
+          b += niche(i * 256, 0, 256, 512, {
+            ...o,
+            pil: [C.pink, C.teal, C.ochre, C.teal][i],
+          });
+        });
+        html += place(1024, 512, 1024, 512, b);
+      }
+
+      // --- gable: concentric horseshoe bands, central niche, kirtimukha at apex
+      {
+        const W = 512;
+        const H = 512;
+        const base = 420;
+        let b = `<rect width="${W}" height="${H}" fill="${C.teal}"/>`;
+        const bands = [
+          [1.0, C.teal],
+          [0.93, C.gold],
+          [0.88, C.pink],
+          [0.74, C.cream],
+          [0.68, C.teal],
+          [0.56, C.ochre],
+          [0.5, C.pink],
+        ];
+        for (const [k, col] of bands) {
+          const rx = 256 * k;
+          const ry = base * k;
+          b += `<path d="M${f(256 - rx)} ${H} L${f(256 - rx)} ${base} A${f(rx)} ${f(ry)} 0 0 1 ${f(256 + rx)} ${base} L${f(256 + rx)} ${H} Z" fill="${col}" stroke="${C.line}" stroke-width="2" filter="url(#reliefBig)"/>`;
+        }
+        // flame / petal rays in the pink band
+        for (let i = 0; i <= 18; i++) {
+          const a = Math.PI - (i * Math.PI) / 18;
+          const cx = 256 + Math.cos(a) * 256 * 0.81;
+          const cy = base - Math.sin(a) * base * 0.81;
+          b += `<circle cx="${f(cx)}" cy="${f(cy)}" r="11" fill="${C.cream}" stroke="${C.line}" stroke-width="1.5" filter="url(#relief)"/>`;
+        }
+        for (let i = 0; i <= 12; i++) {
+          const a = Math.PI - (i * Math.PI) / 12;
+          const cx = 256 + Math.cos(a) * 256 * 0.62;
+          const cy = base - Math.sin(a) * base * 0.62;
+          b += kudu(cx, cy, 14, C.sky);
+        }
+        b += niche(186, 250, 140, 262, {
+          skin: C.blue,
+          cloth: C.ochre,
+          four: true,
+          sit: false,
+          ground: C.pink,
+          pil: C.teal,
+        });
+        // kirtimukha face at apex
+        const kx = 256;
+        const ky = 70;
+        b += `<g filter="url(#reliefBig)" stroke="${C.line}" stroke-width="2">`;
+        b += `<path d="M${kx - 70} ${ky + 20} Q${kx - 90} ${ky - 40} ${kx - 40} ${ky - 55} L${kx - 30} ${ky - 30} Q${kx} ${ky - 60} ${kx + 30} ${ky - 30} L${kx + 40} ${ky - 55} Q${kx + 90} ${ky - 40} ${kx + 70} ${ky + 20} Q${kx + 60} ${ky + 75} ${kx} ${ky + 80} Q${kx - 60} ${ky + 75} ${kx - 70} ${ky + 20} Z" fill="${C.sky}"/>`;
+        b += `<circle cx="${kx - 25}" cy="${ky}" r="15" fill="${C.white}"/><circle cx="${kx + 25}" cy="${ky}" r="15" fill="${C.white}"/>`;
+        b += `<circle cx="${kx - 25}" cy="${ky + 2}" r="6" fill="${C.dark}"/><circle cx="${kx + 25}" cy="${ky + 2}" r="6" fill="${C.dark}"/>`;
+        b += `<path d="M${kx - 38} ${ky + 35} Q${kx} ${ky + 20} ${kx + 38} ${ky + 35} Q${kx} ${ky + 78} ${kx - 38} ${ky + 35} Z" fill="${C.red}"/>`;
+        b += `<path d="M${kx - 26} ${ky + 33} L${kx - 20} ${ky + 48} L${kx - 14} ${ky + 31} M${kx + 26} ${ky + 33} L${kx + 20} ${ky + 48} L${kx + 14} ${ky + 31}" fill="${C.white}"/>`;
+        b += `<path d="M${kx - 8} ${ky + 12} Q${kx} ${ky + 26} ${kx + 8} ${ky + 12}" fill="${C.pink}"/>`;
+        b += `</g>`;
+        html += place(1024, 1024, W, H, b);
+      }
+
+      // --- stripes: kaavi (red) and white wall stripes, 4 periods
+      {
+        let b = `<rect width="512" height="256" fill="${C.white}"/>`;
+        for (let i = 0; i < 4; i++) {
+          b += `<rect x="${i * 128}" y="0" width="64" height="256" fill="${C.red}"/>`;
+        }
+        b += `<rect width="512" height="256" fill="url(#vshade)" opacity="0.4"/>`;
+        html += place(1536, 1024, 512, 256, b);
+      }
+
+      // --- pilaster: 4 cells 128x256 — painted pilasters with pot capitals
+      {
+        let b = `<rect width="512" height="256" fill="${C.cream}"/>`;
+        for (let i = 0; i < 4; i++) {
+          const x = i * 128;
+          const col = [C.teal, C.pink, C.teal, C.ochre][i];
+          b += `<g filter="url(#relief)" stroke="${C.line}" stroke-width="1.5">`;
+          b += `<rect x="${x + 44}" y="40" width="40" height="190" fill="${col}"/>`;
+          b += `<rect x="${x + 44}" y="40" width="40" height="190" fill="url(#round)" stroke="none"/>`;
+          b += `<ellipse cx="${x + 64}" cy="40" rx="30" ry="14" fill="${C.gold}"/>`;
+          b += `<rect x="${x + 24}" y="10" width="80" height="18" fill="${C.pink}"/>`;
+          b += `<rect x="${x + 34}" y="226" width="60" height="22" fill="${C.rose}"/>`;
+          b += `</g>`;
+        }
+        html += place(1536, 1280, 512, 256, b);
+      }
+
+      // --- stone: granite floor tiles 4x4
+      {
+        let b = `<rect width="512" height="512" fill="#8d8479"/>`;
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const g = 150 + Math.floor(rnd() * 30);
+            b += `<rect x="${c * 128 + 3}" y="${r * 128 + 3}" width="122" height="122" fill="rgb(${g},${g - 6},${g - 14})"/>`;
+          }
+        }
+        for (let i = 0; i < 1400; i++) {
+          const g = Math.floor(80 + rnd() * 140);
+          b += `<circle cx="${f(rnd() * 512)}" cy="${f(rnd() * 512)}" r="${f(0.6 + rnd() * 1.6)}" fill="rgb(${g},${g - 4},${g - 10})" opacity="0.6"/>`;
+        }
+        html += place(1024, 1536, 512, 512, b);
+      }
+
+      // --- sanctum: dark garbhagriha with black idol, silver arch, lamps
+      {
+        let b = `<rect width="512" height="512" fill="#2a1d18"/>`;
+        b += `<ellipse cx="256" cy="330" rx="230" ry="220" fill="#6b3f22" opacity="0.55"/>`;
+        b += `<path d="M110 470 L110 200 Q110 70 256 60 Q402 70 402 200 L402 470 Z" fill="#b8b4ad" stroke="#d9d4c9" stroke-width="10"/>`;
+        b += `<path d="M140 470 L140 210 Q140 100 256 92 Q372 100 372 210 L372 470 Z" fill="#3a2a22"/>`;
+        b += deity(256, 460, 330, {
+          skin: "#26211f",
+          cloth: "#E8B64C",
+          four: true,
+          sit: false,
+        });
+        b += `<path d="M168 200 Q256 330 344 200" fill="none" stroke="${C.gold}" stroke-width="14" stroke-dasharray="4 6"/>`;
+        b += `<path d="M178 190 Q256 300 334 190" fill="none" stroke="#f3f0ea" stroke-width="9" stroke-dasharray="3 5"/>`;
+        for (const x of [70, 442]) {
+          b += `<circle cx="${x}" cy="390" r="60" fill="url(#lamp)"/>`;
+          b += `<rect x="${x - 6}" y="400" width="12" height="100" fill="${C.gold}"/>`;
+          b += `<ellipse cx="${x}" cy="398" rx="18" ry="6" fill="${C.gold}"/>`;
+          b += `<path d="M${x} 370 Q${x + 8} 386 ${x} 394 Q${x - 8} 386 ${x} 370 Z" fill="#fff4b0"/>`;
+        }
+        html += place(1536, 1536, 512, 512, b);
+      }
+
+      // --- granite: carved stone niches (monochrome), 4 cells 256x512
+      {
+        let b = `<rect width="1024" height="512" fill="#c9bfae"/>`;
+        for (let i = 0; i < 4; i++) {
+          let n = niche(i * 256, 0, 256, 512, {
+            ground: "#cfc5b4",
+            pil: "#bdb2a0",
+            arch: "#b3a896",
+            halo: "#a99e8c",
+            skin: "#b8ad9b",
+            cloth: "#a89c89",
+          });
+          b += n
+            .replace(/url\(#recess\)/g, "#6f665a")
+            .replaceAll(C.gold, "#c2b7a5")
+            .replaceAll(C.line, "#5f574c");
+        }
+        html += place(0, 1536, 1024, 512, b);
+      }
+
+      document.getElementById("atlas").innerHTML = html;
+
+      // --- rangoli (transparent)
+      {
+        const R = 512;
+        let b = "";
+        const ring = (n, rIn, rOut, wid, col, rot = 0, stroke = C.white) => {
+          for (let i = 0; i < n; i++) {
+            const a = rot + (i * 2 * Math.PI) / n;
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            const p = (r, t) =>
+              `${f(R + ca * r - sa * t)} ${f(R + sa * r + ca * t)}`;
+            b += `<path d="M${p(rIn, 0)} Q${p((rIn + rOut) / 2, wid)} ${p(rOut, 0)} Q${p((rIn + rOut) / 2, -wid)} ${p(rIn, 0)} Z" fill="${col}" stroke="${stroke}" stroke-width="3"/>`;
+          }
+        };
+        const drop = (n, r, size, col, rot = 0) => {
+          for (let i = 0; i < n; i++) {
+            const a = rot + (i * 2 * Math.PI) / n;
+            const cx = R + Math.cos(a) * r;
+            const cy = R + Math.sin(a) * r;
+            b += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${size}" fill="${col}" stroke="${C.white}" stroke-width="4"/>`;
+          }
+        };
+        ring(16, 330, 500, 46, "#D99E0A", Math.PI / 16);
+        ring(16, 290, 470, 70, "#B0231C");
+        ring(16, 200, 340, 70, "#0B7E71", Math.PI / 16);
+        ring(16, 190, 290, 34, "#F4F1E8", Math.PI / 16);
+        ring(8, 70, 230, 55, "#D99E0A");
+        ring(8, 80, 210, 40, "#57278F", Math.PI / 8);
+        ring(8, 20, 130, 30, "#DD5E08");
+        drop(16, 262, 14, "#D99E0A");
+        b += `<circle cx="${R}" cy="${R}" r="40" fill="#B0231C" stroke="${C.white}" stroke-width="6"/>`;
+        b += `<circle cx="${R}" cy="${R}" r="16" fill="#D99E0A"/>`;
+        document.getElementById("rangoli").innerHTML = svg(1024, 1024, b);
+      }
+    </script>
+  </body>
+</html>

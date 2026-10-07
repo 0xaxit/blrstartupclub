@@ -1,0 +1,254 @@
+<!doctype html>
+<!-- Kannada + English street-furniture faces for props/avenue_extras.py.
+     Render one face per element: see render.sh (headless Chrome, #id selects the face). -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "NK";
+        src: url("../../avenue_dressing/src/NotoSansKannada-Bold.ttf");
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+      }
+      .tex {
+        display: none;
+        position: relative;
+        overflow: hidden;
+        font-family: "NK", "Arial Black", Arial, sans-serif;
+      }
+      .tex:target {
+        display: block;
+      }
+      .grain::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            circle at 20% 80%,
+            rgba(90, 70, 40, 0.28),
+            transparent 40%
+          ),
+          radial-gradient(
+            circle at 85% 30%,
+            rgba(90, 70, 40, 0.18),
+            transparent 35%
+          ),
+          linear-gradient(180deg, transparent 60%, rgba(110, 85, 55, 0.35));
+      }
+      /* BBMP mesh barricade: yellow pipe frame, orange header band, see-through diamond wire mesh */
+      #bbmp_mesh {
+        width: 1024px;
+        height: 512px;
+      }
+      #bbmp_mesh .frame {
+        position: absolute;
+        inset: 0;
+        border: 26px solid #d9a91e;
+        border-radius: 6px;
+        box-sizing: border-box;
+      }
+      #bbmp_mesh .mesh {
+        position: absolute;
+        inset: 26px;
+        top: 150px;
+        background:
+          repeating-linear-gradient(
+            45deg,
+            rgba(196, 150, 30, 0.95) 0 3px,
+            transparent 3px 34px
+          ),
+          repeating-linear-gradient(
+            -45deg,
+            rgba(196, 150, 30, 0.95) 0 3px,
+            transparent 3px 34px
+          );
+      }
+      #bbmp_mesh .head {
+        position: absolute;
+        left: 26px;
+        right: 26px;
+        top: 26px;
+        height: 124px;
+        background: #e8a21a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 40px;
+        color: #b01e17;
+        font-size: 78px;
+        border-bottom: 10px solid #c58a14;
+      }
+      #bbmp_mesh .head b {
+        color: #1a1a1a;
+        font-family: "Arial Black", Arial, sans-serif;
+        font-size: 86px;
+        letter-spacing: 4px;
+      }
+      #bbmp_mesh .plate {
+        position: absolute;
+        left: 330px;
+        width: 364px;
+        top: 250px;
+        height: 150px;
+        background: #f0c419;
+        border: 8px solid #1a1a1a;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #1a1a1a;
+        font-size: 34px;
+        line-height: 1.15;
+      }
+      #bbmp_mesh .plate span {
+        font-family: Arial, sans-serif;
+        font-weight: 900;
+        font-size: 30px;
+        color: #b01e17;
+      }
+      /* road-work board, bilingual */
+      #roadwork_kn {
+        width: 640px;
+        height: 400px;
+        background: #f0c000;
+      }
+      #roadwork_kn .in {
+        position: absolute;
+        inset: 14px;
+        border: 12px solid #151515;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #151515;
+        text-align: center;
+      }
+      #roadwork_kn .k1 {
+        font-size: 64px;
+        line-height: 1.15;
+      }
+      #roadwork_kn .e1 {
+        font-family: "Arial Black", Arial, sans-serif;
+        font-size: 50px;
+        color: #c0161a;
+        margin-top: 6px;
+      }
+      #roadwork_kn .k2 {
+        font-size: 30px;
+        margin-top: 14px;
+      }
+      #roadwork_kn .e2 {
+        font-family: Arial, sans-serif;
+        font-weight: 700;
+        font-size: 26px;
+      }
+      /* PARKING FULL, black board with white letters (ref_14) */
+      #full_kn {
+        width: 640px;
+        height: 420px;
+        background: #121212;
+      }
+      #full_kn .in {
+        position: absolute;
+        inset: 16px;
+        border: 6px solid #e8e8e2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #f2f2ec;
+        text-align: center;
+      }
+      #full_kn .e {
+        font-family: "Arial Black", Arial, sans-serif;
+        font-size: 92px;
+        line-height: 1;
+        letter-spacing: 2px;
+      }
+      #full_kn .k {
+        font-size: 56px;
+        margin-top: 18px;
+        color: #f2c200;
+      }
+      /* traffic-police barricade panel: red / white chevrons and a bilingual strip */
+      #police_panel {
+        width: 1024px;
+        height: 320px;
+        background: #f2f2ee;
+      }
+      #police_panel .chev {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 150px;
+        background: repeating-linear-gradient(
+          135deg,
+          #c8201b 0 60px,
+          #f2f2ee 60px 120px
+        );
+      }
+      #police_panel .strip {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 150px;
+        bottom: 0;
+        background: #1f4e9a;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.12;
+      }
+      #police_panel .k {
+        font-size: 62px;
+      }
+      #police_panel .e {
+        font-family: "Arial Black", Arial, sans-serif;
+        font-size: 40px;
+        letter-spacing: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bbmp_mesh" class="tex">
+      <div class="mesh"></div>
+      <div class="head">ಬಿಬಿಎಂಪಿ <b>BBMP</b></div>
+      <div class="plate">
+        ಕಾಮಗಾರಿ ಪ್ರಗತಿಯಲ್ಲಿದೆ<span>WORK IN PROGRESS</span>
+      </div>
+      <div class="frame"></div>
+    </div>
+    <div id="roadwork_kn" class="tex">
+      <div class="in">
+        <div class="k1">ಕಾಮಗಾರಿ ಪ್ರಗತಿಯಲ್ಲಿದೆ</div>
+        <div class="e1">ROAD WORK IN PROGRESS</div>
+        <div class="k2">ಅನಾನುಕೂಲತೆಗಾಗಿ ವಿಷಾದಿಸುತ್ತೇವೆ</div>
+        <div class="e2">Inconvenience regretted</div>
+      </div>
+    </div>
+    <div id="full_kn" class="tex">
+      <div class="in">
+        <div class="e">PARKING<br />FULL</div>
+        <div class="k">ಪಾರ್ಕಿಂಗ್ ಭರ್ತಿ</div>
+      </div>
+    </div>
+    <div id="police_panel" class="tex">
+      <div class="chev"></div>
+      <div class="strip">
+        <div class="k">ಬೆಂಗಳೂರು ಸಂಚಾರ ಪೊಲೀಸ್</div>
+        <div class="e">BENGALURU TRAFFIC POLICE</div>
+      </div>
+    </div>
+  </body>
+</html>

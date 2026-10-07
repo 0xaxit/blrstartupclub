@@ -1,0 +1,591 @@
+{
+  "bucket": "blrstartupclub-assets",
+  "files": [
+    {
+      "bytes": 617003,
+      "path": "indiranagar/audio/ambient_avenue.mp3",
+      "sha256": "d582768ff5fff13ac44d601f8082b74c8d5fbcd034b67b15686cc8ca6a2b52b4"
+    },
+    {
+      "bytes": 160539,
+      "path": "indiranagar/audio/ambient_metro.mp3",
+      "sha256": "1adbfa57384d4e6cba543ad3c2c39781293bdcc358765d9a5b4747b48ecc8daf"
+    },
+    {
+      "bytes": 561049,
+      "path": "indiranagar/audio/ambient_park.mp3",
+      "sha256": "c00d4a9dbc3240093fd10f9a2d759bd9eceeec8836940c9d0078eac48ae97fda"
+    },
+    {
+      "bytes": 561049,
+      "path": "indiranagar/audio/ambient_residential.mp3",
+      "sha256": "2cf64f1255ed2a2065ab106ccf2087d0b379152ecdd1d7d02cd61291c3a5b329"
+    },
+    {
+      "bytes": 420980,
+      "path": "indiranagar/audio/ambient_temple.mp3",
+      "sha256": "afb8c32dcaa121042f19399e79d8e159051863c178b69e1caaf96ba2cffaff52"
+    },
+    {
+      "bytes": 12999,
+      "path": "indiranagar/audio/bird_crow_1.mp3",
+      "sha256": "ff3023409c1b0aabc0c2c61cbae35c0e07be4dc8915d080a77178ec1039b5bef"
+    },
+    {
+      "bytes": 5058,
+      "path": "indiranagar/audio/bird_crow_2.mp3",
+      "sha256": "15e4019b7cf891954e87a6cc190f3ae8adb9d205d37f9984497d9df9ec3a9755"
+    },
+    {
+      "bytes": 4013,
+      "path": "indiranagar/audio/bird_crow_3.mp3",
+      "sha256": "9115cc054fb81e9c71eabf0be9aba029b4fc75e6e1822cbc632d1830b7a6e62f"
+    },
+    {
+      "bytes": 7357,
+      "path": "indiranagar/audio/bird_koel_1.mp3",
+      "sha256": "5235aa39389e74a3492c8276c0dd5304f5d7e3c10bfcae40a46c88905b074fef"
+    },
+    {
+      "bytes": 8193,
+      "path": "indiranagar/audio/bird_koel_2.mp3",
+      "sha256": "252a2cd357c6fbb3470eeada5e9cd09c45fcd4d795f4854827800d256eea9d1c"
+    },
+    {
+      "bytes": 34733,
+      "path": "indiranagar/audio/bird_myna_1.mp3",
+      "sha256": "1db7e525be59afa6d4d7f3741fce5e1c09957390bcc6fbeee5d2aafdf0a50389"
+    },
+    {
+      "bytes": 27001,
+      "path": "indiranagar/audio/bus_brake.mp3",
+      "sha256": "6414e60e88354a6aa41b4ca588a2c45ca18363e1bd05c3b60e0031cb56e68c72"
+    },
+    {
+      "bytes": 39540,
+      "path": "indiranagar/audio/cooker_1.mp3",
+      "sha256": "5532529fcf2edd82c2bde9d312a4d0a3feb4ccf5a9feaa69ddc28f5b378944f4"
+    },
+    {
+      "bytes": 24911,
+      "path": "indiranagar/audio/cooker_2.mp3",
+      "sha256": "e34f4e0aeb340e658521f711208e898c005a761cbd996e881789f5a90f803810"
+    },
+    {
+      "bytes": 14671,
+      "path": "indiranagar/audio/door_open.mp3",
+      "sha256": "9a528bdec5b103613ac71d5f7f0c267f9dbb9cf9389e12bd99aa513d674be847"
+    },
+    {
+      "bytes": 40585,
+      "path": "indiranagar/audio/engine_auto.mp3",
+      "sha256": "ba16be0a1def57ed50f804b68f40826a45a0ba67c8062c96c7c36113700488f0"
+    },
+    {
+      "bytes": 48526,
+      "path": "indiranagar/audio/engine_auto_2.mp3",
+      "sha256": "7c511fe0f583371c15b20797cedcf5f1de34808815e4e35dc8ac8fad4965b1f3"
+    },
+    {
+      "bytes": 40585,
+      "path": "indiranagar/audio/engine_bike.mp3",
+      "sha256": "fad05e2c78215fe92eeb356060a3192fbbfcd54ec5f5c648cc2c75805f075702"
+    },
+    {
+      "bytes": 37659,
+      "path": "indiranagar/audio/engine_bike_2.mp3",
+      "sha256": "8b3641f3d3c96d9c160307574e8548ba1c1b94c255b54eaea4b1cc3d6807671b"
+    },
+    {
+      "bytes": 48526,
+      "path": "indiranagar/audio/engine_bus.mp3",
+      "sha256": "4df4d50170edce49adc57e525af36488aa571059501fbcdb1f4f886ff8fc14a6"
+    },
+    {
+      "bytes": 53959,
+      "path": "indiranagar/audio/engine_bus_2.mp3",
+      "sha256": "96ea96fa137256ce4895760ec909f32066ea34b71e9d7015853f640bd2901d55"
+    },
+    {
+      "bytes": 29300,
+      "path": "indiranagar/audio/engine_car.mp3",
+      "sha256": "a932e17459cc2d9d807f2cb5c35d5bb5941c9e42da0b9029eb73f187ab2884a1"
+    },
+    {
+      "bytes": 31807,
+      "path": "indiranagar/audio/engine_car_2.mp3",
+      "sha256": "3e03eb5c21599f20333ceda7b1a8cedad1a7df9d00d76bcc92a2448849608d4d"
+    },
+    {
+      "bytes": 24911,
+      "path": "indiranagar/audio/footstep_asphalt.mp3",
+      "sha256": "decfc8f22573a2cfd596197efc54b230d33382964a355cf0e9fe83bec06ba825"
+    },
+    {
+      "bytes": 15298,
+      "path": "indiranagar/audio/footstep_grass.mp3",
+      "sha256": "e6bf6e7553e2b3d4f5ceaa68b944bf65d1f7a5e06bd02a52f4fab3d4181d044f"
+    },
+    {
+      "bytes": 36823,
+      "path": "indiranagar/audio/footstep_gravel.mp3",
+      "sha256": "99fc7f9dbf6f606df3735a414b50d84347f1752f8f4ac5d0207a5430d58fd008"
+    },
+    {
+      "bytes": 25329,
+      "path": "indiranagar/audio/footstep_pavement.mp3",
+      "sha256": "23380b9259b073f64a5469ae5e8fb17d65bf8c039e14c0a621c1608085c3884a"
+    },
+    {
+      "bytes": 11327,
+      "path": "indiranagar/audio/honk_auto_1.mp3",
+      "sha256": "402420e3069120e0af96ca316b0cc6ce8b0c7498861f8ed0c0333ace44bb6a54"
+    },
+    {
+      "bytes": 9029,
+      "path": "indiranagar/audio/honk_auto_2.mp3",
+      "sha256": "c557be68799545bc6ed8d7d36b34a6ecce4b0790332697161f41df3e04e9c435"
+    },
+    {
+      "bytes": 6730,
+      "path": "indiranagar/audio/honk_bike_1.mp3",
+      "sha256": "ff2fd7201e56a30a3eeb72ba674dd5482d1264c7f6bdc86f9c05879c55d2836e"
+    },
+    {
+      "bytes": 20105,
+      "path": "indiranagar/audio/honk_bus_1.mp3",
+      "sha256": "13625502edd9485dfef38d33833f50a720694048d302db8921116f7d8e4bfcbe"
+    },
+    {
+      "bytes": 20105,
+      "path": "indiranagar/audio/honk_bus_2.mp3",
+      "sha256": "e29a1cb0949bcf8fc046ad96528e65b59af47a3f3f44c5b5407931827afbaac3"
+    },
+    {
+      "bytes": 5267,
+      "path": "indiranagar/audio/honk_car_1.mp3",
+      "sha256": "f0db353128ddba60d97f69d45794c0d0080ca6befd2628fbd23b9a83eb372e59"
+    },
+    {
+      "bytes": 5685,
+      "path": "indiranagar/audio/honk_car_2.mp3",
+      "sha256": "561daed28c765d27f6177b6ede200c4209b0e952a80c2f3db6e8f501c5e52c75"
+    },
+    {
+      "bytes": 2759,
+      "path": "indiranagar/audio/honk_car_3.mp3",
+      "sha256": "e67adec313833bd87cfffc1d13670c030555fa2dab86f018b02b0ce222ce81fa"
+    },
+    {
+      "bytes": 9001,
+      "path": "indiranagar/audio/index.json",
+      "sha256": "6d8aafdaca9c5a4db77e257754ba6ba49d55e669221f935f3c9824e8d82044d1"
+    },
+    {
+      "bytes": 3386,
+      "path": "indiranagar/audio/land_thump.mp3",
+      "sha256": "9cba0f01ad9d7a711b8b7ee5bbe09a8f5bc2af00b585fe5c7c6f7fd887cf3ce1"
+    },
+    {
+      "bytes": 170624,
+      "path": "indiranagar/audio/metro_pass.mp3",
+      "sha256": "cf3dbb54459489da3073b8f706e18adc59bf38bfb9a90169ab0931253d59947b"
+    },
+    {
+      "bytes": 17598,
+      "path": "indiranagar/audio/shout_kn_green_aaytu_a.mp3",
+      "sha256": "f1d123f8feda257e4e410382fedffff1846da988812c3462d463020298808fc0"
+    },
+    {
+      "bytes": 19165,
+      "path": "indiranagar/audio/shout_kn_green_aaytu_b.mp3",
+      "sha256": "fdbc89f820246a25639cc71a0ea094571d1ba11a1acc80c101d93a4cf2062d35"
+    },
+    {
+      "bytes": 18225,
+      "path": "indiranagar/audio/shout_kn_green_aaytu_c.mp3",
+      "sha256": "0d0c071bd07e0a1c05961ebf6cc0ed7db888831afaedbe55feaaf5c3bebfa6ac"
+    },
+    {
+      "bytes": 10075,
+      "path": "indiranagar/audio/shout_kn_hogappa_hogu_a.mp3",
+      "sha256": "3a9200791e8177aecfeca680b2ea675ab87b406d34cf2f31f9875ba5f6ecacfa"
+    },
+    {
+      "bytes": 11642,
+      "path": "indiranagar/audio/shout_kn_hogappa_hogu_b.mp3",
+      "sha256": "d024a76ddb3f55e4ed60c5e0d5fb45db2669c68863a1c32b33dbf3f74ff72274"
+    },
+    {
+      "bytes": 11955,
+      "path": "indiranagar/audio/shout_kn_hogappa_hogu_c.mp3",
+      "sha256": "48cc50be263c23d55e1948fff60fd275c0e980aeed7abba68757329de45c43e1"
+    },
+    {
+      "bytes": 21359,
+      "path": "indiranagar/audio/shout_kn_horn_kelistilva_a.mp3",
+      "sha256": "a308a2839abe4dccc1c0d36d0828252fb83ba34922213127cde3405916ec2650"
+    },
+    {
+      "bytes": 18225,
+      "path": "indiranagar/audio/shout_kn_horn_kelistilva_b.mp3",
+      "sha256": "0c52c0730a60ccfe478202c9dec5d749e55a77933cb9114f7ff59d2dee42d5c5"
+    },
+    {
+      "bytes": 18538,
+      "path": "indiranagar/audio/shout_kn_horn_kelistilva_c.mp3",
+      "sha256": "d242d22e744ad41e7564d5f4bac626c5d9c556122b9c49095ffceab6ef1dbb2a"
+    },
+    {
+      "bytes": 11015,
+      "path": "indiranagar/audio/shout_kn_kannu_kaanalva_a.mp3",
+      "sha256": "5b90618045028c124ead90d623aca110a92a8141b88f612b5f4de12f8ca37e2e"
+    },
+    {
+      "bytes": 14463,
+      "path": "indiranagar/audio/shout_kn_kannu_kaanalva_b.mp3",
+      "sha256": "fd3f17597ee63c0fd3a77130e891b4d2c6889d7042ce27bce101be68da5aa5f6"
+    },
+    {
+      "bytes": 11642,
+      "path": "indiranagar/audio/shout_kn_kannu_kaanalva_c.mp3",
+      "sha256": "c249a13a5f9400a378f0bf71a67dc266c0613e3ee12c17132318d9e14d3a76c8"
+    },
+    {
+      "bytes": 25121,
+      "path": "indiranagar/audio/shout_kn_manelli_helbittu_a.mp3",
+      "sha256": "1c9f1a19fa07aa8ea9fccec5b873fd42aa83b62c30a83004dbfbbf91af8710d1"
+    },
+    {
+      "bytes": 31390,
+      "path": "indiranagar/audio/shout_kn_manelli_helbittu_b.mp3",
+      "sha256": "a18ed32b6268b7728a16d9363af1f868564d25133a98f6f4431c22d25b577793"
+    },
+    {
+      "bytes": 30764,
+      "path": "indiranagar/audio/shout_kn_manelli_helbittu_c.mp3",
+      "sha256": "11d2347dc2ae54f01c98675e08b9f83059aa6e2a43186d0b4462a043d7eb05fb"
+    },
+    {
+      "bytes": 17284,
+      "path": "indiranagar/audio/shout_kn_nodkond_hogi_a.mp3",
+      "sha256": "1d50e2a1adf7ceb22e5e816baf58c924005e90bb9d589a094d7ba5a625229405"
+    },
+    {
+      "bytes": 19165,
+      "path": "indiranagar/audio/shout_kn_nodkond_hogi_b.mp3",
+      "sha256": "55200c57e2887a728c02b10b569137c7047e3c572e1a2ef89528da45a981a215"
+    },
+    {
+      "bytes": 19479,
+      "path": "indiranagar/audio/shout_kn_nodkond_hogi_c.mp3",
+      "sha256": "30374bd858e4056ebbaba35f9eb9008a4164a9cd259f79378c24bf8f37a40ac4"
+    },
+    {
+      "bytes": 24808,
+      "path": "indiranagar/audio/shout_kn_road_madhya_a.mp3",
+      "sha256": "d94c920490d7dcd1fb285bc3dd9559f94dbeec22c94204c9c93aef99defcf6fa"
+    },
+    {
+      "bytes": 26688,
+      "path": "indiranagar/audio/shout_kn_road_madhya_b.mp3",
+      "sha256": "6dbe69286a31fa82f4927ab319bbfceeb548694784a66a7fdc54e3b01ee25d95"
+    },
+    {
+      "bytes": 28883,
+      "path": "indiranagar/audio/shout_kn_road_madhya_c.mp3",
+      "sha256": "e04d4b96a1ab8bd34fcffc070e5db199174eef5d2571cd475e35a3b7e6afc5b3"
+    },
+    {
+      "bytes": 14777,
+      "path": "indiranagar/audio/shout_kn_road_nimmappanda_a.mp3",
+      "sha256": "4e330dad873e22136776b878d15f8b897da5b8e1ef748e201afe402ae9ec47c3"
+    },
+    {
+      "bytes": 12896,
+      "path": "indiranagar/audio/shout_kn_road_nimmappanda_b.mp3",
+      "sha256": "303deec423c3df2957c552a9d2816cd7cce4488c00added31d16688379c86f89"
+    },
+    {
+      "bytes": 14777,
+      "path": "indiranagar/audio/shout_kn_road_nimmappanda_c.mp3",
+      "sha256": "55ae47fd17a7cdd1593e426b08082bcff1096985aeb1ebc9faf87bce251218dc"
+    },
+    {
+      "bytes": 14150,
+      "path": "indiranagar/audio/shout_kn_side_kodi_a.mp3",
+      "sha256": "8876772af8ce2cfb23891042847f1bd5020210865b8ce9f1a43676f94707d793"
+    },
+    {
+      "bytes": 12582,
+      "path": "indiranagar/audio/shout_kn_side_kodi_b.mp3",
+      "sha256": "951ea143d4a9f9efa38b2309472b3cbdfbc026b6ebfe01042b17fb2a376d095b"
+    },
+    {
+      "bytes": 14777,
+      "path": "indiranagar/audio/shout_kn_side_kodi_c.mp3",
+      "sha256": "526898320d2e56ccfa05c209d6db5d08b19935c96c68a6ac22375ca934a0ce56"
+    },
+    {
+      "bytes": 18538,
+      "path": "indiranagar/audio/shout_kn_swalpa_adjust_a.mp3",
+      "sha256": "69bb873e50a22507a2044454be459cbf30ec1eff83eb08fa677e8e93234a72b4"
+    },
+    {
+      "bytes": 17598,
+      "path": "indiranagar/audio/shout_kn_swalpa_adjust_b.mp3",
+      "sha256": "0fa48019599094dda47653fc64cac1cac5f96a33109831ff51b2356bf2a79ce2"
+    },
+    {
+      "bytes": 20106,
+      "path": "indiranagar/audio/shout_kn_swalpa_adjust_c.mp3",
+      "sha256": "4b81daf5d860baea76e48c286efd4c670bb0d05c34905a62849dcf4f2bdf23eb"
+    },
+    {
+      "bytes": 29091,
+      "path": "indiranagar/audio/temple_bell_1.mp3",
+      "sha256": "a1ab689254abd08a795aa868cf40bad6094fece4c95a99963aa33c4b9b60c0e2"
+    },
+    {
+      "bytes": 46227,
+      "path": "indiranagar/audio/temple_bell_2.mp3",
+      "sha256": "2a74a700ce0d000e0d9c57cbcbd9271fe2a00ff91476328db74c7c3ce3d57fea"
+    },
+    {
+      "bytes": 17388,
+      "path": "indiranagar/audio/tyre_skid.mp3",
+      "sha256": "4bed7cd14f4a56475310aac50ff7541aa828c91694c12d473852d70dd1b8f16b"
+    },
+    {
+      "bytes": 1923,
+      "path": "indiranagar/audio/ui_click.mp3",
+      "sha256": "765de70a9eb81122dea20acbfaea2a0048001f3303b23546060fe9466b341566"
+    },
+    {
+      "bytes": 5267,
+      "path": "indiranagar/audio/ui_close.mp3",
+      "sha256": "56abe948a8e9d40e963e5f375a0d710bb6d1e66df7de5fcbe9977751d9fe6603"
+    },
+    {
+      "bytes": 3386,
+      "path": "indiranagar/audio/ui_open.mp3",
+      "sha256": "fcee3468cdec71065bbf075b4ccc0f3a308707f53f684759b82ede355f2259e4"
+    },
+    {
+      "bytes": 83634,
+      "path": "indiranagar/audio/vendor_call.mp3",
+      "sha256": "29c0799c65ed24cad9bf29ccb6634e3088c655bd6447632e18c350b139a8a36c"
+    },
+    {
+      "bytes": 48526,
+      "path": "indiranagar/audio/wind_gust.mp3",
+      "sha256": "c48ae747d2871b3f3a4fbe93b279cf33995ebb0edb7e88c3364ff9aac0eaac48"
+    },
+    {
+      "bytes": 365026,
+      "path": "indiranagar/audio/wind_leaves.mp3",
+      "sha256": "d37ae751f5d0b74e8507153883854a6daffd7bc003b8c3854b3175e3f60bea84"
+    },
+    {
+      "bytes": 5945,
+      "path": "indiranagar/audio/zones.json",
+      "sha256": "8ba12b9022d7413a881a81bf0cdb4083e15a4e1b1a594a4aad9ab04c2f98ce40"
+    },
+    {
+      "bytes": 5088448,
+      "path": "indiranagar/avenue.glb",
+      "sha256": "c5994a5ae478f5366dd9655dc80bf3be13670611ae239292ab350c7e3f435ae5"
+    },
+    {
+      "bytes": 18155,
+      "path": "indiranagar/avenue_colliders.json",
+      "sha256": "74a44e9d13b68c0e93af306d88d9b964084330b6176fcaf60897dee9b45c1369"
+    },
+    {
+      "bytes": 1139672,
+      "path": "indiranagar/characters/collegegirl.glb",
+      "sha256": "2b9028b0d66a2e5cd71850280df4b959eedc03f786b103d1ab235cd3d5537c80"
+    },
+    {
+      "bytes": 4538,
+      "path": "indiranagar/characters/collegegirl.webp",
+      "sha256": "5707089fa6a1a38e779dffcbf995dce7dc07ea31dd84bfbd1c037e01dfcf820c"
+    },
+    {
+      "bytes": 1150292,
+      "path": "indiranagar/characters/collegeguy.glb",
+      "sha256": "e049800e507bf6b271841ac786044e6ef24ee4989119ca48313c0d5676607298"
+    },
+    {
+      "bytes": 5304,
+      "path": "indiranagar/characters/collegeguy.webp",
+      "sha256": "f1bc0d9c6b994ddf012f5a3fa002038aafbb9c4a81a30958c3b01fa75c2509a2"
+    },
+    {
+      "bytes": 1107628,
+      "path": "indiranagar/characters/corporate.glb",
+      "sha256": "db790c2d2104d3a7d5747219342564ff59cebe0ab27a427f2db3970b7bcc9c7e"
+    },
+    {
+      "bytes": 3380,
+      "path": "indiranagar/characters/corporate.webp",
+      "sha256": "2436f31c7041d50bc4d1dcde6d184190002bb9088f94ff0dd09f8804bc6350d7"
+    },
+    {
+      "bytes": 1060796,
+      "path": "indiranagar/characters/swiggy.glb",
+      "sha256": "cb4d36cf8a4d4941bee9d923337d5bea721ced1cc5e479826be414ea0fcfdb57"
+    },
+    {
+      "bytes": 4372,
+      "path": "indiranagar/characters/swiggy.webp",
+      "sha256": "240ceb9934169324c6f447fad1c44b90faf54923b2fb40585e209bc776c8203d"
+    },
+    {
+      "bytes": 1463064,
+      "path": "indiranagar/characters/techie.glb",
+      "sha256": "1d72b06f4d7f05d41b88119dec4a37d9a8919e347c968017c6175b799fdab588"
+    },
+    {
+      "bytes": 4660,
+      "path": "indiranagar/characters/techie.webp",
+      "sha256": "c1aae259ca8fab8c35461dcf8f304c356850a782a46c9edbb832ac13e8c60f90"
+    },
+    {
+      "bytes": 845268,
+      "path": "indiranagar/characters/uncle.glb",
+      "sha256": "d74245fe03c5e2774002d1782f4e2e48038945e023bb6e1439bf8da88038bcbc"
+    },
+    {
+      "bytes": 4428,
+      "path": "indiranagar/characters/uncle.webp",
+      "sha256": "73a61fd8def68e36ec8e70a350405e778635b496f83139fa2c54be142ca339ac"
+    },
+    {
+      "bytes": 97399,
+      "path": "indiranagar/colliders.json",
+      "sha256": "617bc5c5ca1e64424071778f2654dfdb1ee349b29c61565aadee8145194c99c3"
+    },
+    {
+      "bytes": 2855336,
+      "path": "indiranagar/district.glb",
+      "sha256": "d20d7d9c5b99abe9605368bd7759f7c7229d76fbd88669bc01de07769ddf9fab"
+    },
+    {
+      "bytes": 992836,
+      "path": "indiranagar/landmark-araku.glb",
+      "sha256": "5e8cd88fbf77c08a4cec88abb78341cf86a17558665213f71d6602b35d657053"
+    },
+    {
+      "bytes": 472168,
+      "path": "indiranagar/landmark-chumbak.glb",
+      "sha256": "aeabc3af1992f009fee49f68e133ef0cafe9700f610fa88e9a95dea864e2e3e9"
+    },
+    {
+      "bytes": 703796,
+      "path": "indiranagar/landmark-devfolio.glb",
+      "sha256": "10e7cbdbf75be69838737b99cb04564d2355cb733fdfb73ff869d6665ee43cca"
+    },
+    {
+      "bytes": 424716,
+      "path": "indiranagar/landmark-kinara.glb",
+      "sha256": "f818dc1e4b7133c383311c82ef129467d37cb655b2a344355232c146c501d8d5"
+    },
+    {
+      "bytes": 542736,
+      "path": "indiranagar/landmark-mokobara.glb",
+      "sha256": "264be1408c8003fb418b43e2d55504202699ddefeffec8a762cd24e908df24c9"
+    },
+    {
+      "bytes": 710240,
+      "path": "indiranagar/landmark-mtr.glb",
+      "sha256": "1f738f24191faa165f4125653cb39b9ac88aff158e250dc2653dad1aafb10827"
+    },
+    {
+      "bytes": 765192,
+      "path": "indiranagar/landmark-paperandpie.glb",
+      "sha256": "f986105dec2d4f71a5401d2db9b1cb71e55227ea012c5e735267ce06374816aa"
+    },
+    {
+      "bytes": 100124,
+      "path": "indiranagar/landmark-pixxel.glb",
+      "sha256": "4156b53a149358893df58f2719f536a969646e8085ec8026e860a4216408018f"
+    },
+    {
+      "bytes": 715672,
+      "path": "indiranagar/landmark-postman.glb",
+      "sha256": "cbb8dea6646d36917f336debd4952d5aeb733422842c64e86591149059b0aa14"
+    },
+    {
+      "bytes": 2007596,
+      "path": "indiranagar/landmark-rameshwaram.glb",
+      "sha256": "13cef2c172ec51ac6dc48ef7cc00f34edc2efb7c49d06d7584039535064cea07"
+    },
+    {
+      "bytes": 1206428,
+      "path": "indiranagar/landmark-toit.glb",
+      "sha256": "c15cccd2d2a25ba38135f94d5c46ffbb6b19a019ac8df312cd0ec85f41aa05fb"
+    },
+    {
+      "bytes": 1784203,
+      "path": "indiranagar/lanes.json",
+      "sha256": "991e6f3a82654a6c7a543b07c88848640882826fec7c7f50fffbf007bb5e5b46"
+    },
+    {
+      "bytes": 1647516,
+      "path": "indiranagar/lods.glb",
+      "sha256": "0a7eb22c381c815f31d5593be75c3f1203224f7e99bcc263406b2dc79aed41ff"
+    },
+    {
+      "bytes": 7526,
+      "path": "indiranagar/manifest.json",
+      "sha256": "83a5239d9beee637ddc9f1115b4fcd4fafe2ecc4359f33663be655be80225661"
+    },
+    {
+      "bytes": 2208476,
+      "path": "indiranagar/props.glb",
+      "sha256": "c3438630a14a6231c0012818fd1f5c9148811dc45a180bb57e7494272f086582"
+    },
+    {
+      "bytes": 180812,
+      "path": "indiranagar/render-chumbak.webp",
+      "sha256": "1de45024af5eab336c1df73806f13e2f02068dd8374a9519b687f279019ecf07"
+    },
+    {
+      "bytes": 252968,
+      "path": "indiranagar/render-devfolio.webp",
+      "sha256": "d8f7f49375a432e92e1fbdafc5feab3a096c526999eac00778fc49c8a3a9085c"
+    },
+    {
+      "bytes": 154626,
+      "path": "indiranagar/render-kinara.webp",
+      "sha256": "9c7b11510a23cea21216a20b214bb95b4dc4a807125b0c7fd09ebc2b5f033fa0"
+    },
+    {
+      "bytes": 127938,
+      "path": "indiranagar/render-mokobara.webp",
+      "sha256": "6592c0bfaf52f7c04f485989e191abb2a3d5022321d591a5ffa6683b2d966191"
+    },
+    {
+      "bytes": 124478,
+      "path": "indiranagar/render-pixxel.webp",
+      "sha256": "46d5244bd305464467a7324f5f9c1f04c510d32d68acb3e4b1057fcffe6be880"
+    },
+    {
+      "bytes": 186956,
+      "path": "indiranagar/render-postman.webp",
+      "sha256": "7524601e20788400b1360c31eb002085fa1ac8b53218ccc4083f7b5f2c4b180a"
+    },
+    {
+      "bytes": 1234848,
+      "path": "indiranagar/vehicles.glb",
+      "sha256": "780469321df201fd8589bc51959150a81e27d7f87d025a794a8a70381787ff82"
+    },
+    {
+      "bytes": 1435119,
+      "path": "real/sky_1k.hdr",
+      "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798"
+    }
+  ],
+  "version": "v1"
+}

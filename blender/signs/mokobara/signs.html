@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: Kan;
+        src: url(NotoSansKannada-Bold.ttf);
+      }
+      @font-face {
+        font-family: Neon;
+        src: url(Yellowtail.woff2);
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      .sign {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        margin: 0;
+      }
+      #kannada {
+        padding: 40px 30px 70px;
+        color: #ffffff;
+        font: 700 220px/1.25 Kan;
+      }
+      #neon {
+        padding: 60px 80px;
+        color: #fff6c2;
+        font: 400 230px/1.2 Neon;
+        text-shadow:
+          0 0 6px #ffe95a,
+          0 0 18px #ffd81a,
+          0 0 40px #ffcc00,
+          0 0 70px #ffc400;
+      }
+      #logo {
+        padding: 0;
+      }
+      #logo img {
+        height: 400px;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sign" id="kannada">ಮೊಕೊಬಾರ</div>
+    <br />
+    <div class="sign" id="neon">#goingplaces</div>
+    <br />
+    <div class="sign" id="logo"><img src="mokobara_white.svg" /></div>
+  </body>
+</html>

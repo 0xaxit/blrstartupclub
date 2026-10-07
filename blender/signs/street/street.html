@@ -1,0 +1,490 @@
+<!doctype html>
+<!--
+  Street-life + construction textures for blender/props/{street_life,construction}.py.
+  Render with: cd blender/signs/street && CHROME=... node street.mjs
+  Official artwork (Wikimedia Commons, public domain):
+    src/bmtc_logo.jpg        "Bengaluru Metropolitan Transport Corporation (BMTC) Logo.jpg" (source: mybmtc.karnataka.gov.in)
+    src/namma_metro_logo.png "Namma Metro Logo.png" (BMRCL)
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: Kan;
+        src: url(src/NotoSansKannada-Bold.ttf);
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      .t {
+        margin: 10px;
+        box-sizing: border-box;
+        position: relative;
+        overflow: hidden;
+      }
+      /* ---------- BMTC ordinary side livery (transparent, over red body) ---------- */
+      .bus {
+        width: 1400px;
+        height: 250px;
+        display: flex;
+        align-items: center;
+        gap: 44px;
+        padding: 0 30px;
+      }
+      .bus .name {
+        font: 700 120px/1 Kan;
+        color: #f6ead0;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 40px;
+      }
+      .bus .name b {
+        font:
+          900 118px/1 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        letter-spacing: 0.04em;
+      }
+      .seal {
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: #fff url(src/bmtc_logo.jpg) center/100% no-repeat;
+        border: 7px solid #f1e2b8;
+        box-sizing: border-box;
+        flex: none;
+      }
+      .led {
+        width: 1200px;
+        height: 170px;
+        background: #0c0c0c;
+        color: #ffa31a;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 40px;
+        gap: 30px;
+        border: 8px solid #222;
+        text-shadow: 0 0 10px rgba(255, 150, 20, 0.7);
+      }
+      .led .kn {
+        font: 700 70px/1 Kan;
+      }
+      .led .en {
+        font:
+          700 40px/1 "Courier New",
+          monospace;
+        letter-spacing: 0.04em;
+      }
+      .led .no {
+        font:
+          700 96px/1 "Courier New",
+          monospace;
+      }
+      /* ---------- Namma Metro work-zone board ---------- */
+      #metro_board {
+        width: 1200px;
+        height: 800px;
+        background: #fafaf7;
+        border: 26px solid #8e2a8b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 34px 40px;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+      }
+      #metro_board .top {
+        display: flex;
+        align-items: center;
+        gap: 40px;
+      }
+      #metro_board img {
+        height: 210px;
+      }
+      #metro_board .kn {
+        font: 700 96px/1.25 Kan;
+        color: #8e2a8b;
+      }
+      #metro_board .en {
+        font:
+          800 84px/1 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: #8e2a8b;
+        letter-spacing: 0.02em;
+      }
+      #metro_board .corp {
+        margin-top: 14px;
+        font:
+          600 34px/1 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: #2b8a3e;
+      }
+      #metro_board .work {
+        margin-top: 34px;
+        width: 100%;
+        background: #f2c200;
+        padding: 18px 0 22px;
+        text-align: center;
+        color: #111;
+      }
+      #metro_board .work .kn {
+        font: 700 70px/1.3 Kan;
+        color: #111;
+      }
+      #metro_board .work .en {
+        font:
+          900 58px/1 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: #111;
+      }
+      #metro_board .sorry {
+        margin-top: 34px;
+        font:
+          600 42px/1.5 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        text-align: center;
+        color: #333;
+      }
+      /* ---------- tea stall board ---------- */
+      #tea_board {
+        width: 900px;
+        height: 260px;
+        background: #f4c21a;
+        border: 12px solid #b3261e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 50px;
+        color: #b3261e;
+      }
+      #tea_board .kn {
+        font: 700 104px/1.2 Kan;
+        white-space: nowrap;
+      }
+      #tea_board .en {
+        font:
+          900 86px/1 "Helvetica Neue",
+          Arial,
+          sans-serif;
+        line-height: 1;
+      }
+      canvas {
+        display: block;
+        margin: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="t bus" id="bmtc_side">
+      <div class="seal"></div>
+      <span class="name">ಬೆಂಮಸಾ <b>BMTC</b></span>
+    </div>
+    <div class="t led" id="bmtc_dest">
+      <span class="kn">ಇಂದಿರಾನಗರ</span><span class="en">INDIRANAGAR</span
+      ><span class="no">201</span>
+    </div>
+    <div class="t" id="metro_board">
+      <div class="top">
+        <img src="src/namma_metro_logo.png" />
+        <div>
+          <div class="kn">ನಮ್ಮ ಮೆಟ್ರೋ</div>
+          <div class="en">Namma Metro</div>
+        </div>
+      </div>
+      <div class="corp">Bangalore Metro Rail Corporation Limited</div>
+      <div class="work">
+        <div class="kn">ಕಾಮಗಾರಿ ಪ್ರಗತಿಯಲ್ಲಿದೆ</div>
+        <div class="en">METRO WORK IN PROGRESS</div>
+      </div>
+      <div class="sorry">
+        ಅನಾನುಕೂಲತೆಗೆ ವಿಷಾದಿಸುತ್ತೇವೆ<br />Inconvenience caused is regretted
+      </div>
+    </div>
+    <div class="t" id="tea_board">
+      <span class="kn">ಕಾಫಿ · ಟೀ</span><span class="en">COFFEE<br />TEA</span>
+    </div>
+    <canvas id="hazard" width="512" height="512"></canvas>
+    <canvas id="snacks" width="512" height="512"></canvas>
+    <canvas id="crack" width="1024" height="1024"></canvas>
+    <canvas id="petals" width="1024" height="1024"></canvas>
+    <canvas id="litter" width="1024" height="1024"></canvas>
+    <canvas id="marigold" width="512" height="512"></canvas>
+    <script>
+      function rng(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+      const g = (id) => document.getElementById(id).getContext("2d");
+
+      // yellow/black 45° hazard stripes, tileable (period divides 512 along both axes)
+      {
+        const c = g("hazard");
+        c.fillStyle = "#f2c200";
+        c.fillRect(0, 0, 512, 512);
+        c.fillStyle = "#151515";
+        for (let k = -4; k < 8; k++) {
+          c.beginPath();
+          const o = k * 128;
+          c.moveTo(o, 0);
+          c.lineTo(o + 64, 0);
+          c.lineTo(o + 64 + 512, 512);
+          c.lineTo(o + 512, 512);
+          c.fill();
+        }
+      }
+
+      // snack sachet strips: 5 columns x 5 rows of foil packets, tileable
+      {
+        const c = g("snacks");
+        const r = rng(11);
+        const cols = [
+          "#e8322b",
+          "#f7c21b",
+          "#2a7de1",
+          "#1fa84f",
+          "#f07c1e",
+          "#9b3fc6",
+          "#e8e8e8",
+          "#d81b60",
+        ];
+        c.fillStyle = "rgba(0,0,0,0)";
+        for (let i = 0; i < 5; i++) {
+          for (let j = 0; j < 5; j++) {
+            const x = i * 102.4 + 8,
+              y = j * 102.4 + 4,
+              w = 86,
+              h = 96;
+            const col = cols[Math.floor(r() * cols.length)];
+            const grad = c.createLinearGradient(x, 0, x + w, 0);
+            grad.addColorStop(0, col);
+            grad.addColorStop(0.45, "#ffffff");
+            grad.addColorStop(0.55, col);
+            grad.addColorStop(1, col);
+            c.fillStyle = grad;
+            c.globalAlpha = 1;
+            c.fillRect(x, y, w, h);
+            c.globalAlpha = 0.35;
+            c.fillStyle = "#fff";
+            c.fillRect(x, y, w, 10);
+            c.fillRect(x, y + h - 10, w, 10);
+            c.globalAlpha = 1;
+            c.fillStyle = r() > 0.5 ? "#ffe600" : "#ffffff";
+            c.beginPath();
+            c.ellipse(x + w / 2, y + h * 0.55, 26, 18, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#3a1f0f";
+            c.fillRect(x + 20, y + 22, w - 40, 8);
+          }
+        }
+      }
+
+      // radiating asphalt cracks (alpha), centre = pothole
+      {
+        const c = g("crack");
+        const r = rng(7);
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        // darker weathered halo
+        const halo = c.createRadialGradient(512, 512, 120, 512, 512, 500);
+        halo.addColorStop(0, "rgba(20,18,16,0.35)");
+        halo.addColorStop(0.5, "rgba(40,34,28,0.10)");
+        halo.addColorStop(1, "rgba(40,34,28,0)");
+        c.fillStyle = halo;
+        c.fillRect(0, 0, 1024, 1024);
+        function crack(x, y, ang, len, w, depth) {
+          c.strokeStyle = `rgba(12,10,9,${0.95 - depth * 0.15})`;
+          c.lineWidth = w;
+          c.beginPath();
+          c.moveTo(x, y);
+          let px = x,
+            py = y;
+          const steps = Math.max(4, Math.floor(len / 18));
+          for (let s = 0; s < steps; s++) {
+            ang += (r() - 0.5) * 0.7;
+            px += Math.cos(ang) * (len / steps);
+            py += Math.sin(ang) * (len / steps);
+            c.lineTo(px, py);
+            if (depth < 3 && r() < 0.16)
+              crack(
+                px,
+                py,
+                ang + (r() - 0.5) * 2.0,
+                len * 0.45,
+                w * 0.6,
+                depth + 1
+              );
+          }
+          c.stroke();
+        }
+        for (let k = 0; k < 11; k++) {
+          const a = (k / 11) * Math.PI * 2 + r() * 0.4;
+          const r0 = 150 + r() * 40;
+          crack(
+            512 + Math.cos(a) * r0,
+            512 + Math.sin(a) * r0,
+            a,
+            180 + r() * 220,
+            7,
+            0
+          );
+        }
+        // alligator ring around the pit
+        for (let k = 0; k < 40; k++) {
+          const a = r() * Math.PI * 2;
+          const r0 = 160 + r() * 90;
+          crack(
+            512 + Math.cos(a) * r0,
+            512 + Math.sin(a) * r0,
+            a + Math.PI / 2 + (r() - 0.5),
+            50 + r() * 60,
+            4,
+            2
+          );
+        }
+        // pit area stays clear (the pit mesh covers it)
+        c.globalCompositeOperation = "destination-out";
+        c.beginPath();
+        c.arc(512, 512, 150, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // fallen tabebuia blossom (alpha), dense in centre
+      {
+        const c = g("petals");
+        const r = rng(21);
+        const pinks = [
+          "#f48fb1",
+          "#ec7fa9",
+          "#f8bbd0",
+          "#e05a93",
+          "#f6a5c0",
+          "#d94f8a",
+        ];
+        for (let k = 0; k < 2600; k++) {
+          const a = r() * Math.PI * 2;
+          const d = Math.pow(r(), 0.8) * 500;
+          const x = 512 + Math.cos(a) * d,
+            y = 512 + Math.sin(a) * d;
+          c.globalAlpha = 0.95 - (d / 500) * 0.4;
+          c.fillStyle = pinks[Math.floor(r() * pinks.length)];
+          c.beginPath();
+          c.ellipse(
+            x,
+            y,
+            5 + r() * 6,
+            3 + r() * 4,
+            r() * Math.PI,
+            0,
+            Math.PI * 2
+          );
+          c.fill();
+          if (r() < 0.12) {
+            // whole trumpet flower
+            c.fillStyle = "#f7c1d6";
+            c.beginPath();
+            c.ellipse(x, y, 14, 7, r() * Math.PI, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#f5e36a";
+            c.beginPath();
+            c.arc(x, y, 2.5, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+
+      // litter: wrappers, paper, plastic scraps (alpha)
+      {
+        const c = g("litter");
+        const r = rng(33);
+        const cols = [
+          "#f2f2ee",
+          "#e8322b",
+          "#2a7de1",
+          "#f7c21b",
+          "#1fa84f",
+          "#d9d0bd",
+          "#141414",
+          "#a7c7e7",
+          "#c7b299",
+          "#ff66a3",
+        ];
+        for (let k = 0; k < 520; k++) {
+          const a = r() * Math.PI * 2;
+          const d = Math.pow(r(), 0.7) * 480;
+          const x = 512 + Math.cos(a) * d,
+            y = 512 + Math.sin(a) * d;
+          c.save();
+          c.translate(x, y);
+          c.rotate(r() * Math.PI);
+          c.globalAlpha = 0.9;
+          c.fillStyle = cols[Math.floor(r() * cols.length)];
+          const w = 8 + r() * 26,
+            h = 5 + r() * 16;
+          c.beginPath();
+          c.moveTo(-w / 2, -h / 2);
+          c.lineTo(w / 2 + r() * 6, -h / 2 + r() * 4);
+          c.lineTo(w / 2, h / 2);
+          c.lineTo(-w / 2 - r() * 6, h / 2 - r() * 4);
+          c.fill();
+          c.restore();
+        }
+        // grime under it
+        c.globalCompositeOperation = "destination-over";
+        const halo = c.createRadialGradient(512, 512, 40, 512, 512, 500);
+        halo.addColorStop(0, "rgba(45,35,25,0.55)");
+        halo.addColorStop(1, "rgba(45,35,25,0)");
+        c.fillStyle = halo;
+        c.fillRect(0, 0, 1024, 1024);
+      }
+
+      // marigold heap surface (tileable-ish florets)
+      {
+        const c = g("marigold");
+        const r = rng(5);
+        c.fillStyle = "#c95a06";
+        c.fillRect(0, 0, 512, 512);
+        const cols = ["#ff9a0a", "#ffb31a", "#f07b05", "#ffc72c", "#e86a00"];
+        for (let k = 0; k < 900; k++) {
+          const x = r() * 512,
+            y = r() * 512,
+            rad = 7 + r() * 9;
+          for (const [dx, dy] of [
+            [0, 0],
+            [512, 0],
+            [-512, 0],
+            [0, 512],
+            [0, -512],
+          ]) {
+            const gr = c.createRadialGradient(
+              x + dx,
+              y + dy,
+              1,
+              x + dx,
+              y + dy,
+              rad
+            );
+            const col = cols[Math.floor(r() * cols.length)];
+            gr.addColorStop(0, "#8a3a00");
+            gr.addColorStop(0.25, col);
+            gr.addColorStop(1, "rgba(160,70,0,0.2)");
+            c.fillStyle = gr;
+            c.beginPath();
+            c.arc(x + dx, y + dy, rad, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

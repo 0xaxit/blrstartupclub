@@ -42,3 +42,12 @@ next-env.d.ts
 
 # browser automation artifacts
 .playwright-mcp/
+
+# python
+__pycache__/
+*.pyc
+
+# runtime assets served from Cloudflare R2 (scripts/upload-assets.mjs --pull)
+/public/indiranagar/*
+!/public/indiranagar/jobs/
+/public/real/

@@ -1,0 +1,376 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      svg {
+        display: block;
+        margin: 0 0 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Chumbak facade artwork: Rajasthani-folk peacocks, ikat diamonds, tulips, birds.
+      const C = {
+        coral: "#E2543A",
+        coralDk: "#C9503E",
+        mustard: "#E3A626",
+        mustardDk: "#C8942A",
+        teal: "#1FA38E",
+        tealDk: "#1F8C80",
+        pink: "#EC87A6",
+        pinkDk: "#D96A8C",
+        blue: "#23479E",
+        royal: "#2F5BC0",
+        green: "#2E9152",
+        leaf: "#5AAE4A",
+        red: "#D8342E",
+        orange: "#EE7A2A",
+        cream: "#FBEFD6",
+        purple: "#6A3C8E",
+        navy: "#1C2A5C",
+      };
+      const NS = "http://www.w3.org/2000/svg";
+      const root = document.getElementById("root");
+
+      function svg(id, w, h, body) {
+        root.insertAdjacentHTML(
+          "beforeend",
+          `<svg id="${id}" xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`
+        );
+      }
+
+      function rosette(x, y, r, petal, centre, n = 8) {
+        let s = "";
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * 360;
+          s += `<ellipse cx="${x}" cy="${y - r * 0.55}" rx="${r * 0.28}" ry="${r * 0.5}" fill="${petal}" transform="rotate(${a} ${x} ${y})"/>`;
+        }
+        return (
+          s +
+          `<circle cx="${x}" cy="${y}" r="${r * 0.3}" fill="${centre}"/><circle cx="${x}" cy="${y}" r="${r * 0.12}" fill="${C.cream}"/>`
+        );
+      }
+
+      function tulip(x, y, h, flower = C.red, scale = 1) {
+        // stalk from (x, y) up by h, with two leaves and a tulip cup on top
+        const s = scale;
+        return `
+  <path d="M${x} ${y} C${x - 6 * s} ${y - h * 0.4} ${x + 6 * s} ${y - h * 0.7} ${x} ${y - h}" stroke="${C.green}" stroke-width="${6 * s}" fill="none"/>
+  <path d="M${x} ${y - h * 0.25} C${x - 40 * s} ${y - h * 0.35} ${x - 55 * s} ${y - h * 0.6} ${x - 50 * s} ${y - h * 0.72} C${x - 30 * s} ${y - h * 0.55} ${x - 10 * s} ${y - h * 0.45} ${x} ${y - h * 0.38} Z" fill="${C.leaf}"/>
+  <path d="M${x} ${y - h * 0.45} C${x + 40 * s} ${y - h * 0.52} ${x + 55 * s} ${y - h * 0.75} ${x + 48 * s} ${y - h * 0.86} C${x + 30 * s} ${y - h * 0.7} ${x + 10 * s} ${y - h * 0.62} ${x} ${y - h * 0.56} Z" fill="${C.green}"/>
+  <path d="M${x - 26 * s} ${y - h - 38 * s} L${x - 13 * s} ${y - h - 14 * s} L${x} ${y - h - 40 * s} L${x + 13 * s} ${y - h - 14 * s} L${x + 26 * s} ${y - h - 38 * s} C${x + 28 * s} ${y - h + 4 * s} ${x - 28 * s} ${y - h + 4 * s} ${x - 26 * s} ${y - h - 38 * s} Z" fill="${flower}"/>
+  <path d="M${x - 12 * s} ${y - h - 8 * s} C${x - 6 * s} ${y - h - 30 * s} ${x + 6 * s} ${y - h - 30 * s} ${x + 12 * s} ${y - h - 8 * s}" stroke="${C.mustard}" stroke-width="${3 * s}" fill="none"/>`;
+      }
+
+      function featherEye(x, y, r) {
+        return `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.25}" fill="${C.mustard}"/>
+    <ellipse cx="${x}" cy="${y}" rx="${r * 0.7}" ry="${r * 0.9}" fill="${C.teal}"/>
+    <ellipse cx="${x}" cy="${y + r * 0.1}" rx="${r * 0.38}" ry="${r * 0.5}" fill="${C.navy}"/>`;
+      }
+
+      // Peacock facing right, in a 420 x 560 box (feet at bottom).
+      function peacock(tx, ty, sc, flip = false) {
+        const t = `translate(${tx} ${ty}) scale(${flip ? -sc : sc} ${sc})`;
+        let eyes = "";
+        const tailPts = [
+          [150, 330, 16],
+          [118, 372, 17],
+          [95, 420, 18],
+          [82, 470, 18],
+          [80, 518, 17],
+          [185, 355, 14],
+          [160, 400, 15],
+          [140, 448, 16],
+          [128, 500, 16],
+        ];
+        for (const [x, y, r] of tailPts) eyes += featherEye(x, y, r);
+        let scallops = "";
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 3 - (i > 2 ? 1 : 0); j++) {
+            scallops += `<path d="M${200 + j * 22 + i * 6} ${262 + i * 18} a11 11 0 0 0 22 0" stroke="${C.cream}" stroke-width="3" fill="none"/>`;
+          }
+        }
+        return `<g transform="${t}">
+    <!-- tail: long sickle sweeping down behind -->
+    <path d="M205 300 C140 320 70 380 55 460 C45 510 55 545 70 556 L150 556 C140 520 145 470 170 420 C190 380 220 350 250 330 Z" fill="${C.green}"/>
+    <path d="M205 300 C150 330 100 390 95 470 C92 510 100 540 108 556" stroke="${C.tealDk}" stroke-width="5" fill="none"/>
+    ${eyes}
+    <!-- legs -->
+    <path d="M232 360 L226 425 M258 358 L262 425" stroke="${C.orange}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M212 428 L240 428 M250 428 L278 428" stroke="${C.orange}" stroke-width="6" stroke-linecap="round"/>
+    <!-- body -->
+    <path d="M178 300 C170 240 225 205 268 218 C300 230 305 300 268 345 C240 375 190 360 178 300 Z" fill="${C.blue}"/>
+    <!-- wing -->
+    <path d="M192 262 C215 240 262 245 282 272 C290 300 268 330 240 336 C212 338 190 310 192 262 Z" fill="${C.teal}"/>
+    ${scallops}
+    <!-- neck and head -->
+    <path d="M250 222 C238 170 246 128 272 104 C286 92 306 98 304 116 C288 136 280 175 286 232 Z" fill="${C.royal}"/>
+    <circle cx="290" cy="108" r="19" fill="${C.royal}"/>
+    <path d="M305 100 L334 112 L305 120 Z" fill="${C.orange}"/>
+    <circle cx="294" cy="104" r="6" fill="${C.cream}"/><circle cx="295" cy="104" r="3" fill="${C.navy}"/>
+    <path d="M280 110 C268 118 262 132 262 150" stroke="${C.cream}" stroke-width="3" fill="none"/>
+    <!-- crest -->
+    <path d="M286 90 L272 52 M290 89 L290 46 M294 90 L308 54" stroke="${C.navy}" stroke-width="3"/>
+    <circle cx="272" cy="50" r="6" fill="${C.mustard}"/><circle cx="290" cy="44" r="6" fill="${C.mustard}"/><circle cx="308" cy="52" r="6" fill="${C.mustard}"/>
+    <!-- dotted neck ornament -->
+    ${[0, 1, 2, 3, 4].map((i) => `<circle cx="${262 + i * 2}" cy="${160 + i * 14}" r="3.2" fill="${C.cream}"/>`).join("")}
+  </g>`;
+      }
+
+      function fan(x, y, r, colors) {
+        // half-rosette / lotus fan (bottom-centre motif)
+        let s = "";
+        const n = 9;
+        for (let i = 0; i < n; i++) {
+          const a0 = Math.PI + (i / n) * Math.PI,
+            a1 = Math.PI + ((i + 1) / n) * Math.PI;
+          s += `<path d="M${x} ${y} L${x + r * Math.cos(a0)} ${y + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${x + r * Math.cos(a1)} ${y + r * Math.sin(a1)} Z" fill="${colors[i % colors.length]}"/>`;
+        }
+        return (
+          s +
+          `<circle cx="${x}" cy="${y}" r="${r * 0.35}" fill="${C.cream}"/><circle cx="${x}" cy="${y}" r="${r * 0.2}" fill="${C.red}"/>`
+        );
+      }
+
+      function triRow(x0, x1, y, h, w, colors, down = false) {
+        let s = "",
+          i = 0;
+        for (let x = x0; x < x1; x += w) {
+          const tip = down ? y + h : y - h;
+          s += `<path d="M${x} ${y} L${x + w / 2} ${tip} L${x + w} ${y} Z" fill="${colors[i++ % colors.length]}"/>`;
+        }
+        return s;
+      }
+
+      function diamond(x, y, w, h, colors) {
+        // nested ikat diamond with stepped edge feel
+        let s = "";
+        colors.forEach((c, i) => {
+          const k = 1 - i / colors.length;
+          s += `<path d="M${x} ${y - h * k} L${x + w * k} ${y} L${x} ${y + h * k} L${x - w * k} ${y} Z" fill="${c}"/>`;
+        });
+        return s;
+      }
+
+      function zigzag(x0, x1, y, amp, step, color, width) {
+        let d = `M${x0} ${y}`,
+          up = true;
+        for (let x = x0 + step; x <= x1 + step; x += step) {
+          d += ` L${x} ${y + (up ? -amp : amp)}`;
+          up = !up;
+        }
+        return `<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linejoin="miter"/>`;
+      }
+
+      function bird(x, y, s, flip = false, body = C.green) {
+        const t = `translate(${x} ${y}) scale(${flip ? -s : s} ${s})`;
+        return `<g transform="${t}">
+    <path d="M-40 10 C-30 -20 10 -30 30 -12 C42 -2 40 14 26 20 C6 28 -20 26 -40 10 Z" fill="${body}"/>
+    <path d="M-40 10 L-78 30 L-70 12 L-86 6 Z" fill="${C.tealDk}"/>
+    <path d="M-18 2 C-4 -12 16 -10 22 4 C8 10 -6 10 -18 2 Z" fill="${C.leaf}"/>
+    <circle cx="28" cy="-14" r="14" fill="${body}"/>
+    <path d="M40 -18 L56 -10 L40 -6 Z" fill="${C.red}"/>
+    <circle cx="31" cy="-17" r="4" fill="${C.cream}"/><circle cx="32" cy="-17" r="2" fill="${C.navy}"/>
+    <path d="M0 24 L-4 38 M10 24 L8 38" stroke="${C.orange}" stroke-width="4"/>
+  </g>`;
+      }
+
+      // Wide folk panel: facing peacock pair in the middle, tulips, rosettes, birds.
+      function peacockPanel(id, W, H, bg, border, flowers) {
+        const sc = 0.95,
+          cx = W / 2,
+          ty = H - 556 * sc - 18;
+        let b = `<rect width="${W}" height="${H}" fill="${bg}"/>`;
+        if (border)
+          b += `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="${border}" stroke-width="10"/>`;
+        b += peacock(cx - 480, ty, sc) + peacock(cx + 480, ty, sc, true);
+        b += rosette(cx, ty + 150, 58, flowers[0], flowers[1], 10);
+        b +=
+          rosette(cx - 130, ty + 60, 30, flowers[2], flowers[1]) +
+          rosette(cx + 130, ty + 60, 30, flowers[2], flowers[1]);
+        b += fan(cx, H - 22, 105, [C.coral, C.teal, C.red, C.pink, C.blue]);
+        for (const s of [-1, 1]) {
+          const x0 = cx + s * 575,
+            x1 = cx + s * 710;
+          b += tulip(x1, H - 24, 300, s < 0 ? C.red : C.coralDk, 1.2);
+          b += tulip(x0, H - 24, 200, flowers[0], 0.9);
+          b += rosette(cx + s * 610, 120, 44, flowers[0], flowers[1], 9);
+          b += rosette(cx + s * 460, 90, 28, flowers[2], flowers[1]);
+          b += rosette(cx + s * 640, H - 330, 26, flowers[2], flowers[1]);
+          b += rosette(cx + s * 760, 70, 30, flowers[2], C.teal);
+        }
+        svg(id, W, H, b);
+      }
+      peacockPanel("peacock_mustard", 1600, 620, C.mustard, C.coralDk, [
+        C.red,
+        C.orange,
+        C.coral,
+      ]);
+      peacockPanel("peacock_coral", 1600, 640, C.coral, null, [
+        C.mustard,
+        C.red,
+        C.cream,
+      ]);
+
+      // 3. triangle frieze for the coral parapet 2048 x 128
+      {
+        const W = 2048,
+          H = 128;
+        let b = `<rect y="0" width="${W}" height="${H}" fill="${C.coral}"/><rect y="0" width="${W}" height="16" fill="${C.purple}"/>`;
+        for (let x = 0, i = 0; x < W; x += 64, i++) {
+          b += `<path d="M${x} 16 L${x + 32} 104 L${x + 64} 16 Z" fill="${[C.purple, C.mustard][i % 2]}"/>`;
+          b += `<path d="M${x + 20} 16 L${x + 32} 56 L${x + 44} 16 Z" fill="${[C.mustard, C.purple][i % 2]}"/>`;
+        }
+        b += `<rect y="${H - 14}" width="${W}" height="8" fill="${C.purple}"/>`;
+        svg("frieze", W, H, b);
+      }
+
+      // 4. pink ikat diamond band (wraps the ground-floor head)
+      function ikatPink(id, W, H) {
+        let b = `<rect width="${W}" height="${H}" fill="${C.pink}"/>`;
+        b += `<rect width="${W}" height="24" fill="${C.teal}"/><rect y="${H - 24}" width="${W}" height="24" fill="${C.teal}"/>`;
+        b += triRow(0, W, 24, -20, 32, [C.coral, C.mustard], true);
+        b += triRow(0, W, H - 24, 20, 32, [C.mustard, C.coral]);
+        for (let x = 50, i = 0; x < W; x += 100, i++) {
+          b += diamond(
+            x,
+            H / 2,
+            40,
+            54,
+            i % 2
+              ? [C.tealDk, C.cream, C.coralDk, C.mustard]
+              : [C.coralDk, C.cream, C.tealDk, C.mustard]
+          );
+        }
+        for (let x = 100; x < W; x += 100)
+          b += diamond(x, H / 2, 9, 12, [C.purple]);
+        svg(id, W, H, b);
+      }
+      ikatPink("ikat_pink_long", 2400, 200);
+      ikatPink("ikat_pink_short", 1000, 214);
+
+      // 5. ikat band on the teal volume (left of the owl) 1024 x 490
+      {
+        const W = 1024,
+          H = 490;
+        let b = `<rect width="${W}" height="${H}" fill="${C.mustard}"/>`;
+        b += `<rect y="0" width="${W}" height="50" fill="${C.navy}"/><rect y="${H - 50}" width="${W}" height="50" fill="${C.navy}"/>`;
+        b +=
+          zigzag(0, W, 25, 14, 28, C.pink, 8) +
+          zigzag(0, W, H - 25, 14, 28, C.pink, 8);
+        b += `<rect y="66" width="${W}" height="${H - 132}" fill="${C.teal}"/>`;
+        b +=
+          zigzag(0, W, 140, 44, 64, C.coral, 26) +
+          zigzag(0, W, H - 140, 44, 64, C.coral, 26);
+        for (let x = 32; x < W; x += 128)
+          b += diamond(x, H / 2, 40, 60, [C.red, C.mustard, C.red]);
+        for (let x = 96; x < W; x += 128)
+          b += diamond(x, H / 2, 22, 32, [C.pink, C.navy]);
+        svg("ikat_teal", W, H, b);
+      }
+
+      // 6. pink floral band with tulips and parrots (above fascia) 2048 x 427
+      {
+        const W = 2048,
+          H = 427;
+        let b = `<rect width="${W}" height="${H}" fill="${C.pink}"/>`;
+        b += `<rect y="${H - 22}" width="${W}" height="22" fill="${C.pinkDk}"/>`;
+        b += triRow(0, W, 0, -18, 32, [C.mustard, C.teal], true);
+        const items = [
+          "tulip",
+          "bird",
+          "rose",
+          "tulip",
+          "birdR",
+          "tulip",
+          "rose",
+          "bird",
+          "tulip",
+        ];
+        items.forEach((it, i) => {
+          const x = 120 + i * 225;
+          if (it === "tulip")
+            b += tulip(x, H - 30, 220, i % 2 ? C.red : C.coralDk, 1.3);
+          if (it === "bird") b += bird(x, 215, 1.7, false);
+          if (it === "birdR") b += bird(x, 215, 1.7, true);
+          if (it === "rose")
+            b +=
+              rosette(x, 175, 66, C.red, C.mustard, 9) +
+              `<path d="M${x} 240 L${x} ${H - 30}" stroke="${C.green}" stroke-width="7"/>`;
+        });
+        svg("floral_pink", W, H, b);
+      }
+
+      // 7. tall mustard tulip panel 560 x 1000
+      {
+        const W = 560,
+          H = 1000;
+        let b = `<rect width="${W}" height="${H}" fill="${C.mustard}"/>`;
+        b += tulip(280, H - 40, 640, C.red, 2.3);
+        b += `<path d="M280 ${H - 260} C200 ${H - 290} 140 ${H - 380} 150 ${H - 480}" stroke="${C.green}" stroke-width="11" fill="none"/>`;
+        b += rosette(148, H - 520, 50, C.coral, C.red);
+        b += `<path d="M280 ${H - 380} C360 ${H - 410} 420 ${H - 500} 410 ${H - 600}" stroke="${C.green}" stroke-width="11" fill="none"/>`;
+        b += rosette(412, H - 640, 50, C.pinkDk, C.mustardDk);
+        b +=
+          rosette(90, 90, 34, C.teal, C.red) +
+          rosette(470, 110, 34, C.coral, C.teal);
+        svg("tulip_mustard", W, H, b);
+      }
+
+      // 8. pink ikat diamond medallion 640 x 640
+      {
+        const W = 640,
+          H = 640;
+        let b = `<rect width="${W}" height="${H}" fill="${C.pink}"/>`;
+        b += `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="${C.mustard}" stroke-width="12"/>`;
+        b += diamond(320, 320, 270, 270, [
+          C.teal,
+          C.cream,
+          C.orange,
+          C.pinkDk,
+          C.mustard,
+          C.tealDk,
+          C.red,
+        ]);
+        for (const [x, y] of [
+          [80, 80],
+          [560, 80],
+          [80, 560],
+          [560, 560],
+        ])
+          b += diamond(x, y, 44, 44, [C.orange, C.teal]);
+        svg("medallion", W, H, b);
+      }
+
+      // 9. owl belly: pink oval with little hearts (transparent) 512 x 512
+      {
+        const W = 512,
+          H = 512;
+        let b = `<ellipse cx="256" cy="256" rx="250" ry="250" fill="${C.pink}"/>`;
+        const heart = (x, y, s, c) =>
+          `<path transform="translate(${x} ${y}) scale(${s})" d="M0 6 C-10 -4 -20 4 -12 14 L0 26 L12 14 C20 4 10 -4 0 6 Z" fill="${c}"/>`;
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5 - (r % 2); c++) {
+            const x = 256 + (c - (4 - (r % 2)) / 2) * 92,
+              y = 90 + r * 80;
+            if (Math.hypot(x - 256, y - 256) < 210)
+              b += heart(
+                x,
+                y - 10,
+                2.0,
+                [C.red, C.coralDk, C.purple][(r + c) % 3]
+              );
+          }
+        }
+        svg("owl_belly", W, H, b);
+      }
+    </script>
+  </body>
+</html>

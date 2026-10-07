@@ -1,0 +1,76 @@
+{
+  "careersUrl": "https://careers.mokobara.com/",
+  "name": "Mokobara",
+  "source": "Mokobara talent portal",
+  "company": "mokobara",
+  "fetchedAt": "2026-09-30T07:43:51.654Z",
+  "jobs": [
+    {
+      "id": "0c03fca6-16d0-4d81-be76-d7eac7cb9340",
+      "location": "Bangalore, Karnataka, India",
+      "postedAt": "2023-04-19T09:01:11.000Z",
+      "remote": false,
+      "team": "Sales",
+      "title": "Sales Associate (Bangalore)",
+      "type": "Full-Time",
+      "url": "https://mokobara.fosterclub.io/career-detail/0c03fca6-16d0-4d81-be76-d7eac7cb9340",
+      "region": "bengaluru"
+    },
+    {
+      "id": "3743eedb-7644-414d-ad34-5d022b00107e",
+      "location": "Mumbai, Maharashtra, India",
+      "postedAt": "2023-09-14T07:27:12.000Z",
+      "remote": false,
+      "team": "Sales",
+      "title": "Retail Sales Associate (Mumbai) - Walk In",
+      "type": "Full-time",
+      "url": "https://mokobara.fosterclub.io/career-detail/3743eedb-7644-414d-ad34-5d022b00107e",
+      "region": "india"
+    },
+    {
+      "id": "316dc718-7fa2-4b2f-9d43-8344c805b501",
+      "location": "Pune, Maharashtra, India",
+      "postedAt": "2023-08-25T06:27:32.000Z",
+      "remote": false,
+      "team": "Sales",
+      "title": "Sales Associate (Pune)",
+      "type": "Full-Time",
+      "url": "https://mokobara.fosterclub.io/career-detail/316dc718-7fa2-4b2f-9d43-8344c805b501",
+      "region": "india"
+    },
+    {
+      "id": "e10d4e8b-02af-4f4f-b5c3-c4ab00d5d983",
+      "location": "Hyderabad, Telangana, India",
+      "postedAt": "2023-08-24T11:52:48.000Z",
+      "remote": false,
+      "team": "Sales",
+      "title": "Sales Associate (Hyderabad)",
+      "type": "Full-time",
+      "url": "https://mokobara.fosterclub.io/career-detail/e10d4e8b-02af-4f4f-b5c3-c4ab00d5d983",
+      "region": "india"
+    },
+    {
+      "id": "242bf2cb-1f5b-43ce-a7bd-4ce9094773c4",
+      "location": "New Delhi, Delhi, India",
+      "postedAt": "2023-07-17T07:46:44.000Z",
+      "remote": false,
+      "team": "Sales",
+      "title": "Sales Associate (Delhi)",
+      "type": "Full-time",
+      "url": "https://mokobara.fosterclub.io/career-detail/242bf2cb-1f5b-43ce-a7bd-4ce9094773c4",
+      "region": "india"
+    },
+    {
+      "id": "36a8bd76-cf4f-487f-b0b2-da2bd15bb74c",
+      "location": "Mumbai, Maharashtra, India",
+      "postedAt": "2023-07-13T09:08:50.000Z",
+      "remote": false,
+      "team": "Sales",
+      "title": "Sales Associate (Mumbai)",
+      "type": "Full-time",
+      "url": "https://mokobara.fosterclub.io/career-detail/36a8bd76-cf4f-487f-b0b2-da2bd15bb74c",
+      "region": "india"
+    }
+  ],
+  "status": "live"
+}

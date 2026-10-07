@@ -1,0 +1,538 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Avenue dressing textures</title>
+    <style>
+      @font-face {
+        font-family: "Kan";
+        src: url("NotoSansKannada-Bold.ttf");
+        font-weight: 700;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+      }
+      .tex {
+        position: relative;
+        overflow: hidden;
+        margin: 0 0 20px 0;
+      }
+      .kn {
+        font-family: "Kan", sans-serif;
+        font-weight: 700;
+      }
+      /* ---------------- BDA-style direction gantry (5:1) ---------------- */
+      .gantry {
+        width: 2000px;
+        height: 400px;
+        background: #1f5aa6;
+        display: flex;
+        box-sizing: border-box;
+        border: 14px solid #f4f6f8;
+        border-radius: 18px;
+      }
+      .gantry .cell {
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 0 18px;
+        border-right: 10px solid #f4f6f8;
+        color: #fff;
+      }
+      .gantry .cell:last-child {
+        border-right: none;
+      }
+      .gantry .arrow {
+        font-size: 120px;
+        line-height: 1;
+        font-weight: 700;
+        flex: none;
+        width: 120px;
+        text-align: center;
+      }
+      .gantry .words {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .gantry .kn {
+        font-size: 70px;
+        line-height: 1.15;
+      }
+      .gantry .en {
+        font-size: 58px;
+        font-weight: 700;
+        letter-spacing: 0px;
+        text-transform: uppercase;
+      }
+      .header {
+        width: 600px;
+        height: 150px;
+        background: #1f5aa6;
+        border: 10px solid #f4f6f8;
+        border-radius: 12px;
+        box-sizing: border-box;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 36px;
+      }
+      .header .kn {
+        font-size: 74px;
+      }
+      .header .en {
+        font-size: 76px;
+        font-weight: 700;
+      }
+      /* ---------------- bus shelter name band (18:1) ---------------- */
+      .band {
+        width: 2700px;
+        height: 150px;
+        background: #1f5aa6;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 40px;
+        box-sizing: border-box;
+        border-top: 8px solid #f4f6f8;
+        border-bottom: 8px solid #f4f6f8;
+      }
+      .band .col {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .band .kn {
+        font-size: 50px;
+        line-height: 1.1;
+      }
+      .band .en {
+        font-size: 44px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      .band .right {
+        align-items: flex-end;
+      }
+      .band .seal {
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        background: #f3c33b;
+        border: 7px solid #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #1f5aa6;
+        font-size: 26px;
+        font-weight: 800;
+      }
+      /* ---------------- fictional lightbox ad (3.2:1) ---------------- */
+      .ad {
+        width: 1920px;
+        height: 600px;
+        background: linear-gradient(
+          100deg,
+          #2b1a12 0%,
+          #5b2e17 38%,
+          #1e4f9e 38.2%,
+          #2e6fd0 100%
+        );
+        color: #fff;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        padding: 0 60px;
+      }
+      .ad .cup {
+        width: 360px;
+        height: 360px;
+        margin-right: 50px;
+        position: relative;
+      }
+      .ad .cup .dab {
+        position: absolute;
+        left: 60px;
+        top: 150px;
+        width: 240px;
+        height: 190px;
+        border-radius: 0 0 110px 110px;
+        background: #d9d4c8;
+        border: 12px solid #bdb6a6;
+      }
+      .ad .cup .foam {
+        position: absolute;
+        left: 70px;
+        top: 140px;
+        width: 240px;
+        height: 46px;
+        border-radius: 50%;
+        background: #b8773f;
+      }
+      .ad .cup .steam {
+        position: absolute;
+        top: 20px;
+        width: 26px;
+        height: 120px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .ad .copy {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ad .brand {
+        font-size: 132px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #f7d27a;
+        line-height: 1;
+      }
+      .ad .kn {
+        font-size: 84px;
+        color: #ffe6a8;
+      }
+      .ad .tag {
+        font-size: 58px;
+        font-weight: 600;
+      }
+      .ad .price {
+        margin-left: auto;
+        width: 300px;
+        height: 300px;
+        border-radius: 50%;
+        background: #f2c21b;
+        color: #1b2a4a;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+      }
+      .ad .price b {
+        font-size: 120px;
+        line-height: 1;
+      }
+      .ad .price span {
+        font-size: 42px;
+      }
+      /* second ad: fictional silk sale */
+      .ad2 {
+        width: 1920px;
+        height: 600px;
+        background: linear-gradient(
+          160deg,
+          #c2185b 0%,
+          #8e1041 60%,
+          #5e0b2c 100%
+        );
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 70px;
+        box-sizing: border-box;
+      }
+      .ad2 .left {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .ad2 .kn {
+        font-size: 104px;
+        color: #ffd66b;
+      }
+      .ad2 .big {
+        font-size: 128px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .ad2 .small {
+        font-size: 52px;
+        font-weight: 600;
+        opacity: 0.95;
+      }
+      .ad2 .off {
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        border: 18px solid #ffd66b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        color: #ffd66b;
+      }
+      .ad2 .off b {
+        font-size: 190px;
+        line-height: 0.9;
+      }
+      .ad2 .off span {
+        font-size: 64px;
+      }
+      /* ---------------- route / timetable panel (1:1.4) ---------------- */
+      .route {
+        width: 500px;
+        height: 700px;
+        background: #f4f1e8;
+        box-sizing: border-box;
+        border: 14px solid #1f5aa6;
+        padding: 18px;
+      }
+      .route h1 {
+        margin: 0 0 6px 0;
+        font-size: 40px;
+        color: #1f5aa6;
+      }
+      .route .kn {
+        font-size: 34px;
+        color: #1f5aa6;
+      }
+      .route table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 27px;
+      }
+      .route td {
+        border-bottom: 3px solid #c9c3b3;
+        padding: 5px 4px;
+      }
+      .route td.n {
+        font-weight: 800;
+        color: #fff;
+        background: #2e7d32;
+        text-align: center;
+        width: 110px;
+      }
+      /* ---------------- fly posters on trunks / poles ---------------- */
+      .poster {
+        width: 300px;
+        height: 420px;
+        box-sizing: border-box;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-weight: 800;
+      }
+      .p1 {
+        background: #fff6d8;
+        color: #b0121b;
+        border: 10px solid #b0121b;
+      }
+      .p1 .t {
+        font-size: 74px;
+        line-height: 0.95;
+      }
+      .p1 .s {
+        font-size: 30px;
+        color: #222;
+      }
+      .p2 {
+        background: #e8f3ff;
+        color: #0b3d91;
+        border: 8px dashed #0b3d91;
+      }
+      .p2 .t {
+        font-size: 56px;
+        line-height: 1;
+      }
+      .p2 .kn {
+        font-size: 46px;
+        color: #c2185b;
+      }
+      .p2 .s {
+        font-size: 28px;
+        color: #222;
+      }
+      .p3 {
+        background: #ffe14d;
+        color: #111;
+        border: 8px solid #111;
+      }
+      .p3 .kn {
+        font-size: 72px;
+      }
+      .p3 .t {
+        font-size: 66px;
+      }
+      .p3 .s {
+        font-size: 30px;
+      }
+      /* ---------------- no-parking disc ---------------- */
+      .nop {
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: #1f5aa6;
+        border: 40px solid #d6202b;
+        box-sizing: border-box;
+        position: relative;
+      }
+      .nop::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -10%;
+        width: 40px;
+        height: 120%;
+        background: #d6202b;
+        transform: translateX(-50%) rotate(45deg);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gantry_a" class="tex gantry">
+      <div class="cell">
+        <div class="arrow">&larr;</div>
+        <div class="words">
+          <div class="kn">ವೈಟ್‌ಫೀಲ್ಡ್</div>
+          <div class="en">Whitefield</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="arrow">&uarr;</div>
+        <div class="words">
+          <div class="kn">ಎಂ ಜಿ ರಸ್ತೆ</div>
+          <div class="en">M G Road</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="arrow">&rarr;</div>
+        <div class="words">
+          <div class="kn">ಕೋರಮಂಗಲ</div>
+          <div class="en">Koramangala</div>
+        </div>
+      </div>
+    </div>
+    <div id="gantry_b" class="tex gantry">
+      <div class="cell">
+        <div class="arrow">&larr;</div>
+        <div class="words">
+          <div class="kn">ದೊಮ್ಮಲೂರು</div>
+          <div class="en">Domlur</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="arrow">&uarr;</div>
+        <div class="words">
+          <div class="kn" style="font-size: 44px">ಹಳೆ ವಿಮಾನ ನಿಲ್ದಾಣ ರಸ್ತೆ</div>
+          <div class="en" style="font-size: 44px">Old Airport Rd</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="arrow">&rarr;</div>
+        <div class="words">
+          <div class="kn">ಇಂದಿರಾನಗರ</div>
+          <div class="en">Indiranagar</div>
+        </div>
+      </div>
+    </div>
+    <div id="gantry_head" class="tex header">
+      <div class="kn">ಬಿಡಿಎ</div>
+      <div class="en">BDA</div>
+    </div>
+    <div id="shelter_band" class="tex band">
+      <div class="col">
+        <div class="kn">ಬೃಹತ್ ಬೆಂಗಳೂರು ಮಹಾನಗರ ಪಾಲಿಕೆ</div>
+        <div class="en">BRUHAT BENGALURU MAHANAGARA PALIKE</div>
+      </div>
+      <div class="seal">BBMP</div>
+      <div class="col right">
+        <div class="kn">ಇಂದಿರಾನಗರ 6ನೇ ಮುಖ್ಯರಸ್ತೆ</div>
+        <div class="en">INDIRA NGR 6MN</div>
+      </div>
+    </div>
+    <div id="ad_kaapi" class="tex ad">
+      <div class="cup">
+        <div class="steam" style="left: 120px"></div>
+        <div class="steam" style="left: 190px; top: 0"></div>
+        <div class="steam" style="left: 255px"></div>
+        <div class="foam"></div>
+        <div class="dab"></div>
+      </div>
+      <div class="copy">
+        <div class="brand">MALNAD KAAPI</div>
+        <div class="kn">ಮಲೆನಾಡು ಕಾಫಿ</div>
+        <div class="tag">Filter coffee, strong since 1962</div>
+      </div>
+      <div class="price">
+        <span>just</span><b>&#8377;25</b><span>a tumbler</span>
+      </div>
+    </div>
+    <div id="ad_silks" class="tex ad2">
+      <div class="left">
+        <div class="kn">ಹಬ್ಬದ ಸೇಲ್</div>
+        <div class="big">KAVERI SILKS</div>
+        <div class="small">Festive sarees &middot; 100 Feet Road</div>
+      </div>
+      <div class="off"><span>UPTO</span><b>40%</b><span>OFF</span></div>
+    </div>
+    <div id="route_panel" class="tex route">
+      <h1>BUS ROUTES</h1>
+      <div class="kn">ಬಸ್ ಮಾರ್ಗಗಳು</div>
+      <table>
+        <tr>
+          <td class="n">201R</td>
+          <td>Domlur &middot; Srinagar</td>
+        </tr>
+        <tr>
+          <td class="n">333E</td>
+          <td>Kadugodi &middot; KBS</td>
+        </tr>
+        <tr>
+          <td class="n">500D</td>
+          <td>ORR &middot; Hebbal</td>
+        </tr>
+        <tr>
+          <td class="n">136</td>
+          <td>Indiranagar &middot; KR Mkt</td>
+        </tr>
+        <tr>
+          <td class="n">G-3</td>
+          <td>HAL &middot; Shivajinagar</td>
+        </tr>
+        <tr>
+          <td class="n">K-1</td>
+          <td>Koramangala</td>
+        </tr>
+        <tr>
+          <td class="n">314</td>
+          <td>CMH Rd &middot; Ulsoor</td>
+        </tr>
+        <tr>
+          <td class="n">V-500</td>
+          <td>Vajra &middot; Silk Board</td>
+        </tr>
+      </table>
+    </div>
+    <div id="poster_pg" class="tex poster p1">
+      <div class="t">PG FOR LADIES</div>
+      <div class="s">
+        Food + WiFi + AC<br />Near 12th Main<br />&#9742; 98450 0XX12
+      </div>
+    </div>
+    <div id="poster_tuition" class="tex poster p2">
+      <div class="t">TUITIONS<br />Maths &amp; Science</div>
+      <div class="kn">ಮನೆ ಪಾಠ</div>
+      <div class="s">Class 6&ndash;12, CBSE/State<br />&#9742; 99001 2XX45</div>
+    </div>
+    <div id="poster_tolet" class="tex poster p3">
+      <div class="kn">ಬಾಡಿಗೆಗೆ</div>
+      <div class="t">TO-LET</div>
+      <div class="s">2 BHK, 1st floor<br />&#9742; 80500 7XX33</div>
+    </div>
+    <div id="no_parking" class="tex nop"></div>
+  </body>
+</html>
