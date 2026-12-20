@@ -11,6 +11,10 @@
   /* Game HUD: GTA-style mission marker colours (offices / food hotspots). */
   --marker-office: #ffcc33;
   --marker-hotspot: #38e1ff;
+  /* /assets licence badges and errors. */
+  --licence-open: #2f6b3a;
+  --licence-data: #3b4a9c;
+  --danger: #a3271d;
 }
 
 @theme inline {
@@ -22,6 +26,9 @@
   --color-chip-hover: var(--chip-hover);
   --color-marker-office: var(--marker-office);
   --color-marker-hotspot: var(--marker-hotspot);
+  --color-licence-open: var(--licence-open);
+  --color-licence-data: var(--licence-data);
+  --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
