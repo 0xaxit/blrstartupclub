@@ -21,7 +21,7 @@ export const StyleControls = ({
   onStyleChange,
   onPainterlyChange,
 }: StyleControlsProps) => (
-  <div className="absolute right-3 bottom-[4.25rem] z-20 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6 sm:flex-row sm:items-center">
+  <div className="absolute right-3 bottom-[4.75rem] z-20 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6 sm:flex-row sm:items-center">
     <GraphicsMenu />
     {mapStyle === "ghibli" ? (
       <button

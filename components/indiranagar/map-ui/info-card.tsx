@@ -100,7 +100,7 @@ export const InfoCard = ({
   return (
     <section
       aria-labelledby="map-card-title"
-      className="bg-background text-foreground border-foreground/80 absolute inset-x-3 bottom-[3.75rem] z-[31] max-h-[58dvh] overflow-y-auto rounded-3xl border-4 shadow-2xl sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:max-h-[70dvh] sm:w-[26rem] sm:-translate-x-1/2"
+      className="bg-background text-foreground border-foreground/80 absolute inset-x-3 bottom-[4.25rem] z-[31] max-h-[58dvh] overflow-y-auto rounded-3xl border-4 shadow-2xl sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:max-h-[70dvh] sm:w-[26rem] sm:-translate-x-1/2"
       key={item.id}
     >
       <div

@@ -89,7 +89,7 @@ export const LandmarkPanel = ({
   return (
     <aside
       aria-label="Landmarks"
-      className={`bg-chip absolute inset-x-3 bottom-3 max-h-[70dvh] ${exploring ? "z-[45]" : "z-[32]"} overflow-y-auto rounded-2xl shadow-sm backdrop-blur sm:inset-x-auto sm:top-6 sm:right-6 sm:bottom-auto sm:max-h-[calc(100dvh-3rem)] sm:w-60`}
+      className={`bg-chip absolute inset-x-3 bottom-5 max-h-[70dvh] ${exploring ? "z-[45]" : "z-[32]"} overflow-y-auto rounded-2xl shadow-sm backdrop-blur sm:inset-x-auto sm:top-6 sm:right-6 sm:bottom-auto sm:max-h-[calc(100dvh-3rem)] sm:w-60`}
     >
       <button
         aria-controls={LIST_ID}
