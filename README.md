@@ -137,6 +137,10 @@ docs/                      README images
 
 The game modules are described in [`components/indiranagar/game/README.md`](components/indiranagar/game/README.md).
 
+## Assets
+
+Browse every open-sourced asset at [`/assets`](app/assets/page.tsx) on the running site (for example <http://localhost:3000/assets>): the GLB models, audio clips, renders, data files, the sky HDR and the logos, with a preview, the size and the licence of each file. Download one file, or select several (a whole category, or everything) and save them as one .zip; the zip keeps the asset paths and includes `LICENSE-ASSETS.md`, `TRADEMARKS.md` and an `ATTRIBUTION.txt` for the files in it. Files download straight from the asset bucket, not through the app. The page is built from `scripts/assets.lock.json` and the logo folders, and the per-file licences in [`components/assets/catalog.ts`](components/assets/catalog.ts) follow LICENSE-ASSETS.md and CREDITS.md.
+
 ## Rebuilding the assets
 
 The full pipeline, module contract, budgets and commands are in [`blender/README.md`](blender/README.md). In short, it needs Blender 5.2, Python 3 with `shapely` and Pillow, Node.js with headless Chromium for sign textures, and the Poly Haven downloads from `python3 blender/fetch_assets.py`. A full district build is heavy (the maintainers run it on a Linux box with an RTX 3090 and 60 GB of RAM); the docs in `blender/README.md` use that machine's paths, so adjust them to your own.
