@@ -115,33 +115,41 @@ const isRecord = (value: unknown): value is UnknownRecord =>
 
 const readNumber = (record: UnknownRecord, key: string): number => {
   const value = record[key];
+
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError(`manifest: "${key}" must be a finite number`);
   }
+
   return value;
 };
 
 const readString = (record: UnknownRecord, key: string): string => {
   const value = record[key];
+
   if (typeof value !== "string" || value.length === 0) {
     throw new TypeError(`manifest: "${key}" must be a non-empty string`);
   }
+
   return value;
 };
 
 const readRecord = (record: UnknownRecord, key: string): UnknownRecord => {
   const value = record[key];
+
   if (!isRecord(value)) {
     throw new TypeError(`manifest: "${key}" must be an object`);
   }
+
   return value;
 };
 
 const readArray = (record: UnknownRecord, key: string): UnknownRecord[] => {
   const value = record[key];
+
   if (!(Array.isArray(value) && value.every(isRecord))) {
     throw new TypeError(`manifest: "${key}" must be an array of objects`);
   }
+
   return value;
 };
 
@@ -154,13 +162,17 @@ const parseLayer = (layer: UnknownRecord): ManifestLayer => ({
 
 const readView = (landmark: UnknownRecord): [number, number] | undefined => {
   const { view } = landmark;
+
   if (!Array.isArray(view) || view.length !== 2) {
     return undefined;
   }
+
   const [x, z] = view;
+
   if (typeof x !== "number" || typeof z !== "number") {
     return undefined;
   }
+
   return [x, z];
 };
 
@@ -183,12 +195,15 @@ const readPoint = (value: unknown): [number, number] | null => {
   if (!Array.isArray(value) || value.length < 2) {
     return null;
   }
+
   const [x, z] = value;
+
   return typeof x === "number" && typeof z === "number" ? [x, z] : null;
 };
 
 const readOffice = (value: UnknownRecord): AvenueOffice | null => {
   const { id, side, s } = value;
+
   if (
     typeof id !== "string" ||
     typeof s !== "number" ||
@@ -196,6 +211,7 @@ const readOffice = (value: UnknownRecord): AvenueOffice | null => {
   ) {
     return null;
   }
+
   return { id, s, side };
 };
 
@@ -205,13 +221,16 @@ const parseAvenue = (value: unknown): Avenue | undefined => {
   if (!isRecord(value) || !Array.isArray(value.polyline)) {
     return undefined;
   }
+
   const polyline = value.polyline
     .map(readPoint)
     .filter((point): point is [number, number] => point !== null);
+
   const offsets = isRecord(value.offsets) ? value.offsets : {};
   const { name, width } = value;
   const footCentre = offsets.footpath_centre;
   const buildingLine = offsets.building_line;
+
   if (
     polyline.length < 2 ||
     typeof name !== "string" ||
@@ -221,13 +240,17 @@ const parseAvenue = (value: unknown): Avenue | undefined => {
   ) {
     return undefined;
   }
+
   const offices: AvenueOffice[] = [];
+
   for (const raw of Array.isArray(value.offices) ? value.offices : []) {
     const office = isRecord(raw) ? readOffice(raw) : null;
+
     if (office) {
       offices.push(office);
     }
   }
+
   return { buildingLine, footCentre, name, offices, polyline, width };
 };
 
@@ -236,6 +259,7 @@ const optionalString = (value: unknown): string | undefined =>
 
 const optionalAsset = (value: unknown): string | undefined => {
   const path = optionalString(value);
+
   return path === undefined ? undefined : assetUrl(path);
 };
 
@@ -244,7 +268,9 @@ const parseHotspot = (value: unknown): Hotspot | null => {
   if (!isRecord(value)) {
     return null;
   }
+
   const { id, name, x, z } = value;
+
   if (
     typeof id !== "string" ||
     typeof name !== "string" ||
@@ -253,6 +279,7 @@ const parseHotspot = (value: unknown): Hotspot | null => {
   ) {
     return null;
   }
+
   return {
     category: optionalString(value.category) ?? "food",
     entrance: readPoint(value.entrance) ?? undefined,
@@ -281,7 +308,9 @@ const parseOutskirts = (value: unknown): ManifestOutskirts | undefined => {
   if (!isRecord(value)) {
     return undefined;
   }
+
   const { minX, maxX, minZ, maxZ, apron } = value;
+
   if (
     typeof minX !== "number" ||
     typeof maxX !== "number" ||
@@ -290,6 +319,7 @@ const parseOutskirts = (value: unknown): ManifestOutskirts | undefined => {
   ) {
     return undefined;
   }
+
   return {
     apron: typeof apron === "number" ? apron : 0,
     maxX,
@@ -303,8 +333,10 @@ export const parseManifest = (data: unknown): Manifest => {
   if (!isRecord(data)) {
     throw new TypeError("manifest: root must be an object");
   }
+
   const origin = readRecord(data, "origin");
   const bounds = readRecord(data, "bounds");
+
   return {
     avenue: parseAvenue(data.avenue),
     bounds: {

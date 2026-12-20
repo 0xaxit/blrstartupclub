@@ -122,9 +122,11 @@ export const patchPivotMaterial = (material: Material) => {
   if (material.transparent && material.side === DoubleSide) {
     material.forceSinglePass = true;
   }
+
   if (material.userData[PIVOT_PATCH_KEY]) {
     return;
   }
+
   material.userData[PIVOT_PATCH_KEY] = true;
   const previous = material.onBeforeCompile.bind(material);
   const previousKey = material.customProgramCacheKey.bind(material);
@@ -143,6 +145,7 @@ objectNormal = trafficRotate( objectNormal, trafficA );`
 transformed = aPivot.xyz + trafficRotate( transformed - aPivot.xyz, trafficAngle() );`
       );
   };
+
   material.customProgramCacheKey = () => `${previousKey()}-traffic-pivot`;
   material.needsUpdate = true;
 };
@@ -153,17 +156,21 @@ const kindOf = (name: string): TemplateKind | null => {
       return kind;
     }
   }
+
   return null;
 };
 
 const partOf = (object: Object3D, root: Object3D): Object3D | null => {
   let node: Object3D | null = object;
+
   while (node && node !== root) {
     if (PART_NAME.test(node.name)) {
       return node;
     }
+
     node = node.parent;
   }
+
   return null;
 };
 
@@ -171,6 +178,7 @@ const partOf = (object: Object3D, root: Object3D): Object3D | null => {
 // colour 4-wide, and give colourless pieces white.
 const normaliseAttributes = (geometries: BufferGeometry[]) => {
   const common = new Set(Object.keys(geometries[0].attributes));
+
   for (const g of geometries) {
     for (const name of common) {
       if (!(name in g.attributes)) {
@@ -178,21 +186,25 @@ const normaliseAttributes = (geometries: BufferGeometry[]) => {
       }
     }
   }
+
   for (const g of geometries) {
     for (const name of Object.keys(g.attributes)) {
       if (!common.has(name) && name !== "color") {
         g.deleteAttribute(name);
       }
     }
+
     const color = g.getAttribute("color");
     const { count } = g.getAttribute("position");
     const rgba = new Float32Array(count * 4);
+
     for (let i = 0; i < count; i += 1) {
       rgba[i * 4] = color ? color.getX(i) : 1;
       rgba[i * 4 + 1] = color ? color.getY(i) : 1;
       rgba[i * 4 + 2] = color ? color.getZ(i) : 1;
       rgba[i * 4 + 3] = color && color.itemSize === 4 ? color.getW(i) : 1;
     }
+
     g.setAttribute("color", new BufferAttribute(rgba, 4));
   }
 };
@@ -207,14 +219,18 @@ const FOLD_INTO = new Map([
 
 const foldMaterials = (byMaterial: Map<Material, BufferGeometry[]>) => {
   const byName = new Map<string, Material>();
+
   for (const material of byMaterial.keys()) {
     byName.set(material.name, material);
   }
+
   for (const [material, list] of byMaterial) {
     const target = byName.get(FOLD_INTO.get(material.name) ?? "");
+
     if (!target) {
       continue;
     }
+
     byMaterial.get(target)?.push(...list);
     byMaterial.delete(material);
   }
@@ -237,30 +253,37 @@ const buildTemplate = (
     if (!(object instanceof Mesh) || Array.isArray(object.material)) {
       return;
     }
+
     const relative = new Matrix4().multiplyMatrices(
       inverseRoot,
       object.matrixWorld
     );
+
     const geometry = object.geometry.clone().applyMatrix4(relative);
     const flat = geometry.index ? geometry.toNonIndexed() : geometry;
     const { count } = flat.getAttribute("position");
     const pivot = new Float32Array(count * 4);
     const part = partOf(object, root);
+
     if (part) {
       const wheel = part.name.startsWith("wheel");
       const which = Number(part.name.charAt(wheel ? 6 : 4));
+
       const partMatrix = new Matrix4().multiplyMatrices(
         inverseRoot,
         part.matrixWorld
       );
+
       origin.setFromMatrixPosition(partMatrix);
       let w = -(Number(which) + 1 + LEG_SWING[kind] / 2);
+
       if (wheel) {
         flat.computeBoundingBox();
         box.copy(flat.boundingBox ?? box.makeEmpty());
         box.getSize(size);
         w = Math.max(size.y / 2, 0.05);
       }
+
       for (let i = 0; i < count; i += 1) {
         pivot[i * 4] = origin.x;
         pivot[i * 4 + 1] = origin.y;
@@ -268,34 +291,44 @@ const buildTemplate = (
         pivot[i * 4 + 3] = w;
       }
     }
+
     flat.setAttribute("aPivot", new BufferAttribute(pivot, 4));
     flat.computeBoundingBox();
+
     if (flat.boundingBox) {
       bounds.union(flat.boundingBox);
     }
+
     const list = byMaterial.get(object.material) ?? [];
     list.push(flat);
     byMaterial.set(object.material, list);
   });
   foldMaterials(byMaterial);
+
   if (byMaterial.size === 0) {
     return null;
   }
+
   const capacity = CAPACITY[kind];
+
   const matrices = new InstancedBufferAttribute(
     new Float32Array(capacity * 16),
     16
   );
+
   matrices.setUsage(DynamicDrawUsage);
   const anim = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
   anim.setUsage(DynamicDrawUsage);
   const meshes: InstancedMesh[] = [];
+
   for (const [material, list] of byMaterial) {
     normaliseAttributes(list);
     const merged = mergeGeometries(list, false);
+
     if (!merged) {
       continue;
     }
+
     merged.setAttribute("aAnim", anim);
     patchPivotMaterial(material);
     const mesh = new InstancedMesh(merged, material, capacity);
@@ -309,7 +342,9 @@ const buildTemplate = (
     mesh.name = `traffic.${root.name}.${material.name}`;
     meshes.push(mesh);
   }
+
   bounds.getSize(size);
+
   return {
     anim,
     capacity,
@@ -348,8 +383,10 @@ const createBlobShadows = (): BlobShadows => {
   canvas.width = BLOB_TEXTURE_SIZE;
   canvas.height = BLOB_TEXTURE_SIZE;
   const context = canvas.getContext("2d");
+
   if (context) {
     const half = BLOB_TEXTURE_SIZE / 2;
+
     const gradient = context.createRadialGradient(
       half,
       half,
@@ -358,13 +395,16 @@ const createBlobShadows = (): BlobShadows => {
       half,
       half
     );
+
     gradient.addColorStop(0, "rgba(26,20,38,1)");
     gradient.addColorStop(0.55, "rgba(26,20,38,0.75)");
     gradient.addColorStop(1, "rgba(26,20,38,0)");
     context.fillStyle = gradient;
     context.fillRect(0, 0, BLOB_TEXTURE_SIZE, BLOB_TEXTURE_SIZE);
   }
+
   const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
   const material = new MeshBasicMaterial({
     depthWrite: false,
     map: new CanvasTexture(canvas),
@@ -373,12 +413,14 @@ const createBlobShadows = (): BlobShadows => {
     polygonOffsetFactor: -2,
     transparent: true,
   });
+
   const mesh = new InstancedMesh(geometry, material, BLOB_CAPACITY);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.name = "traffic.blob-shadows";
   mesh.renderOrder = 1;
+
   return { capacity: BLOB_CAPACITY, count: 0, mesh };
 };
 
@@ -387,27 +429,36 @@ export const buildTemplates = (scene: Object3D): TemplateSet => {
   group.name = "traffic";
   const templates: Template[] = [];
   const roots = [...scene.children];
+
   for (const root of roots) {
     const kind = kindOf(root.name);
+
     if (!kind) {
       continue;
     }
+
     const template = buildTemplate(root, kind, templates.length);
+
     if (template) {
       templates.push(template);
+
       for (const mesh of template.meshes) {
         group.add(mesh);
       }
     }
   }
+
   const byKind = new Map<TemplateKind, Template[]>();
+
   for (const template of templates) {
     const list = byKind.get(template.kind) ?? [];
     list.push(template);
     byKind.set(template.kind, list);
   }
+
   const blobs = createBlobShadows();
   group.add(blobs.mesh);
+
   return { blobs, byKind, group, templates };
 };
 
@@ -415,9 +466,11 @@ export const buildTemplates = (scene: Object3D): TemplateSet => {
 export const flushTemplates = (set: TemplateSet) => {
   set.blobs.mesh.count = set.blobs.count;
   set.blobs.mesh.instanceMatrix.needsUpdate = true;
+
   for (const template of set.templates) {
     template.matrices.needsUpdate = true;
     template.anim.needsUpdate = true;
+
     for (const mesh of template.meshes) {
       mesh.count = template.count;
       mesh.visible = template.count > 0;

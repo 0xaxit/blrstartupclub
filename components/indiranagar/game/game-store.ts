@@ -147,6 +147,7 @@ export const createGameStore = (): GameStore => {
     mode: "map",
     phase: "idle",
   };
+
   const listeners = new Set<() => void>();
 
   return {
@@ -168,6 +169,7 @@ export const createGameStore = (): GameStore => {
     },
     subscribe: (listener) => {
       listeners.add(listener);
+
       return () => listeners.delete(listener);
     },
     traffic: {
@@ -179,10 +181,13 @@ export const createGameStore = (): GameStore => {
       // SAFETY: `patch` is Partial<GameUiState>, so its own keys are all
       // keys of GameUiState.
       const keys = Object.keys(patch) as (keyof GameUiState)[];
+
       if (keys.every((key) => patch[key] === state[key])) {
         return;
       }
+
       state = { ...state, ...patch };
+
       for (const listener of listeners) {
         listener();
       }

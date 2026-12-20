@@ -66,6 +66,7 @@ const SKY_URL = assetUrl("/real/sky_1k.hdr");
 
 // Ghibli keeps the HDR sky as a soft bounce on its PBR leftovers.
 const ENVIRONMENT_INTENSITY = 0.6;
+
 // Realistic (Map default): a cool open-sky fill under the warm sun (see
 // scene-sun.tsx), so shade reads blue-grey like a clear late morning. The HDR
 // sky is NOT the scene environment here (image-based light on every material
@@ -81,6 +82,7 @@ const HEMI_INTENSITY = 0.9;
 // and shaded faces on lavender instead of grey.
 const linear = (r: number, g: number, b: number) =>
   new Color().setRGB(r, g, b, LinearSRGBColorSpace);
+
 const GHIBLI_HEMI_SKY = linear(0.4, 0.45, 0.72);
 const GHIBLI_HEMI_GROUND = linear(0.46, 0.42, 0.52);
 const GHIBLI_HEMI_INTENSITY = Math.PI;
@@ -97,6 +99,7 @@ const REAL_HAZE_TOP_CLOSE = 0.06;
 const REAL_HAZE_CLEAR_FRACTION = 0.62;
 const REAL_HAZE_WIDE_PER_SPAN = 1.2;
 const REAL_HAZE_CLOSE_PER_SPAN = 0.1;
+
 // Steepest ray (from straight down) the fit considers; flatter never lands.
 const REAL_HAZE_MAX_RAY = 1.45;
 
@@ -117,27 +120,33 @@ const fitHaze = (
   camera.getWorldDirection(forward);
   const polar = Math.acos(MathUtils.clamp(-forward.y, -1, 1));
   const height = Math.max(camera.position.y, 1);
+
   // View-space depth (what the fog reads) of the ground at the frame's top
   // and bottom edges along the vertical centre line.
   const depthAt = (angle: number) =>
     (height / Math.cos(MathUtils.clamp(angle, 0, REAL_HAZE_MAX_RAY))) *
     Math.cos(half);
+
   const top = depthAt(polar + half);
   const bottom = depthAt(polar - half);
   const near = bottom + (top - bottom) * REAL_HAZE_CLEAR_FRACTION;
+
   const wide = MathUtils.smoothstep(
     distance,
     span * REAL_HAZE_CLOSE_PER_SPAN,
     span * REAL_HAZE_WIDE_PER_SPAN
   );
+
   const amount = MathUtils.lerp(REAL_HAZE_TOP_CLOSE, REAL_HAZE_TOP_WIDE, wide);
   fog.near = near;
   fog.far = near + (top - near) / inverseSmoothstep(amount);
 };
+
 // Ghibli haze: a pale sky-blue veil toward the far edge of the plate.
 const GHIBLI_FOG_COLOR = "#d6e6f0";
 const FOG_NEAR_PER_SPAN = 0.1;
 const FOG_FAR_PER_SPAN = 1.6;
+
 // Near/far track the orbit distance to keep depth precision on thin road decals.
 const NEAR_PER_METRE = 0.01;
 const NEAR_MIN = 0.3;
@@ -147,6 +156,7 @@ const FAR_PER_SPAN = 2;
 // The plate: geometry is clipped to the bounds and sits on a thin board (the
 // Ghibli diorama base; realistic hides it under the ground skirt).
 const PLINTH_COLOR = "#efe2c8";
+
 // Below the lowest map surface (lakes sit at y ≈ −0.35, open drains lower still).
 const PLINTH_TOP_INSET = 1.2;
 
@@ -165,6 +175,7 @@ const SKIRT_LANE = 6;
 const SKIRT_SEED = 7;
 const SKIRT_BASE = "#8e8b7e";
 const SKIRT_LANES = "#a19f99";
+
 const SKIRT_ROOFS = [
   "#cfcac0",
   "#bdb7ab",
@@ -174,6 +185,7 @@ const SKIRT_ROOFS = [
   "#a39f97",
   "#c4b9a5",
 ];
+
 const SKIRT_TREES = ["#4b6a31", "#3d5a29", "#5a7a3a", "#466330"];
 const SKIRT_ANISOTROPY = 8;
 
@@ -188,6 +200,7 @@ const initialCameraPosition = (
   bounds: ManifestBounds
 ): [number, number, number] => {
   const [x, y, z] = overviewLookAt(bounds, INITIAL_ASPECT);
+
   return [x, y, z];
 };
 
@@ -204,9 +217,11 @@ const boundsClipPlanes = (bounds: ManifestBounds): Plane[] => [
 
 const skirtRandom = (seed: number) => {
   let counter = 0;
+
   return () => {
     counter += 1;
     const x = Math.sin(counter * 12.9898 + seed * 78.233) * 43_758.5453;
+
     return x - Math.floor(x);
   };
 };
@@ -219,6 +234,7 @@ const paintSkirt = (context: CanvasRenderingContext2D, size: number) => {
   const random = skirtRandom(SKIRT_SEED);
   context.fillStyle = SKIRT_LANES;
   context.fillRect(0, 0, size, size);
+
   for (let bx = 0; bx < size; bx += SKIRT_BLOCK) {
     for (let by = 0; by < size; by += SKIRT_BLOCK) {
       const inner = SKIRT_BLOCK - SKIRT_LANE;
@@ -226,18 +242,22 @@ const paintSkirt = (context: CanvasRenderingContext2D, size: number) => {
       context.fillRect(bx, by, inner, inner);
       const cells = 3 + Math.floor(random() * 3);
       const cell = inner / cells;
+
       for (let cx = 0; cx < cells; cx += 1) {
         for (let cy = 0; cy < cells; cy += 1) {
           if (random() < 0.12) {
             continue;
           }
+
           const w = cell * (0.6 + random() * 0.35);
           const h = cell * (0.6 + random() * 0.35);
           context.fillStyle = pick(SKIRT_ROOFS, random);
           context.fillRect(bx + cx * cell + 1, by + cy * cell + 1, w, h);
         }
       }
+
       const clumps = 4 + Math.floor(random() * 9);
+
       for (let t = 0; t < clumps; t += 1) {
         const radius = 3 + random() * 6;
         context.fillStyle = pick(SKIRT_TREES, random);
@@ -261,15 +281,18 @@ const createSkirtTexture = (): CanvasTexture => {
   canvas.width = size;
   canvas.height = size;
   const context = canvas.getContext("2d");
+
   if (context) {
     paintSkirt(context, size);
   }
+
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.anisotropy = SKIRT_ANISOTROPY;
   texture.repeat.set(1 / SKIRT_TILE_METRES, 1 / SKIRT_TILE_METRES);
+
   return texture;
 };
 
@@ -279,6 +302,7 @@ const createSkirtTexture = (): CanvasTexture => {
 const createSkirtGeometry = (width: number, length: number, reach: number) => {
   const w = width / 2;
   const l = length / 2;
+
   // Outer corners 0-3 and inner corners 4-7, counter-clockwise from -x,-z.
   const corners = [
     [-reach, -reach],
@@ -290,6 +314,7 @@ const createSkirtGeometry = (width: number, length: number, reach: number) => {
     [w, l],
     [-w, l],
   ];
+
   const geometry = new BufferGeometry();
   geometry.setAttribute(
     "position",
@@ -316,6 +341,7 @@ const createSkirtGeometry = (width: number, length: number, reach: number) => {
   geometry.setIndex([
     0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4,
   ]);
+
   return geometry;
 };
 
@@ -329,9 +355,11 @@ const GroundSkirt = ({
   span: number;
 }) => {
   const [texture] = useState(createSkirtTexture);
+
   const [geometry] = useState(() =>
     createSkirtGeometry(width, length, span * SKIRT_PER_SPAN)
   );
+
   useEffect(
     () => () => {
       texture.dispose();
@@ -339,6 +367,7 @@ const GroundSkirt = ({
     },
     [geometry, texture]
   );
+
   return (
     <mesh geometry={geometry} position-y={SKIRT_Y} receiveShadow>
       <meshStandardMaterial map={texture} name="ground_skirt" roughness={1} />
@@ -401,11 +430,14 @@ const ReflectionSource = ({ mapStyle }: { mapStyle: MapStyle }) => {
     if (!scene.environment) {
       return;
     }
+
     setReflectionEnvironment(scene.environment);
+
     if (mapStyle === "realistic") {
       scene.environment = null;
     }
   });
+
   return null;
 };
 
@@ -416,8 +448,10 @@ const PerfProbe = () => {
     if (!DEV_HOOKS) {
       return;
     }
+
     window.__perf = { gl, r3f: get, scene };
   }, [get, gl, scene]);
+
   return null;
 };
 
@@ -427,11 +461,13 @@ const PerfProbe = () => {
 const InstanceCulling = ({ explore }: { explore: boolean }) => {
   useEffect(() => {
     setChunkedInstances(explore);
+
     return () => setChunkedInstances(false);
   }, [explore]);
   useFrame(({ camera }) => {
     updateChunkDistance(camera, getGraphics().range.chunkScale);
   });
+
   return null;
 };
 
@@ -439,6 +475,7 @@ const ReadySignal = ({ onReady }: { onReady: () => void }) => {
   useEffect(() => {
     onReady();
   }, [onReady]);
+
   return null;
 };
 
@@ -463,29 +500,37 @@ const Atmosphere = ({
   useFrame(({ camera }) => {
     const fog = fogRef.current;
     const focus = viewFocus(camera);
+
     if (!(focus && fog)) {
       return;
     }
+
     if (focus.explore) {
       // The player's lens owns near, the render distance owns far and the fog.
       const { cameraFar, fogFar, fogNear } = getGraphics().range;
       fog.near = fogNear;
       fog.far = fogFar;
+
       if (camera.far !== cameraFar) {
         camera.far = cameraFar;
         camera.updateProjectionMatrix();
       }
+
       return;
     }
+
     const { distance } = focus;
+
     if (mapStyle === "realistic") {
       fitHaze(fog, camera, forward, distance, span);
     } else {
       fog.near = distance + span * FOG_NEAR_PER_SPAN;
       fog.far = distance + span * FOG_FAR_PER_SPAN;
     }
+
     const near = MathUtils.clamp(distance * NEAR_PER_METRE, NEAR_MIN, NEAR_MAX);
     const far = Math.max(distance + span * FAR_PER_SPAN, fog.far * 1.05);
+
     if (camera.near !== near || camera.far !== far) {
       camera.near = near;
       camera.far = far;
@@ -535,25 +580,33 @@ const LandmarkProximity = ({
 
   useFrame(({ camera }, delta) => {
     elapsed.current += delta;
+
     if (!active || elapsed.current < LANDMARK_CHECK_INTERVAL) {
       return;
     }
+
     elapsed.current = 0;
+
     const loadDistance = explore
       ? getGraphics().range.landmarkLoad
       : mapLoadDistance;
+
     let nearestId: string | null = null;
     let nearest = loadDistance;
+
     for (const { id, x, z, height } of landmarks) {
       if (loadedIds.has(id)) {
         continue;
       }
+
       const distance = camera.position.distanceTo(probe.set(x, height / 2, z));
+
       if (distance < nearest) {
         nearest = distance;
         nearestId = id;
       }
     }
+
     if (nearestId) {
       onNear(nearestId);
     }
@@ -591,6 +644,7 @@ const LandmarkPreload = ({
       preloadLandmarks(key.split("\n").filter(Boolean));
     }
   }, [active, key]);
+
   return null;
 };
 
@@ -628,8 +682,10 @@ const LAYER_BREATH_MS = 100;
 const DelayedReadySignal = ({ onReady }: { onReady: () => void }) => {
   useEffect(() => {
     const timer = window.setTimeout(onReady, LAYER_BREATH_MS);
+
     return () => window.clearTimeout(timer);
   }, [onReady]);
+
   return null;
 };
 
@@ -648,6 +704,7 @@ const StaggeredLayers = ({
   onDone: () => void;
 }) => {
   const [count, setCount] = useState(0);
+
   const advance = useCallback(
     () => setCount((value) => Math.min(value + 1, layers.length)),
     [layers.length]
@@ -655,8 +712,10 @@ const StaggeredLayers = ({
 
   useEffect(() => {
     const timer = window.setTimeout(advance, LAYER_BREATH_MS);
+
     return () => window.clearTimeout(timer);
   }, [advance]);
+
   return layers.slice(0, count).map(({ id, url, clip }, index) => (
     <Suspense fallback={null} key={id}>
       <GltfModel
@@ -679,10 +738,13 @@ const focusFor = (
   selectedId: string | null
 ): Landmark | null => {
   const landmark = landmarks.find(({ id }) => id === selectedId);
+
   if (landmark) {
     return landmark;
   }
+
   const hotspot = hotspots.find(({ id }) => id === selectedId);
+
   return hotspot
     ? {
         height: hotspot.height,
@@ -736,28 +798,35 @@ export const IndiranagarScene = ({
   const [clipPlanes] = useState(() => boundsClipPlanes(bounds));
   const { span } = mapFrame(bounds);
   const { outskirts } = manifest;
+
   const cameraBounds = useMemo(
     () => cameraBoundsFor(bounds, outskirts),
     [bounds, outskirts]
   );
+
   const primaryLayer =
     layers.find(({ id }) => id === "district") ??
     layers.find(({ eager }) => eager) ??
     layers[0];
+
   const deferredLayers = layers.filter((layer) => layer !== primaryLayer);
+
   const baseReady = baseLayersReady(
     eagerReady,
     layersReady,
     deferredLayers.length
   );
+
   const mapItems = useMemo(() => buildMapItems(manifest), [manifest]);
   const focus = focusFor(manifest, selectedId);
+
   const models: PlacedModel[] = [
     ...landmarks,
     ...manifest.hotspots.flatMap(({ height, id, url, x, z }) =>
       url ? [{ height, id, url, x, z }] : []
     ),
   ];
+
   const districtUrl = primaryLayer?.url;
 
   return (

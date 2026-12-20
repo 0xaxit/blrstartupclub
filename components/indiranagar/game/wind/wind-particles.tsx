@@ -38,7 +38,9 @@ export const WindParticles = () => {
     if (process.env.NODE_ENV === "production") {
       return;
     }
+
     window.__windParticles = state;
+
     return () => {
       window.__windParticles = undefined;
     };
@@ -47,8 +49,10 @@ export const WindParticles = () => {
   useFrame(({ camera, scene }, delta) => {
     if (!playing || gameStore.getState().mode !== "explore") {
       hideParticles(assets);
+
       return;
     }
+
     showParticles(assets);
     stepParticles(state, {
       assets,

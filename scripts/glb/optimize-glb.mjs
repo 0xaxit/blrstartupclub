@@ -47,15 +47,19 @@ import sharp from "sharp";
 const run = promisify(execFile);
 const args = process.argv.slice(2);
 const [input, output] = args;
+
 const option = (flag, fallback) => {
   const i = args.indexOf(flag);
+
   return i === -1 ? fallback : args[i + 1];
 };
+
 const KTX_MODE = option("--ktx", "none");
 const MERGE_CELL = Number(option("--merge", "0"));
 const MAX_SIZE = Number(option("--max", "2048"));
 const PLATES_MAX = 1024;
 const JOBS = Number(process.env.JOBS ?? "8");
+
 // MB of VRAM saved per KB of extra download below which a texture stays WebP.
 const MIN_EFFICIENCY = Number(process.env.MIN_EFFICIENCY ?? "0.03");
 const WEBP_QUALITY = 85;
@@ -65,9 +69,11 @@ const MB = 1024 * 1024;
 // Text-bearing textures (by texture or material name) need UASTC.
 const TEXT_TEXTURE =
   /sign|logo|badge|board|menu|mural|neon|kannada|poster|plate|gantry|route|bmtc|chalk|word|emblem|cafe|gstin|timings|park|toran|valance|before|tins|tex_2586|metro|ax_|ad_|shelter|no_parking|fr_art|fr_signs|hazard/u;
+
 const TEXT_MATERIAL = /^img_|logo|sign|badge|mural/u;
 
 const decoderModule = await draco3d.createDecoderModule();
+
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({
@@ -82,48 +88,62 @@ const sourceDracoBits = (glb) => {
   const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
   const binStart = 20 + jsonLength + 8;
   const bits = {};
+
   const semantics = {
     COLOR_0: "color",
     POSITION: "position",
     TEXCOORD_0: "texcoord",
   };
+
   const d = decoderModule;
+
   for (const mesh of json.meshes ?? []) {
     for (const prim of mesh.primitives) {
       const ext = prim.extensions?.KHR_draco_mesh_compression;
+
       if (!ext || Object.keys(bits).length === 3) {
         continue;
       }
+
       const view = json.bufferViews[ext.bufferView];
       const start = binStart + (view.byteOffset ?? 0);
       const bytes = glb.subarray(start, start + view.byteLength);
       const buffer = new d.DecoderBuffer();
       buffer.Init(new Int8Array(bytes), bytes.length);
       const decoder = new d.Decoder();
+
       for (const type of ["POSITION", "TEX_COORD", "COLOR"]) {
         decoder.SkipAttributeTransform(d[type]);
       }
+
       const dmesh = new d.Mesh();
       decoder.DecodeBufferToMesh(buffer, dmesh);
+
       for (const [semantic, key] of Object.entries(semantics)) {
         if (ext.attributes[semantic] === undefined || bits[key]) {
           continue;
         }
+
         const attr = decoder.GetAttributeByUniqueId(
           dmesh,
           ext.attributes[semantic]
         );
+
         const q = new d.AttributeQuantizationTransform();
+
         if (q.InitFromAttribute(attr)) {
           bits[key] = q.quantization_bits();
         }
+
         d.destroy(q);
       }
+
       d.destroy(dmesh);
       d.destroy(decoder);
       d.destroy(buffer);
     }
   }
+
   return bits;
 };
 
@@ -134,6 +154,7 @@ const pot = (n) => 2 ** Math.round(Math.log2(Math.max(4, n)));
 const usage = (doc, texture) => {
   const slots = new Set();
   const materials = [];
+
   for (const material of doc.getRoot().listMaterials()) {
     const pairs = [
       ["color", material.getBaseColorTexture()],
@@ -142,6 +163,7 @@ const usage = (doc, texture) => {
       ["data", material.getOcclusionTexture()],
       ["data", material.getMetallicRoughnessTexture()],
     ];
+
     for (const [slot, tex] of pairs) {
       if (tex === texture) {
         slots.add(slot);
@@ -149,6 +171,7 @@ const usage = (doc, texture) => {
       }
     }
   }
+
   return { materials, slots };
 };
 
@@ -163,6 +186,7 @@ const toKtx = async (dir, index, source, mode, linear) => {
     .resize(width, height, { fit: "fill", kernel: "lanczos3" })
     .png()
     .toFile(png);
+
   const common = [
     "--t2",
     "--genmipmap",
@@ -171,6 +195,7 @@ const toKtx = async (dir, index, source, mode, linear) => {
     "--assign_primaries",
     linear ? "none" : "bt709",
   ];
+
   const codec =
     mode === "uastc"
       ? [
@@ -184,22 +209,28 @@ const toKtx = async (dir, index, source, mode, linear) => {
           "18",
         ]
       : ["--encode", "etc1s", "--clevel", "2", "--qlevel", "160"];
+
   await run("toktx", [...common, ...codec, ktx, png]);
+
   return { bytes: await readFile(ktx), height, width };
 };
 
 const capWebp = async (texture, max) => {
   const source = Buffer.from(texture.getImage());
   const meta = await sharp(source).metadata();
+
   if (Math.max(meta.width, meta.height) <= max) {
     return null;
   }
+
   const bytes = await sharp(source)
     .resize(max, max, { fit: "inside", kernel: "lanczos3" })
     .webp({ quality: WEBP_QUALITY })
     .toBuffer();
+
   texture.setImage(new Uint8Array(bytes)).setMimeType("image/webp");
   const after = await sharp(bytes).metadata();
+
   return `webp  ${texture.getName()} ${meta.width}x${meta.height} -> ${after.width}x${after.height} (cap)`;
 };
 
@@ -208,19 +239,25 @@ const processTexture = async (doc, dir, texture, index, fileName) => {
   const name = texture.getName();
   const isPlates = name === "plates" && fileName !== "avenue.glb";
   const capped = await capWebp(texture, isPlates ? PLATES_MAX : MAX_SIZE);
+
   const wantKtx =
     KTX_MODE === "all" || (KTX_MODE === "selective" && slots.has("color"));
+
   if (!wantKtx) {
     return capped;
   }
+
   const linear = !slots.has("color");
+
   const text =
     slots.has("normal") ||
     TEXT_TEXTURE.test(name) ||
     materials.some((m) => TEXT_MATERIAL.test(m));
+
   const mode = text ? "uastc" : "etc1s";
   const source = Buffer.from(texture.getImage());
   const meta = await sharp(source).metadata();
+
   const { bytes, width, height } = await toKtx(
     dir,
     index,
@@ -228,16 +265,20 @@ const processTexture = async (doc, dir, texture, index, fileName) => {
     mode,
     linear
   );
+
   // UASTC -> BC7 is 1 byte per texel; ETC1S -> BC1 is half that.
   const vramBefore = (meta.width * meta.height * 4 * MIPS) / MB;
   const vramAfter = (width * height * (mode === "uastc" ? 1 : 0.5) * MIPS) / MB;
   const extraKb = Math.max(1, (bytes.length - source.length) / 1024);
   const efficiency = (vramBefore - vramAfter) / extraKb;
   const line = `${mode.padEnd(5)} ${name} ${meta.width}x${meta.height} -> ${width}x${height} ${(source.length / 1024).toFixed(0)}KB -> ${(bytes.length / 1024).toFixed(0)}KB vram ${vramBefore.toFixed(1)} -> ${vramAfter.toFixed(1)} MB eff ${efficiency.toFixed(3)}`;
+
   if (KTX_MODE === "selective" && efficiency < MIN_EFFICIENCY) {
     return `keep  ${line}`;
   }
+
   texture.setImage(new Uint8Array(bytes)).setMimeType("image/ktx2");
+
   return line;
 };
 
@@ -252,18 +293,23 @@ const mergeDrawCalls = async (doc, cell) => {
   const count = () => root.listNodes().filter((n) => n.getMesh()).length;
   const before = count();
   await doc.transform(instance({ min: 2 }));
+
   // instance() leaves the new batch nodes unnamed; name them after a source.
   for (const node of root.listNodes()) {
     const batch = node.getExtension("EXT_mesh_gpu_instancing");
+
     if (batch && !node.getName()) {
       node.setName(`${node.getMesh()?.getName() ?? "mesh"}~inst`);
     }
   }
+
   await doc.transform(flatten());
   const [scene] = root.listScenes();
   const groups = new Map();
+
   for (const node of scene.listChildren()) {
     const mesh = node.getMesh();
+
     if (
       !mesh ||
       node.getExtension("EXT_mesh_gpu_instancing") ||
@@ -271,21 +317,28 @@ const mergeDrawCalls = async (doc, cell) => {
     ) {
       continue;
     }
+
     const { min, max } = getBounds(node);
     const x = Math.floor((min[0] + max[0]) / 2 / cell);
     const z = Math.floor((min[2] + max[2]) / 2 / cell);
+
     const see =
       SEE_THROUGH.test(node.getName()) || SEE_THROUGH.test(mesh.getName());
+
     const key = `${x},${z},${see ? "see" : "solid"}`;
     let group = groups.get(key);
+
     if (!group) {
       group = doc.createNode(`merge~${key}`);
       scene.addChild(group);
       groups.set(key, group);
     }
+
     group.addChild(node);
   }
+
   await doc.transform(joinMeshes({ keepNamed: false }));
+
   return `draw merge: ${before} mesh nodes -> ${count()}`;
 };
 
@@ -297,6 +350,7 @@ const doc = await io.readBinary(new Uint8Array(glb));
 const mergeReport = MERGE_CELL > 0 ? await mergeDrawCalls(doc, MERGE_CELL) : "";
 const dir = await mkdtemp(join(tmpdir(), "optglb-"));
 const report = [];
+
 try {
   const queue = doc
     .getRoot()
@@ -309,25 +363,30 @@ try {
         index,
         basename(input)
       );
+
       if (line) {
         report.push(line);
       }
     });
+
   const workers = Array.from({ length: JOBS }, async () => {
     while (queue.length > 0) {
       // eslint-disable-next-line no-await-in-loop
       await queue.shift()();
     }
   });
+
   await Promise.all(workers);
 } finally {
   await rm(dir, { force: true, recursive: true });
 }
 
 const textures = doc.getRoot().listTextures();
+
 if (textures.some((t) => t.getMimeType() === "image/ktx2")) {
   doc.createExtension(KHRTextureBasisu).setRequired(true);
 }
+
 if (!textures.some((t) => t.getMimeType() === "image/webp")) {
   for (const ext of doc.getRoot().listExtensionsUsed()) {
     if (ext instanceof EXTTextureWebP) {
@@ -339,6 +398,7 @@ if (!textures.some((t) => t.getMimeType() === "image/webp")) {
 // Same grid as the export (district.py: 12 / 11 / 8 bits, normals 8; Blender
 // defaults elsewhere: 14 / 12 / 10, normals 10).
 const position = bits.position ?? 14;
+
 await doc.transform(
   draco({
     encodeSpeed: 0,
@@ -349,8 +409,11 @@ await doc.transform(
     quantizeTexcoord: bits.texcoord ?? (position <= 12 ? 11 : 12),
   })
 );
+
 await writeFile(output, await io.writeBinary(doc));
+
 console.log(
   `${basename(input)} draco bits ${JSON.stringify(bits)} ${mergeReport}`
 );
+
 console.log(report.toSorted().join("\n"));

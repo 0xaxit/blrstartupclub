@@ -34,28 +34,36 @@ import type { GroundPoint, LensConfig, MapView } from "./map-view-math";
  */
 export const BASE_AZIMUTH = -Math.PI / 6;
 const QUARTER_TURN = Math.PI / 2;
+
 /** Opening / overview zoom as a fraction of the widest allowed. */
 const HOME_ZOOM = 0.92;
 
 /** Release momentum half-life feel: velocity decays with this time constant. */
 const MOMENTUM_TAU = 0.26;
+
 /** Spring back from the rubber band to the soft edge. */
 const SPRING_TAU = 0.11;
+
 /** Velocity pushing further into the band dies this fast. */
 const OUTWARD_BRAKE_TAU = 0.04;
+
 /** Ignore a release whose last movement is older than this (finger stopped). */
 const RELEASE_STALE_MS = 70;
+
 /** Velocity is measured over this trailing window of the drag. */
 const VELOCITY_WINDOW_MS = 90;
 const VELOCITY_SAMPLES = 8;
+
 /** Cap fling speed, in orbit distances per second. */
 const MAX_FLING_PER_DISTANCE = 4;
 const MIN_FLING_SPEED = 0.5;
+
 /** A coasting map stops below this speed, in orbit distances per second. */
 const STOP_SPEED_PER_DISTANCE = 0.012;
 
 const ZOOM_TAU = 0.09;
 const WHEEL_ZOOM_PER_PIXEL = 0.0018;
+
 /** ctrl+wheel is a trackpad pinch on macOS: small deltas, so more gain. */
 const PINCH_ZOOM_PER_PIXEL = 0.012;
 const LINE_PIXELS = 16;
@@ -64,6 +72,7 @@ const KEY_ZOOM_STEP = 1.3;
 const DOUBLE_TAP_ZOOM = 2.2;
 
 const ROTATE_TAU = 0.16;
+
 /** Snap the last sliver of a rotation (radians, ~0.1 deg). */
 const ROTATE_SNAP = 0.002;
 const POLAR_OFFSET_TAU = 0.3;
@@ -84,6 +93,7 @@ const FLIGHT_BASE_S = 0.6;
 const FLIGHT_PER_OCTAVE_S = 0.32;
 const FLIGHT_PER_ZOOM_S = 0.12;
 const FLIGHT_HOP_MAX = 0.55;
+
 /** Within this many orbit distances a flight needs no hop. */
 const FLIGHT_HOP_FREE = 0.6;
 
@@ -103,6 +113,7 @@ const copyView = (from: MapView, to: MapView): MapView => {
   to.distance = from.distance;
   to.azimuth = from.azimuth;
   to.polarOffset = from.polarOffset;
+
   return to;
 };
 
@@ -118,6 +129,7 @@ const isEditable = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
+
   return (
     target.isContentEditable ||
     target instanceof HTMLInputElement ||
@@ -247,9 +259,11 @@ export class MapCameraController {
   /** Refresh the zoom limit for the current lens and azimuth. */
   private refreshLimits() {
     const key = `${this.lens.fov}|${this.lens.aspect.toFixed(4)}|${this.view.azimuth.toFixed(4)}`;
+
     if (key === this.maxKey) {
       return;
     }
+
     this.maxKey = key;
     this.maxDistance = Math.max(
       MIN_DISTANCE,
@@ -267,16 +281,19 @@ export class MapCameraController {
   settle(goal: FlightGoal): MapView {
     const view = this.scratch;
     view.azimuth = goal.azimuth ?? this.azimuthGoal;
+
     const maxDistance = Math.max(
       MIN_DISTANCE,
       maxDistanceFor(this.bounds, view.azimuth, this.lens)
     );
+
     view.distance = MathUtils.clamp(goal.distance, MIN_DISTANCE, maxDistance);
     view.polarOffset = 0;
     const polar = polarForDistance(view.distance, maxDistance);
     const range = createRange();
     view.x = goal.x;
     view.z = goal.z;
+
     if (
       hardRange(
         this.bounds,
@@ -291,11 +308,13 @@ export class MapCameraController {
       view.x = softAxis(goal.x, range.x, band);
       view.z = softAxis(goal.z, range.z, band);
     }
+
     return { ...view };
   }
 
   homeGoal(): FlightGoal {
     const { minX, maxX, minZ, maxZ } = this.bounds;
+
     return {
       azimuth: BASE_AZIMUTH,
       distance:
@@ -370,6 +389,7 @@ export class MapCameraController {
     if (!this.flight) {
       return;
     }
+
     this.cancelFlight();
     this.rawX = this.view.x;
     this.rawZ = this.view.z;
@@ -379,6 +399,7 @@ export class MapCameraController {
     if (!this.flight) {
       return;
     }
+
     this.flight = null;
     this.zoomGoal = this.view.distance;
     this.azimuthGoal = this.view.azimuth;
@@ -398,9 +419,11 @@ export class MapCameraController {
 
   private ndc(clientX: number, clientY: number): [number, number] {
     const rect = this.element?.getBoundingClientRect();
+
     if (!rect || rect.width === 0 || rect.height === 0) {
       return [0, 0];
     }
+
     return [
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
@@ -417,14 +440,14 @@ export class MapCameraController {
     const pose = this.poseNow();
     const [ax, ay] = this.ndc(fromX, fromY);
     const [bx, by] = this.ndc(toX, toY);
-    if (
-      !(
-        groundAtNdc(pose, ax, ay, this.pointA) &&
-        groundAtNdc(pose, bx, by, this.pointB)
-      )
-    ) {
+
+    if (!(
+      groundAtNdc(pose, ax, ay, this.pointA) &&
+      groundAtNdc(pose, bx, by, this.pointB)
+    )) {
       return null;
     }
+
     return [this.pointA.x - this.pointB.x, this.pointA.z - this.pointB.z];
   }
 
@@ -433,6 +456,7 @@ export class MapCameraController {
     const before = groundAtNdc(this.poseNow(), nx, ny, this.pointA);
     this.view.distance = distance;
     const after = groundAtNdc(this.poseNow(), nx, ny, this.pointB);
+
     if (before && after) {
       this.view.x += this.pointA.x - this.pointB.x;
       this.view.z += this.pointA.z - this.pointB.z;
@@ -466,6 +490,7 @@ export class MapCameraController {
     window.addEventListener("keydown", this.onKeyDown, { signal });
     window.addEventListener("keyup", this.onKeyUp, { signal });
     window.addEventListener("blur", this.onBlur, { signal });
+
     return () => {
       abort.abort();
       this.pointers.clear();
@@ -483,6 +508,7 @@ export class MapCameraController {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
     }
+
     this.element?.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, {
       type: event.pointerType,
@@ -492,6 +518,7 @@ export class MapCameraController {
     // Touching stops a fling; a flight only yields once the finger moves, so
     // a double-click on a building does not cancel its own fly-to.
     this.stopMotion();
+
     if (this.pointers.size === 1) {
       this.dragging = true;
       this.moved = false;
@@ -512,17 +539,21 @@ export class MapCameraController {
 
   private spread(): number {
     const [a, b] = [...this.pointers.values()];
+
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   }
 
   private centre(): [number, number] {
     let x = 0;
     let y = 0;
+
     for (const pointer of this.pointers.values()) {
       x += pointer.x;
       y += pointer.y;
     }
+
     const count = Math.max(this.pointers.size, 1);
+
     return [x / count, y / count];
   }
 
@@ -534,51 +565,65 @@ export class MapCameraController {
 
   private canvasPoint(clientX: number, clientY: number): TapEvent {
     const rect = this.element?.getBoundingClientRect();
+
     return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
   }
 
   private readonly onPointerMove = (event: PointerEvent) => {
     const pointer = this.pointers.get(event.pointerId);
+
     if (!(pointer && this.dragging)) {
       if (event.pointerType === "mouse" && this.pointers.size === 0) {
         this.callbacks.onHover(this.canvasPoint(event.clientX, event.clientY));
       }
+
       return;
     }
+
     const [beforeX, beforeY] = this.centre();
     const beforeSpread = this.spread();
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     const [afterX, afterY] = this.centre();
+
     if (!this.moved) {
       const slop = pointer.type === "mouse" ? TAP_SLOP_MOUSE : TAP_SLOP_TOUCH;
+
       if (
         Math.hypot(event.clientX - this.downX, event.clientY - this.downY) <
         slop
       ) {
         return;
       }
+
       this.moved = true;
       this.takeOver();
       this.callbacks.onHover(null);
       this.callbacks.onDragChange(true);
     }
+
     const shift = this.groundShift(beforeX, beforeY, afterX, afterY);
+
     if (shift) {
       this.rawX += shift[0];
       this.rawZ += shift[1];
     }
+
     if (this.pointers.size >= 2 && beforeSpread > 0) {
       const spread = this.spread();
       const [nx, ny] = this.ndc(afterX, afterY);
+
       const distance = this.clampZoom(
         this.view.distance * (beforeSpread / Math.max(spread, 1))
       );
+
       this.zoomAround(distance, nx, ny);
       this.zoomGoal = distance;
     }
+
     this.applyRubber();
     this.samples.push({ t: event.timeStamp, x: this.rawX, z: this.rawZ });
+
     if (this.samples.length > VELOCITY_SAMPLES) {
       this.samples.shift();
     }
@@ -588,32 +633,43 @@ export class MapCameraController {
     if (!this.pointers.has(event.pointerId)) {
       return;
     }
+
     const wasSingle = this.pointers.size === 1;
     this.pointers.delete(event.pointerId);
+
     if (this.element?.hasPointerCapture(event.pointerId)) {
       this.element.releasePointerCapture(event.pointerId);
     }
+
     if (this.pointers.size === 1) {
       // Pinch to one finger: keep panning from where the finger is now.
       this.rawX = this.view.x;
       this.rawZ = this.view.z;
       this.samples = [];
+
       return;
     }
+
     if (this.pointers.size > 0) {
       return;
     }
+
     this.dragging = false;
+
     if (this.moved) {
       this.callbacks.onDragChange(false);
     }
+
     if (!wasSingle) {
       return;
     }
+
     if (this.moved) {
       this.fling(event.timeStamp);
+
       return;
     }
+
     if (
       event.type === "pointerup" &&
       performance.now() - this.downTime < TAP_MAX_MS
@@ -624,43 +680,56 @@ export class MapCameraController {
 
   private fling(now: number) {
     const last = this.samples.at(-1);
+
     if (!last || now - last.t > RELEASE_STALE_MS) {
       return;
     }
+
     const first =
       this.samples.find(({ t }) => last.t - t <= VELOCITY_WINDOW_MS) ?? last;
+
     const dt = (last.t - first.t) / 1000;
+
     if (dt <= 0) {
       return;
     }
+
     let vx = (last.x - first.x) / dt;
     let vz = (last.z - first.z) / dt;
     const speed = Math.hypot(vx, vz);
     const cap = this.view.distance * MAX_FLING_PER_DISTANCE;
+
     if (speed > cap) {
       vx *= cap / speed;
       vz *= cap / speed;
     }
+
     if (speed < MIN_FLING_SPEED) {
       return;
     }
+
     this.vx = vx;
     this.vz = vz;
   }
 
   private tap(clientX: number, clientY: number) {
     const now = performance.now();
+
     const isDouble =
       now - this.lastTapTime < DOUBLE_TAP_MS &&
       Math.hypot(clientX - this.lastTapX, clientY - this.lastTapY) <
         DOUBLE_TAP_SLOP;
+
     if (isDouble) {
       this.lastTapTime = 0;
+
       if (!this.lastTapHit) {
         this.zoomInAt(clientX, clientY);
       }
+
       return;
     }
+
     this.lastTapTime = now;
     this.lastTapX = clientX;
     this.lastTapY = clientY;
@@ -669,9 +738,11 @@ export class MapCameraController {
 
   private zoomInAt(clientX: number, clientY: number) {
     const [nx, ny] = this.ndc(clientX, clientY);
+
     if (!groundAtNdc(this.poseNow(), nx, ny, this.pointA)) {
       return;
     }
+
     this.flyTo({
       distance: this.view.distance / DOUBLE_TAP_ZOOM,
       x: this.pointA.x,
@@ -683,11 +754,13 @@ export class MapCameraController {
     event.preventDefault();
     this.cancelFlight();
     let delta = event.deltaY;
+
     if (event.deltaMode === 1) {
       delta *= LINE_PIXELS;
     } else if (event.deltaMode === 2) {
       delta *= PAGE_PIXELS;
     }
+
     const gain = event.ctrlKey ? PINCH_ZOOM_PER_PIXEL : WHEEL_ZOOM_PER_PIXEL;
     this.zoomGoal = this.clampZoom(this.zoomGoal * Math.exp(delta * gain));
     const [nx, ny] = this.ndc(event.clientX, event.clientY);
@@ -704,24 +777,31 @@ export class MapCameraController {
     ) {
       return;
     }
+
     const { code } = event;
+
     if (PAN_KEYS.has(code)) {
       this.keys.add(code);
       this.cancelFlight();
+
       if (code.startsWith("Arrow")) {
         // Arrows would otherwise scroll the page or move list focus.
         event.preventDefault();
       }
+
       return;
     }
+
     if (ZOOM_IN_KEYS.has(code) || ZOOM_OUT_KEYS.has(code)) {
       this.cancelFlight();
       const factor = ZOOM_IN_KEYS.has(code) ? 1 / KEY_ZOOM_STEP : KEY_ZOOM_STEP;
       this.zoomGoal = this.clampZoom(this.zoomGoal * factor);
       this.zoomAnchor = { nx: 0, ny: 0 };
       event.preventDefault();
+
       return;
     }
+
     if ((code === "KeyQ" || code === "KeyE") && !event.repeat) {
       this.cancelFlight();
       this.azimuthGoal += code === "KeyQ" ? -QUARTER_TURN : QUARTER_TURN;
@@ -746,20 +826,26 @@ export class MapCameraController {
   update(rawDt: number): MapView {
     const dt = Math.min(Math.max(rawDt, 0), MAX_STEP) * this.timeScale;
     const { view } = this;
+
     if (this.flight) {
       this.stepFlight(dt);
+
       return view;
     }
+
     this.stepRotation(dt);
     this.refreshLimits();
     this.zoomGoal = this.clampZoom(this.zoomGoal);
     this.stepZoom(dt);
+
     if (Math.abs(view.polarOffset) > EPSILON) {
       view.polarOffset *= decay(dt, POLAR_OFFSET_TAU);
     } else {
       view.polarOffset = 0;
     }
+
     const inRange = this.updateRange();
+
     if (this.dragging) {
       if (inRange) {
         this.applyRubber();
@@ -768,10 +854,12 @@ export class MapCameraController {
       this.stepKeys(dt);
       this.stepMomentum(dt, inRange);
     }
+
     if (inRange) {
       view.x = clampAxis(view.x, this.range.x);
       view.z = clampAxis(view.z, this.range.z);
     }
+
     return view;
   }
 
@@ -779,6 +867,7 @@ export class MapCameraController {
     const { view } = this;
     this.polar =
       polarForDistance(view.distance, this.maxDistance) + view.polarOffset;
+
     return hardRange(
       this.bounds,
       view.distance,
@@ -791,21 +880,27 @@ export class MapCameraController {
 
   private stepRotation(dt: number) {
     const delta = angleDelta(this.view.azimuth, this.azimuthGoal);
+
     if (Math.abs(delta) < ROTATE_SNAP) {
       this.view.azimuth = this.azimuthGoal;
+
       return;
     }
+
     this.view.azimuth += delta * (1 - decay(dt, ROTATE_TAU));
   }
 
   private stepZoom(dt: number) {
     const { view } = this;
     const gap = this.zoomGoal - view.distance;
+
     if (Math.abs(gap) < view.distance * EPSILON) {
       view.distance = this.zoomGoal;
       this.zoomAnchor = null;
+
       return;
     }
+
     const next = this.zoomGoal - gap * decay(dt, ZOOM_TAU);
     const anchor = this.zoomAnchor ?? { nx: 0, ny: 0 };
     this.zoomAround(next, anchor.nx, anchor.ny);
@@ -814,16 +909,21 @@ export class MapCameraController {
   private stepKeys(dt: number) {
     let right = 0;
     let forward = 0;
+
     for (const code of this.keys) {
       const direction = PAN_KEYS.get(code);
+
       if (direction) {
         right += direction[0];
         forward += direction[1];
       }
     }
+
     const length = Math.hypot(right, forward);
+
     const speed =
       length > 0 ? (this.view.distance * KEY_PAN_PER_DISTANCE) / length : 0;
+
     const sa = Math.sin(this.view.azimuth);
     const ca = Math.cos(this.view.azimuth);
     // Screen-right and screen-forward on the ground for this azimuth.
@@ -843,26 +943,33 @@ export class MapCameraController {
     const keep = decay(dt, MOMENTUM_TAU);
     this.vx *= keep;
     this.vz *= keep;
+
     if (!inRange) {
       return;
     }
+
     const band = rubberBand(view.distance);
     const softX = softAxis(view.x, this.range.x, band);
     const softZ = softAxis(view.z, this.range.z, band);
     const pull = 1 - decay(dt, SPRING_TAU);
     const brake = decay(dt, OUTWARD_BRAKE_TAU);
+
     if (softX !== view.x) {
       if (Math.sign(view.x - softX) === Math.sign(this.vx)) {
         this.vx *= brake;
       }
+
       view.x += (softX - view.x) * pull;
     }
+
     if (softZ !== view.z) {
       if (Math.sign(view.z - softZ) === Math.sign(this.vz)) {
         this.vz *= brake;
       }
+
       view.z += (softZ - view.z) * pull;
     }
+
     if (
       Math.hypot(this.vx, this.vz) <
       Math.max(MIN_FLING_SPEED, view.distance * STOP_SPEED_PER_DISTANCE)
@@ -874,9 +981,11 @@ export class MapCameraController {
 
   private stepFlight(dt: number) {
     const { flight } = this;
+
     if (!flight) {
       return;
     }
+
     const { from, to } = flight;
     const { view } = this;
     flight.elapsed += dt;
@@ -902,11 +1011,13 @@ export class MapCameraController {
     const z = MathUtils.lerp(from.z, to.z, e);
     view.x = x;
     view.z = z;
+
     if (this.updateRange()) {
       const weight = flight.easeClamp ? e : 1;
       view.x = MathUtils.lerp(x, clampAxis(x, this.range.x), weight);
       view.z = MathUtils.lerp(z, clampAxis(z, this.range.z), weight);
     }
+
     if (t >= 1) {
       copyView(to, view);
       this.flight = null;

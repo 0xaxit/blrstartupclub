@@ -68,6 +68,7 @@ const DEFAULTS: Required<RealisticGradeOptions> = {
 const displayColor = (hex: string) => {
   const color = new Color();
   color.setStyle(hex, "srgb-linear");
+
   return color;
 };
 

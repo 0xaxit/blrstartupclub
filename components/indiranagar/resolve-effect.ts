@@ -119,9 +119,11 @@ export class ResolveEffect extends Effect {
     exposure = 1,
   }: ResolveOptions = {}) {
     const defines = new Map([["RESOLVE_TONE(texel)", TONE_FUNCTIONS[tone]]]);
+
     if (!fxaa) {
       defines.set("RESOLVE_SHARPEN_ONLY", "");
     }
+
     super("ResolveEffect", RESOLVE_FRAGMENT, {
       attributes: EffectAttribute.CONVOLUTION,
       blendFunction: BlendFunction.SRC,
@@ -135,6 +137,7 @@ export class ResolveEffect extends Effect {
 
   setExposure(value: number) {
     const uniform = this.uniforms.get("resolveExposure");
+
     if (uniform) {
       uniform.value = value;
     }
@@ -142,6 +145,7 @@ export class ResolveEffect extends Effect {
 
   setSharpen(value: number) {
     const uniform = this.uniforms.get("sharpenAmount");
+
     if (uniform) {
       uniform.value = value;
     }

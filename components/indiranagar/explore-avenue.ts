@@ -6,8 +6,10 @@ import type { Avenue, AvenueOffice } from "./manifest";
 
 /** Extra lateral slack beyond the building line that still counts as "on the street". */
 const CORRIDOR_MARGIN = 4;
+
 /** How far past either end of the road still counts as on the street. */
 const END_MARGIN = 10;
+
 /**
  * Spawn this far along the road from its northern end: far enough in that
  * the play-area margin never pins the spawn and the view back down the
@@ -15,6 +17,7 @@ const END_MARGIN = 10;
  */
 const SPAWN_ALONG = 55;
 const SPAWN_PITCH = 0.04;
+
 /** Below this speed-independent dot product the facing is ambiguous; assume forward. */
 const FACING_EPS = 0.05;
 
@@ -44,13 +47,17 @@ export const buildAvenueRoute = (
   if (!avenue) {
     return null;
   }
+
   const cumulative = [0];
+
   for (let i = 1; i < avenue.polyline.length; i += 1) {
     const [ax, az] = avenue.polyline[i - 1];
     const [bx, bz] = avenue.polyline[i];
     cumulative.push(cumulative[i - 1] + Math.hypot(bx - ax, bz - az));
   }
+
   const length = cumulative.at(-1) ?? 0;
+
   return length > 0 ? { avenue, cumulative, length } : null;
 };
 
@@ -59,13 +66,16 @@ const pointAt = (route: AvenueRoute, s: number) => {
   const { polyline } = route.avenue;
   const clamped = Math.min(Math.max(s, 0), route.length);
   let i = 1;
+
   while (i < polyline.length - 1 && route.cumulative[i] < clamped) {
     i += 1;
   }
+
   const [ax, az] = polyline[i - 1];
   const [bx, bz] = polyline[i];
   const seg = route.cumulative[i] - route.cumulative[i - 1] || 1;
   const t = (clamped - route.cumulative[i - 1]) / seg;
+
   return {
     tx: (bx - ax) / seg,
     tz: (bz - az) / seg,
@@ -78,6 +88,7 @@ const pointAt = (route: AvenueRoute, s: number) => {
 const westNormal = (tx: number, tz: number): [number, number] => {
   const nx = -tz;
   const nz = tx;
+
   return nx <= 0 ? [nx, nz] : [-nx, -nz];
 };
 
@@ -96,6 +107,7 @@ export const footpathPoint = (
   const [nx, nz] = westNormal(p.tx, p.tz);
   const sign = side === "west" ? 1 : -1;
   const { footCentre } = route.avenue;
+
   return { x: p.x + nx * footCentre * sign, z: p.z + nz * footCentre * sign };
 };
 
@@ -103,12 +115,15 @@ export const footpathPoint = (
 export const avenueStartPose = (route: AvenueRoute): Pose => {
   const { polyline } = route.avenue;
   const northFirst = polyline[0][1] <= (polyline.at(-1)?.[1] ?? 0);
+
   const s = northFirst
     ? Math.min(SPAWN_ALONG, route.length)
     : Math.max(route.length - SPAWN_ALONG, 0);
+
   const { x, z } = footpathPoint(route, s, "west");
   const p = pointAt(route, s);
   const dir = northFirst ? 1 : -1;
+
   return {
     pitch: SPAWN_PITCH,
     x,
@@ -125,6 +140,7 @@ export const locateOnAvenue = (
 ): AvenueFix | null => {
   const { polyline, buildingLine } = route.avenue;
   let best: (AvenueFix & { dist: number }) | null = null;
+
   for (let i = 1; i < polyline.length; i += 1) {
     const [ax, az] = polyline[i - 1];
     const [bx, bz] = polyline[i];
@@ -134,6 +150,7 @@ export const locateOnAvenue = (
     const along = (x - ax) * tx + (z - az) * tz;
     const clamped = Math.min(Math.max(along, 0), seg);
     const dist = Math.hypot(x - (ax + tx * clamped), z - (az + tz * clamped));
+
     if (!best || dist < best.dist) {
       const [nx, nz] = westNormal(tx, tz);
       const lateral = -((x - ax) * nx + (z - az) * nz);
@@ -146,13 +163,16 @@ export const locateOnAvenue = (
       };
     }
   }
+
   if (!best) {
     return null;
   }
+
   const inside =
     Math.abs(best.lateral) <= buildingLine + CORRIDOR_MARGIN &&
     best.s >= -END_MARGIN &&
     best.s <= route.length + END_MARGIN;
+
   return inside
     ? {
         lateral: best.lateral,
@@ -178,11 +198,14 @@ export const nextOfficeAhead = (
   const facing = -Math.sin(yaw) * fix.tx + -Math.cos(yaw) * fix.tz;
   const dir = facing < -FACING_EPS ? -1 : 1;
   let best: NextOffice | null = null;
+
   for (const office of route.avenue.offices) {
     const delta = (office.s - fix.s) * dir;
+
     if (delta > 0 && (!best || delta < best.distance)) {
       best = { distance: delta, id: office.id };
     }
   }
+
   return best ? { distance: Math.round(best.distance), id: best.id } : null;
 };

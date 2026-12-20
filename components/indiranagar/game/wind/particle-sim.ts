@@ -35,6 +35,7 @@ const random = createRandom(11);
 
 const LIVE_RADIUS = 48;
 const TREE_RADIUS = 30;
+
 /**
  * Graphics settings: `radius` scales the live and tree radii (render
  * distance), `density` the spawn rates and how often the scene is rescanned
@@ -42,9 +43,11 @@ const TREE_RADIUS = 30;
  */
 export const windTuning = { density: 1, radius: 1 };
 const NEAR_CANDIDATES = 3;
+
 // Share of flakes that start airborne upwind of the player.
 const CARRIED_SHARE = 0.45;
 const TREE_LEVEL_TOLERANCE = 4;
+
 // Trees are static; rescans only pick up lazily loaded landmark GLBs.
 const TREE_RESCAN = 10;
 const NEARBY_REFRESH = 0.5;
@@ -58,6 +61,7 @@ const REST_TIME = 6;
 const FADE_TIME = 1.2;
 const MAX_FLIGHT = 40;
 const GROW_TIME = 0.3;
+
 // Particles shrink away inside these distances from the camera and player,
 // so nothing renders as a giant flat blob across the view.
 const CAMERA_FADE_NEAR = 1.2;
@@ -74,6 +78,7 @@ const BAG_SPAWN_DISTANCE = 22;
 const BAG_DESPAWN_DISTANCE = 34;
 const BAG_MAX_AGE = 30;
 const TAU = Math.PI * 2;
+
 // Pink Tabebuia blossom and magenta bougainvillea bracts both shed.
 const PINK_TREE = /tabebuia|bougain/u;
 
@@ -208,27 +213,37 @@ const scanTrees = (scene: Object3D): TreeAnchor[] => {
     if (!(object instanceof Mesh) || isInstanceChunk(object)) {
       return;
     }
+
     const [material] = [object.material].flat();
     const name: string = material?.name ?? "";
     const kind = windKindFor(name);
+
     if (kind !== "canopy" && kind !== "palm") {
       return;
     }
+
     const { geometry } = object;
+
     if (!geometry.boundingBox) {
       geometry.computeBoundingBox();
     }
+
     const box = geometry.boundingBox;
+
     if (!box) {
       return;
     }
+
     const pink = PINK_TREE.test(name) || PINK_TREE.test(object.name);
+
     const add = (matrix: Matrix4) => {
       matrix.decompose(origin, rotation, scale);
+
       // Merged meshes (origin at the world origin) have no single tree.
       if (Math.abs(origin.x) + Math.abs(origin.z) < 1) {
         return;
       }
+
       const s = scale.y;
       anchors.push({
         base: origin.y,
@@ -241,7 +256,9 @@ const scanTrees = (scene: Object3D): TreeAnchor[] => {
         z: origin.z,
       });
     };
+
     object.updateWorldMatrix(true, false);
+
     if (object instanceof InstancedMesh) {
       for (let i = 0; i < object.count; i += 1) {
         object.getMatrixAt(i, instance);
@@ -251,21 +268,26 @@ const scanTrees = (scene: Object3D): TreeAnchor[] => {
       add(object.matrixWorld);
     }
   });
+
   return anchors;
 };
 
 const refreshTrees = (state: ParticleState, frame: ParticleFrame) => {
   const { delta, player, scene } = frame;
   state.scanAge += delta;
+
   if (state.scanAge > TREE_RESCAN / Math.max(windTuning.density, 0.1)) {
     state.scanAge = 0;
     state.trees = scanTrees(scene);
     state.nearbyAge = Number.POSITIVE_INFINITY;
   }
+
   state.nearbyAge += delta;
+
   if (state.nearbyAge <= NEARBY_REFRESH) {
     return;
   }
+
   state.nearbyAge = 0;
   state.nearby = state.trees.filter(
     (tree) =>
@@ -291,14 +313,17 @@ const spread = (range: number) => (random() - 0.5) * range;
 const nearTree = (trees: readonly TreeAnchor[], player: PlayerPose) => {
   let best = pick(trees);
   let bestDistance = Number.POSITIVE_INFINITY;
+
   for (let i = 0; i < NEAR_CANDIDATES; i += 1) {
     const tree = pick(trees);
     const distance = Math.hypot(tree.x - player.x, tree.z - player.z);
+
     if (distance < bestDistance) {
       best = tree;
       bestDistance = distance;
     }
   }
+
   return best;
 };
 
@@ -311,6 +336,7 @@ const flakeOrigin = (
 ) => {
   const { player, wind } = frame;
   const tree = nearTree(trees, player);
+
   if (random() < CARRIED_SHARE) {
     const distance = 6 + random() * 8;
     const lateral = spread(12);
@@ -319,8 +345,10 @@ const flakeOrigin = (
       player.y + 1.5 + random() * (tree.top - player.y) * 0.6,
       player.z - wind.dirZ * distance + wind.dirX * lateral
     );
+
     return;
   }
+
   const angle = random() * TAU;
   const radius = Math.sqrt(random()) * tree.spread;
   out.set(
@@ -337,13 +365,17 @@ const spawnFlake = (
   frame: ParticleFrame
 ) => {
   const flake = pool.find((candidate) => !candidate.alive);
+
   if (!flake || trees.length === 0) {
     return;
   }
+
   flakeOrigin(trees, frame, flake.position);
+
   if (!spotFree(frame.world, flake.position.x, flake.position.z)) {
     return;
   }
+
   flake.alive = true;
   flake.age = 0;
   flake.rest = 0;
@@ -365,6 +397,7 @@ const restFlake = (flake: Flake, frame: ParticleFrame) => {
   const skitter = Math.max(0, wind.gust - SKITTER_GUST) * 2.5 * delta;
   flake.position.x += wind.dirX * skitter;
   flake.position.z += wind.dirZ * skitter;
+
   if (flake.rest > REST_TIME + FADE_TIME) {
     flake.alive = false;
   }
@@ -390,13 +423,16 @@ const flyFlake = (
     push * 0.25 * Math.max(0, Math.sin(flake.age * 0.9 + flake.phase));
   position.addScaledVector(velocity, delta);
   flake.angle.addScaledVector(flake.spin, delta);
+
   if (position.y <= flake.ground) {
     position.y = flake.ground;
     flake.rest = delta;
   }
+
   const far =
     Math.abs(position.x - player.x) > LIVE_RADIUS * windTuning.radius ||
     Math.abs(position.z - player.z) > LIVE_RADIUS * windTuning.radius;
+
   if (far || flake.age > MAX_FLIGHT) {
     flake.alive = false;
   }
@@ -412,7 +448,9 @@ const stepFlakes = (
     if (!flake.alive) {
       continue;
     }
+
     flake.age += frame.delta;
+
     if (flake.rest > 0) {
       restFlake(flake, frame);
     } else {
@@ -423,6 +461,7 @@ const stepFlakes = (
 
 const smoothstep = (edge0: number, edge1: number, value: number) => {
   const u = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+
   return u * u * (3 - 2 * u);
 };
 
@@ -430,11 +469,13 @@ const smoothstep = (edge0: number, edge1: number, value: number) => {
 const nearFade = (position: Vector3, frame: ParticleFrame) => {
   const { camera, player } = frame;
   const fromCamera = position.distanceTo(camera.position);
+
   const fromPlayer = Math.hypot(
     position.x - player.x,
     position.y - (player.y + PLAYER_CHEST),
     position.z - player.z
   );
+
   return (
     smoothstep(CAMERA_FADE_NEAR, CAMERA_FADE_FAR, fromCamera) *
     smoothstep(PLAYER_CLEARANCE, PLAYER_CLEARANCE_FAR, fromPlayer)
@@ -449,16 +490,20 @@ const writeFlakes = (
   frame: ParticleFrame
 ) => {
   const { euler, matrix, quaternion, scale } = state;
+
   for (const [index, flake] of pool.entries()) {
     if (!flake.alive) {
       mesh.setMatrixAt(index, HIDDEN);
       continue;
     }
+
     const resting = flake.rest > 0;
+
     const fade = Math.max(
       0,
       Math.min(1, 1 - (flake.rest - REST_TIME) / FADE_TIME)
     );
+
     const grow = Math.min(1, flake.age / GROW_TIME);
     // Resting leaves lie nearly flat.
     euler.set(
@@ -473,6 +518,7 @@ const writeFlakes = (
     matrix.compose(flake.position, quaternion, scale);
     mesh.setMatrixAt(index, matrix);
   }
+
   mesh.instanceMatrix.needsUpdate = true;
 };
 
@@ -481,17 +527,21 @@ const stepFalling = (state: ParticleState, frame: ParticleFrame) => {
   const leafDensity = Math.min(1, state.nearby.length / 3);
   state.leafCarry +=
     delta * (0.8 + 3 * wind.gust) * leafDensity * windTuning.density;
+
   while (state.leafCarry >= 1) {
     state.leafCarry -= 1;
     spawnFlake(state.leaves, state.nearby, LEAF_FALL, frame);
   }
+
   const petalDensity = Math.min(1, state.pink.length / 2);
   state.petalCarry +=
     delta * (1.5 + 5 * wind.gust) * petalDensity * windTuning.density;
+
   while (state.petalCarry >= 1) {
     state.petalCarry -= 1;
     spawnFlake(state.petals, state.pink, PETAL_FALL, frame);
   }
+
   stepFlakes(state.leaves, LEAF_FALL, LEAF_DRIFT, frame);
   stepFlakes(state.petals, PETAL_FALL, PETAL_DRIFT, frame);
   writeFlakes(assets.leaves, state.leaves, LEAF_SIZE, state, frame);
@@ -508,6 +558,7 @@ const spawnWisp = (state: ParticleState, frame: ParticleFrame) => {
   // Spawn upwind so the wisp blows past the player.
   const x = player.x - wind.dirX * distance - wind.dirZ * lateral;
   const z = player.z - wind.dirZ * distance + wind.dirX * lateral;
+
   if (wisp && spotFree(world, x, z)) {
     wisp.alive = true;
     wisp.age = 0;
@@ -521,22 +572,29 @@ const stepDust = (state: ParticleState, frame: ParticleFrame) => {
   const { dust } = assets;
   state.wispCarry +=
     delta * Math.max(0, wind.gust - DUST_GUST) * 2.2 * windTuning.density;
+
   while (state.wispCarry >= 1) {
     state.wispCarry -= 1;
     spawnWisp(state, frame);
   }
+
   const speed = windSpeedOf(wind) * 0.9;
   const { matrix, quaternion, scale, up } = state;
+
   for (const [index, wisp] of state.dust.entries()) {
     wisp.age += delta;
+
     if (wisp.alive && wisp.age > DUST_LIFE) {
       wisp.alive = false;
     }
+
     if (!wisp.alive) {
       dust.setMatrixAt(index, HIDDEN);
       continue;
     }
+
     const life = wisp.age / DUST_LIFE;
+
     const alpha =
       Math.sin(Math.PI * life) *
       smoothstep(
@@ -544,6 +602,7 @@ const stepDust = (state: ParticleState, frame: ParticleFrame) => {
         DUST_CAMERA_FADE,
         wisp.position.distanceTo(camera.position)
       );
+
     wisp.position.x += wind.dirX * speed * delta;
     wisp.position.z += wind.dirZ * speed * delta;
     wisp.position.y += 0.18 * delta;
@@ -560,7 +619,9 @@ const stepDust = (state: ParticleState, frame: ParticleFrame) => {
     dust.setMatrixAt(index, matrix);
     dust.instanceColor?.setXYZ(index, alpha, alpha, alpha);
   }
+
   dust.instanceMatrix.needsUpdate = true;
+
   if (dust.instanceColor) {
     dust.instanceColor.needsUpdate = true;
   }
@@ -571,16 +632,20 @@ const stepDust = (state: ParticleState, frame: ParticleFrame) => {
 const spawnBag = (bag: Bag, frame: ParticleFrame) => {
   const { player, wind, world, assets, delta } = frame;
   bag.wait -= delta * (0.5 + wind.strength * 0.6 + wind.gust);
+
   if (bag.wait > 0) {
     return;
   }
+
   bag.wait = BAG_INTERVAL * (0.6 + random() * 0.8);
   const lateral = spread(10);
   const x = player.x - wind.dirX * BAG_SPAWN_DISTANCE - wind.dirZ * lateral;
   const z = player.z - wind.dirZ * BAG_SPAWN_DISTANCE + wind.dirX * lateral;
+
   if (!spotFree(world, x, z)) {
     return;
   }
+
   bag.alive = true;
   bag.age = 0;
   bag.fade = 0;
@@ -595,13 +660,17 @@ const stepBag = (state: ParticleState, frame: ParticleFrame) => {
   const { bag } = state;
   const { delta, wind, player, world } = frame;
   const mesh = frame.assets.bag;
+
   if (!bag.alive) {
     spawnBag(bag, frame);
   }
+
   mesh.visible = bag.alive;
+
   if (!bag.alive) {
     return;
   }
+
   bag.age += delta;
   const push = wind.strength * 0.6 + wind.gust;
   const speed = windSpeedOf(wind) * 0.8;
@@ -618,14 +687,17 @@ const stepBag = (state: ParticleState, frame: ParticleFrame) => {
   mesh.rotation.z += bag.spin.z * speed * 0.3 * delta;
   mesh.position.copy(bag.position);
   const blocked = !spotFree(world, bag.position.x, bag.position.z);
+
   const far =
     Math.hypot(bag.position.x - player.x, bag.position.z - player.z) >
     BAG_DESPAWN_DISTANCE;
+
   const leaving = blocked || far || bag.age > BAG_MAX_AGE;
   bag.fade = leaving
     ? Math.max(0, bag.fade - delta * 2)
     : Math.min(1, bag.fade + delta * 2);
   mesh.scale.setScalar(bag.fade * nearFade(bag.position, frame));
+
   if (bag.fade <= 0 && bag.age > GROW_TIME * 2) {
     bag.alive = false;
     mesh.visible = false;

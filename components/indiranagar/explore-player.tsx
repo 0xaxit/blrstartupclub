@@ -75,23 +75,29 @@ const GROUND_ACCEL = 10;
 const AIR_ACCEL = 2.5;
 const GRAVITY = 24;
 const JUMP_SPEED = 7;
+
 // Body turns toward where it walks, fast but not instantly.
 const TURN_RATE = 12;
+
 // Ground probe: cast from this far above the feet, so kerbs and stair
 // treads are climbed while the viaduct deck overhead is never picked up.
 const STEP_HEIGHT = 0.6;
 const PROBE_LENGTH = 40;
+
 // Stay glued to the ground walking down kerbs instead of hopping off them.
 const SNAP_DOWN = 0.3;
 const FALLBACK_GROUND = 0;
+
 // The district plate ends at the collider bounds; the walker stays this far
 // inside so turning round never shows the bare edge of the world up close.
 const PLAY_AREA_MARGIN = 15;
 const MAX_SUBSTEP = BODY_RADIUS * 0.7;
+
 // Physics runs in steps of at most MAX_DELTA, so walking speed holds at low
 // frame rates; a single hitch catches up at most MAX_CATCHUP seconds.
 const MAX_DELTA = 1 / 30;
 const MAX_CATCHUP = 0.25;
+
 // Kerb snaps are eased so the view doesn't jolt; jumps are not.
 const EYE_SMOOTHING = 18;
 
@@ -99,6 +105,7 @@ const EYE_SMOOTHING = 18;
 const WALK_THRESHOLD = 0.4;
 const RUN_THRESHOLD = 6;
 const JUMP_ANIMATION_VY = 0.5;
+
 // Off the ground this long (a kerb drop) counts as a jump / fall.
 const JUMP_ANIMATION_AIRTIME = 0.15;
 
@@ -106,13 +113,17 @@ const JUMP_ANIMATION_AIRTIME = 0.15;
 const MOUSE_SENSITIVITY = 0.0022;
 const MAX_MOUSE_STEP = 250;
 const FP_MAX_PITCH = 1.45;
+
 // Third person: positive pitch looks up (the camera drops toward the feet).
 const TP_MIN_PITCH = -1.2;
+
 // Capped so the head and shoulders stay at the bottom of the frame.
 const TP_MAX_PITCH = 0.55;
 const TP_SPAWN_PITCH = -0.16;
+
 // Office teleports look a little up so the signage is in frame.
 const TP_OFFICE_PITCH = 0.1;
+
 // Looking up swings the view and drops the camera by this share of the
 // angle (GTA-style, so the head and shoulders stay at the bottom of the
 // frame), never below CAMERA_MIN_HEIGHT above the feet.
@@ -128,32 +139,39 @@ const SHOULDER = 0.65;
 const ARM_LENGTH = 3.1;
 const ARM_LENGTH_SPRINT = 3.7;
 const ARM_EXTEND_RATE = 3.5;
+
 // Clearance kept from walls; the near plane is 0.1 m.
 const CAMERA_MARGIN = 0.2;
 const CAMERA_GROUND_CLEARANCE = 0.35;
 const SWEEP_STEP = 0.25;
+
 // Pinned against a wall the arm stays level at head height (no swing up
 // the wall) and the shoulder offset shrinks with it, so the body keeps its
 // place on screen and the shot tightens over the shoulder; with no room at
 // all the camera ends up at the head and the body hides.
 const MIN_SHOULDER = 0.12;
+
 // A GLB solid between camera and body (kiosk, sign, bus shelter) eases the
 // arm in at this rate while the camera itself is clear of it.
 const OCCLUDER_IN_RATE = 3;
+
 // Surfaces closer together than this along the arm count as one.
 const OCCLUDER_MIN_DEPTH = 0.1;
 const SHOULDER_RESPONSE = 10;
+
 // Hide the body when the camera is inside it (distance from its axis).
 const HIDE_BODY_DISTANCE = 0.5;
 const BODY_TOP = 1.9;
 const SPRINT_RESPONSE = 4;
 const SPRINT_FOV_KICK = 5;
+
 // GTA-style auto-recentre: after a moment without mouse or drag input, the
 // camera drifts in behind the direction of travel.
 const RECENTRE_DELAY = 1.5;
 const RECENTRE_RATE = 0.8;
 const RECENTRE_MAX_ANGLE = 1.2;
 const RECENTRE_MIN_SPEED = 1;
+
 // Stick input with less sideways push than this still counts as "forward".
 const FORWARD_ONLY_STRAFE = 0.2;
 
@@ -165,10 +183,12 @@ const BOB_SWAY = 0.02;
 const BOB_RESPONSE = 8;
 
 const EXPLORE_FOV = 64;
+
 // Portrait phones: widen the vertical FOV until the horizontal view is at
 // least this wide, up to MAX_FOV.
 const MIN_HORIZONTAL_FOV = 60;
 const MAX_FOV = 92;
+
 // Landmark / hotspot GLBs within this range feed the camera obstacles.
 const OBSTACLE_RANGE = 170;
 const EXPLORE_NEAR = 0.1;
@@ -196,8 +216,10 @@ const MOVE_KEYS = new Set([
   "ShiftLeft",
   "ShiftRight",
 ]);
+
 const DIGIT_PREFIX = "Digit";
 const NO_KEYS: ReadonlySet<string> = new Set();
+
 // Joystick pushed to the rim runs.
 const STICK_RUN = 0.95;
 
@@ -238,11 +260,14 @@ const useGroundBvh = (districtUrl: string): GroundMesh[] => {
     scene.updateMatrixWorld(true);
     let cancelled = false;
     let timer = 0;
+
     const next = () => {
       const mesh = queue.shift();
+
       if (cancelled || !mesh) {
         return;
       }
+
       const { geometry } = mesh;
       const bvh = bvhFor(geometry);
       geometry.computeBoundingBox();
@@ -256,7 +281,9 @@ const useGroundBvh = (districtUrl: string): GroundMesh[] => {
       });
       timer = window.setTimeout(next, 0);
     };
+
     next();
+
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -283,27 +310,35 @@ const groundHeight = (
   worldRay.origin.set(x, originY, z);
   worldRay.direction.copy(DOWN);
   let best: number | null = null;
+
   for (const mesh of meshes) {
     const { box } = mesh;
+
     const outside =
       x < box.min.x ||
       x > box.max.x ||
       z < box.min.z ||
       z > box.max.z ||
       box.min.y > originY;
+
     if (outside) {
       continue;
     }
+
     localRay.copy(worldRay).applyMatrix4(mesh.inverse);
     const hit = mesh.bvh.raycastFirst(localRay, DoubleSide, 0, PROBE_LENGTH);
+
     if (!hit) {
       continue;
     }
+
     hitPoint.copy(hit.point).applyMatrix4(mesh.world);
+
     if (best === null || hitPoint.y > best) {
       best = hitPoint.y;
     }
   }
+
   return best;
 };
 
@@ -317,19 +352,25 @@ const rayDistance = (
   worldRay.origin.copy(origin);
   worldRay.direction.copy(direction);
   let best = max;
+
   for (const mesh of meshes) {
     const entry = worldRay.intersectBox(mesh.box, boxPoint);
+
     if (!entry || entry.distanceTo(origin) > best) {
       continue;
     }
+
     localRay.copy(worldRay).applyMatrix4(mesh.inverse);
     const hit = mesh.bvh.raycastFirst(localRay, DoubleSide);
+
     if (!hit) {
       continue;
     }
+
     hitPoint.copy(hit.point).applyMatrix4(mesh.world);
     best = Math.min(best, hitPoint.distanceTo(origin));
   }
+
   return best;
 };
 
@@ -350,6 +391,7 @@ const wallDistance = (
 ): number => {
   const reach = max + CAMERA_MARGIN;
   let free = rayDistance(meshes, origin, direction, reach);
+
   if (world) {
     sweepEnd.copy(origin).addScaledVector(direction, reach);
     free = Math.min(
@@ -357,6 +399,7 @@ const wallDistance = (
       clearFraction(world, origin, sweepEnd, SWEEP_STEP) * reach
     );
   }
+
   return MathUtils.clamp(free - CAMERA_MARGIN, 0, max);
 };
 
@@ -369,12 +412,14 @@ const clearDistance = (
   max: number
 ): number => {
   const walls = wallDistance(meshes, world, origin, direction, max);
+
   const solid = solidDistance(
     obstacles.solids,
     origin,
     direction,
     walls + CAMERA_MARGIN
   );
+
   return MathUtils.clamp(solid - CAMERA_MARGIN, 0, max);
 };
 
@@ -390,6 +435,7 @@ const axis = (keys: ReadonlySet<string>, plus: string[], minus: string[]) =>
 const toggleView = (store: ExploreStore) => {
   const view: ExploreView =
     store.getState().view === "third" ? "first" : "third";
+
   store.update({ view });
 };
 
@@ -400,24 +446,33 @@ const handleTeleportKey = (
   code: string
 ): boolean => {
   const { phase } = store.getState();
+
   const digit = code.startsWith(DIGIT_PREFIX)
     ? Number(code.slice(DIGIT_PREFIX.length))
     : Number.NaN;
+
   if (digit === 0 && store.avenue) {
     store.teleport(AVENUE_TELEPORT_ID);
+
     if (phase === "menu") {
       store.play();
     }
+
     return true;
   }
+
   const landmark = digit > 0 ? landmarks[digit - 1] : undefined;
+
   if (landmark) {
     store.teleport(landmark.id);
+
     if (phase === "menu") {
       store.play();
     }
+
     return true;
   }
+
   if (code === "KeyT") {
     if (phase === "menu") {
       store.update({ phase: "paused" });
@@ -425,8 +480,10 @@ const handleTeleportKey = (
       store.release();
       store.update({ phase: "menu" });
     }
+
     return true;
   }
+
   return false;
 };
 
@@ -442,39 +499,51 @@ const useExploreInput = (store: ExploreStore, landmarks: Landmark[]) => {
 
     const onKeyDown = (event: KeyboardEvent) => {
       const { phase } = store.getState();
+
       // A job board, hotspot card or the character picker owns the
       // keyboard while it is open.
       const blocked =
         phase === "board" || gameStore.getState().phase === "select";
+
       if (isTyping(event) || blocked) {
         return;
       }
+
       if (handleTeleportKey(store, landmarks, event.code)) {
         return;
       }
+
       if (event.code === "KeyV") {
         toggleView(store);
+
         return;
       }
+
       if (event.code === "Escape") {
         if (phase === "menu" || phase === "playing") {
           store.release();
           store.update({ phase: "paused" });
         }
+
         return;
       }
+
       if (phase === "playing" && MOVE_KEYS.has(event.code)) {
         event.preventDefault();
         input.keys.add(event.code);
       }
     };
+
     const onKeyUp = (event: KeyboardEvent) => {
       input.keys.delete(event.code);
     };
+
     const onBlur = () => input.keys.clear();
+
     const onLockChange = () => {
       const locked = document.pointerLockElement === canvas;
       const { phase } = store.getState();
+
       if (locked) {
         store.update({ phase: "playing" });
       } else if (phase === "playing") {
@@ -482,28 +551,34 @@ const useExploreInput = (store: ExploreStore, landmarks: Landmark[]) => {
         store.update({ phase: "paused" });
       }
     };
+
     // Playing without the lock (after a board closed, or a refused re-lock):
     // a click on the view takes it back.
     const onCanvasClick = () => {
       const unlocked = document.pointerLockElement !== canvas;
+
       if (!store.touch && unlocked && store.getState().phase === "playing") {
         store.play();
       }
     };
+
     const onMouseMove = (event: MouseEvent) => {
       if (document.pointerLockElement !== canvas) {
         return;
       }
+
       const dx = MathUtils.clamp(
         event.movementX,
         -MAX_MOUSE_STEP,
         MAX_MOUSE_STEP
       );
+
       const dy = MathUtils.clamp(
         event.movementY,
         -MAX_MOUSE_STEP,
         MAX_MOUSE_STEP
       );
+
       input.lookYaw -= dx * MOUSE_SENSITIVITY;
       input.lookPitch -= dy * MOUSE_SENSITIVITY;
     };
@@ -514,6 +589,7 @@ const useExploreInput = (store: ExploreStore, landmarks: Landmark[]) => {
     canvas.addEventListener("click", onCanvasClick);
     document.addEventListener("pointerlockchange", onLockChange);
     document.addEventListener("mousemove", onMouseMove);
+
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
@@ -535,11 +611,13 @@ const useGameLens = (mapFov: number) => {
     if (!(camera instanceof PerspectiveCamera)) {
       return;
     }
+
     camera.fov = EXPLORE_FOV;
     camera.near = EXPLORE_NEAR;
     camera.far = EXPLORE_FAR;
     camera.rotation.order = "YXZ";
     camera.updateProjectionMatrix();
+
     return () => {
       camera.fov = mapFov;
       camera.rotation.order = "XYZ";
@@ -607,6 +685,7 @@ const applyLook = (
     view === "third"
       ? [TP_MIN_PITCH, TP_MAX_PITCH]
       : [-FP_MAX_PITCH, FP_MAX_PITCH];
+
   const looked = input.lookYaw !== 0 || input.lookPitch !== 0;
   b.lookIdle = looked ? 0 : b.lookIdle + delta;
   pose.yaw += input.lookYaw;
@@ -626,13 +705,17 @@ const recentre = (b: Body, pose: ExplorePose, delta: number) => {
   // the camera axis, and chasing it would turn the input with it, walking
   // the player in a circle (the "sticky wall slide").
   const moving = Math.hypot(b.vx, b.vz) > RECENTRE_MIN_SPEED;
+
   if (!(moving && b.forwardOnly) || b.lookIdle < RECENTRE_DELAY) {
     return;
   }
+
   const diff = angleDelta(pose.yaw, b.heading);
+
   if (Math.abs(diff) > RECENTRE_MAX_ANGLE) {
     return;
   }
+
   const blend = 1 - Math.exp(-RECENTRE_RATE * delta);
   pose.yaw += diff * blend;
   pose.pitch += (TP_SPAWN_PITCH - pose.pitch) * blend;
@@ -653,18 +736,24 @@ const steer = (
   const stickX = playing ? input.stickX : 0;
   const stickY = playing ? input.stickY : 0;
   let forward = axis(keys, ["KeyW", "ArrowUp"], ["KeyS", "ArrowDown"]) + stickY;
+
   let strafe =
     axis(keys, ["KeyD", "ArrowRight"], ["KeyA", "ArrowLeft"]) + stickX;
+
   const wishLength = Math.hypot(forward, strafe);
+
   if (wishLength > 1) {
     forward /= wishLength;
     strafe /= wishLength;
   }
+
   b.forwardOnly = forward > 0 && Math.abs(strafe) < FORWARD_ONLY_STRAFE;
   const stickRun = Math.hypot(stickX, stickY) > STICK_RUN;
+
   const sprinting =
     (keys.has("ShiftLeft") || keys.has("ShiftRight") || stickRun) &&
     wishLength > 0;
+
   const speed = sprinting ? RUN_SPEED : WALK_SPEED;
   const sin = Math.sin(pose.yaw);
   const cos = Math.cos(pose.yaw);
@@ -690,10 +779,12 @@ const steer = (
 
   const jumpPressed = keys.has("Space") || input.jump;
   input.jump = false;
+
   if (jumpPressed && !b.jumpHeld && b.grounded) {
     b.vy = JUMP_SPEED;
     b.grounded = false;
   }
+
   b.jumpHeld = jumpPressed;
 };
 
@@ -705,14 +796,18 @@ const pushOutOfCrowd = (point: { x: number; z: number }) => {
   for (const agent of gameStore.crowd) {
     const dx = point.x - agent.x;
     const dz = point.z - agent.z;
+
     if (Math.abs(dx) > CROWD_REACH || Math.abs(dz) > CROWD_REACH) {
       continue;
     }
+
     const min = agent.radius + BODY_RADIUS;
     const d = Math.hypot(dx, dz);
+
     if (d >= min || d < 1e-6) {
       continue;
     }
+
     point.x = agent.x + (dx / d) * min;
     point.z = agent.z + (dz / d) * min;
   }
@@ -746,9 +841,11 @@ const moveHorizontally = (
   const dz = b.vz * delta;
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / MAX_SUBSTEP));
   const point = { x: b.x, z: b.z };
+
   for (let step = 0; step < steps; step += 1) {
     point.x += dx / steps;
     point.z += dz / steps;
+
     if (world) {
       resolveTrafficCollisions(point, BODY_RADIUS);
       pushOutOfCrowd(point);
@@ -756,10 +853,12 @@ const moveHorizontally = (
       keepInPlayArea(world, point);
     }
   }
+
   if (delta > 0) {
     b.vx = (point.x - b.x) / delta;
     b.vz = (point.z - b.z) / delta;
   }
+
   b.x = point.x;
   b.z = point.z;
 };
@@ -768,9 +867,12 @@ const moveHorizontally = (
 const moveVertically = (b: Body, ground: GroundMesh[], delta: number) => {
   b.vy -= GRAVITY * delta;
   b.y += b.vy * delta;
+
   const floor =
     groundHeight(ground, b.x, Math.max(b.y, b.eyeFeet), b.z) ?? FALLBACK_GROUND;
+
   const stickToGround = b.grounded && b.vy <= 0 && b.y - floor < SNAP_DOWN;
+
   if (b.y <= floor || stickToGround) {
     b.y = floor;
     b.vy = 0;
@@ -778,6 +880,7 @@ const moveVertically = (b: Body, ground: GroundMesh[], delta: number) => {
   } else {
     b.grounded = false;
   }
+
   b.airTime = b.grounded ? 0 : b.airTime + delta;
   b.eyeFeet = b.grounded
     ? MathUtils.damp(b.eyeFeet, b.y, EYE_SMOOTHING, delta)
@@ -809,6 +912,7 @@ const placeFirstPerson = (
 };
 
 const head = new Vector3();
+
 /** End of the arm, before the shoulder offset. */
 const pivot = new Vector3();
 const right = new Vector3();
@@ -816,6 +920,7 @@ const back = new Vector3();
 
 const armDirection = (out: Vector3, yaw: number, placePitch: number) => {
   const cosP = Math.cos(placePitch);
+
   return out.set(
     Math.sin(yaw) * cosP,
     -Math.sin(placePitch),
@@ -842,6 +947,7 @@ const cameraBeyond = (
   forwardDir.copy(back).negate();
   const behind = solidDistance(obstacles.solids, armEnd, forwardDir, arm);
   const nearSide = free + CAMERA_MARGIN;
+
   return behind > CAMERA_MARGIN && nearSide + behind < arm - OCCLUDER_MIN_DEPTH;
 };
 
@@ -876,6 +982,7 @@ const placeThirdPerson = (
   const free = clearDistance(ground, world, obstacles, head, back, wanted);
   b.wallsFree = walls;
   b.solidsFree = free;
+
   if (free >= b.arm) {
     b.arm = MathUtils.damp(b.arm, free, ARM_EXTEND_RATE, delta);
   } else if (walls < b.arm || !cameraBeyond(obstacles, b.arm, free)) {
@@ -886,19 +993,23 @@ const placeThirdPerson = (
     // while the camera itself is clear of it: ease in instead of popping.
     b.arm = MathUtils.damp(b.arm, free, OCCLUDER_IN_RATE, delta);
   }
+
   pivot.copy(head).addScaledVector(back, b.arm);
+
   // Tighter to the head as the arm shortens, so the body keeps its place
   // on screen; with no arm at all the camera is at the head (body hidden).
   const shoulderFor = Math.min(
     MathUtils.clamp((b.arm / ARM_LENGTH) * SHOULDER, MIN_SHOULDER, SHOULDER),
     clearDistance(ground, world, obstacles, pivot, right, SHOULDER)
   );
+
   // Slide in at once, back out smoothly.
   b.shoulder =
     shoulderFor < b.shoulder
       ? shoulderFor
       : MathUtils.damp(b.shoulder, shoulderFor, SHOULDER_RESPONSE, delta);
   camera.position.copy(pivot).addScaledVector(right, b.shoulder);
+
   // A ray grazing a wall leaves the camera closer to it than the along-ray
   // margin; push it out sideways so the near plane never cuts the wall.
   if (world) {
@@ -908,16 +1019,20 @@ const placeThirdPerson = (
     camera.position.x = cameraPoint.x;
     camera.position.z = cameraPoint.z;
   }
+
   let minY = b.eyeFeet + CAMERA_MIN_HEIGHT;
+
   const floor = groundHeight(
     ground,
     camera.position.x,
     camera.position.y,
     camera.position.z
   );
+
   if (floor !== null) {
     minY = Math.max(minY, floor + CAMERA_GROUND_CLEARANCE);
   }
+
   camera.position.y = Math.max(camera.position.y, minY);
   camera.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
 };
@@ -931,6 +1046,7 @@ const baseFov = (aspect: number) => {
           Math.max(aspect, 0.1)
       )
   );
+
   return MathUtils.clamp(minVertical, EXPLORE_FOV, MAX_FOV);
 };
 
@@ -938,7 +1054,9 @@ const applyFov = (camera: Camera, b: Body) => {
   if (!(camera instanceof PerspectiveCamera)) {
     return;
   }
+
   const fov = baseFov(camera.aspect) + SPRINT_FOV_KICK * b.sprint;
+
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
@@ -948,6 +1066,7 @@ const applyFov = (camera: Camera, b: Body) => {
 /** True when the camera sits inside (or right against) the body. */
 const cameraInsideBody = (camera: Camera, b: Body) => {
   const { x, y, z } = camera.position;
+
   return (
     Math.hypot(x - b.x, z - b.z) < HIDE_BODY_DISTANCE &&
     y > b.eyeFeet - HIDE_BODY_DISTANCE &&
@@ -959,12 +1078,15 @@ const animationOf = (b: Body, horizontal: number): CharacterAnimation => {
   const airborne =
     !b.grounded &&
     (b.vy > JUMP_ANIMATION_VY || b.airTime > JUMP_ANIMATION_AIRTIME);
+
   if (airborne) {
     return "jump";
   }
+
   if (horizontal > RUN_THRESHOLD) {
     return "run";
   }
+
   return horizontal > WALK_THRESHOLD ? "walk" : "idle";
 };
 
@@ -1007,16 +1129,20 @@ const findNearest = (
 ): NearbyOffice | null => {
   let nearest: Landmark | null = null;
   let best = Infinity;
+
   for (const landmark of landmarks) {
     const distance = entranceDistance(landmark, world, x, z);
+
     if (distance < best) {
       best = distance;
       nearest = landmark;
     }
   }
+
   if (!nearest) {
     return null;
   }
+
   return {
     atFront: best < FRONT_PROMPT_DISTANCE,
     distance: Math.round(best),
@@ -1041,12 +1167,16 @@ const findStreet = (
   if (!route) {
     return null;
   }
+
   const fix = locateOnAvenue(route, x, z);
+
   if (!fix) {
     return null;
   }
+
   const ahead = nextOfficeAhead(route, fix, yaw);
   const landmark = ahead && landmarks.find(({ id }) => id === ahead.id);
+
   return {
     name: route.avenue.name,
     next:
@@ -1074,11 +1204,13 @@ const hotspotPose = (
   [dx, dz] = length > 0.01 ? [dx / length, dz / length] : [0, 1];
   let x = entrance.x + dx * HOTSPOT_TELEPORT_DISTANCE;
   let z = entrance.z + dz * HOTSPOT_TELEPORT_DISTANCE;
+
   if (world && !isSpotFree(world, x, z, BODY_RADIUS * 2)) {
     const probe = { x, z };
     resolveCollisions(world, probe, BODY_RADIUS * 2, 0);
     ({ x, z } = probe);
   }
+
   return {
     pitch: TP_SPAWN_PITCH,
     x,
@@ -1088,6 +1220,7 @@ const hotspotPose = (
 };
 
 const FOOTPATH_STEP = 0.5;
+
 // Once on the footpath, step this much further in, clear of the kerb.
 const FOOTPATH_INSET = 1;
 const FOOTPATH_CLEARANCE = 0.8;
@@ -1106,32 +1239,41 @@ const footpathPose = (
   if (!world) {
     return pose;
   }
+
   const plot = world.landmarks.find(({ id }) => id === landmark.id);
   const [ex, ez] = plot?.entrance ?? [landmark.x, landmark.z];
+
   const standable = (x: number, z: number) =>
     surfaceAt(world, avenue, x, z) !== "asphalt" &&
     isSpotFree(world, x, z, FOOTPATH_CLEARANCE);
+
   const facing = (x: number, z: number): Pose => ({
     pitch: TP_OFFICE_PITCH,
     x,
     yaw: yawTowards(ex - x, ez - z),
     z,
   });
+
   if (standable(pose.x, pose.z)) {
     return facing(pose.x, pose.z);
   }
+
   const length = Math.hypot(ex - pose.x, ez - pose.z);
   const dx = (ex - pose.x) / Math.max(length, 1e-3);
   const dz = (ez - pose.z) / Math.max(length, 1e-3);
+
   for (let d = FOOTPATH_STEP; d < length - 1; d += FOOTPATH_STEP) {
     const x = pose.x + dx * d;
     const z = pose.z + dz * d;
+
     if (standable(x, z)) {
       const ix = x + dx * FOOTPATH_INSET;
       const iz = z + dz * FOOTPATH_INSET;
+
       return standable(ix, iz) ? facing(ix, iz) : facing(x, z);
     }
   }
+
   return pose;
 };
 
@@ -1182,20 +1324,25 @@ export const ExplorePlayer = ({
   const sceneSize = useThree(({ size }) => size);
   // Office / hotspot GLBs near the player; the scene loads them anyway.
   const [nearbyUrls, setNearbyUrls] = useState("");
+
   const obstacleSources = useMemo((): ObstacleSource[] => {
     // The district's meshes are already in the ground BVH; unclipped layers
     // (the outskirts ring) lie beyond anywhere the player can walk.
     const sources: ObstacleSource[] = [];
+
     for (const { url, clip } of manifest.layers) {
       if (url !== districtUrl && clip) {
         sources.push({ url });
       }
     }
+
     for (const url of nearbyUrls ? nearbyUrls.split(" ") : []) {
       sources.push({ url });
     }
+
     return sources;
   }, [manifest.layers, districtUrl, nearbyUrls]);
+
   const view = useExploreView(store);
   useExploreInput(store, landmarks);
   useGameLens(mapFov);
@@ -1210,6 +1357,7 @@ export const ExplorePlayer = ({
 
   useEffect(() => {
     store.groundAt = (x, z) => groundHeight(ground, x, 2, z);
+
     return () => {
       store.groundAt = null;
     };
@@ -1245,6 +1393,7 @@ export const ExplorePlayer = ({
 
   const placeAtOffice = (landmark: Landmark) => {
     const pose = teleportPose(landmark, world);
+
     if (store.getState().view === "third") {
       placeAt(footpathPose(pose, landmark, world, store.avenue));
     } else {
@@ -1258,16 +1407,22 @@ export const ExplorePlayer = ({
         const pose = avenueStartPose(store.avenue);
         placeAt(pose, spawnPitch(pose));
       }
+
       return;
     }
+
     const landmark = landmarks.find((candidate) => candidate.id === id);
+
     if (landmark) {
       placeAtOffice(landmark);
+
       return;
     }
+
     const hotspot = interactables.find(
       (item) => item.id === id && item.kind === "hotspot"
     );
+
     if (hotspot) {
       placeAt(hotspotPose(hotspot, world));
     }
@@ -1279,9 +1434,12 @@ export const ExplorePlayer = ({
     if (spawned.current) {
       return;
     }
+
     spawned.current = true;
+
     const landmark =
       landmarks.find(({ id }) => id === spawnId) ?? landmarks[0] ?? null;
+
     if (landmark) {
       placeAtOffice(landmark);
     }
@@ -1291,6 +1449,7 @@ export const ExplorePlayer = ({
     if (!DEV_HOOKS) {
       return;
     }
+
     window.__explore = {
       look: (yaw, pitch = 0) => {
         store.input.lookYaw += yaw;
@@ -1299,16 +1458,21 @@ export const ExplorePlayer = ({
       play: () => store.update({ phase: "playing" }),
       playerBox: () => {
         const avatar = bodyRef.current;
+
         if (!avatar) {
           return null;
         }
+
         const box = new Box3().setFromObject(avatar, true);
+
         if (box.isEmpty()) {
           return null;
         }
+
         const { height, width } = sceneSize;
         const xs: number[] = [];
         const ys: number[] = [];
+
         for (const cx of [box.min.x, box.max.x]) {
           for (const cy of [box.min.y, box.max.y]) {
             for (const cz of [box.min.z, box.max.z]) {
@@ -1318,6 +1482,7 @@ export const ExplorePlayer = ({
             }
           }
         }
+
         return [
           Math.min(...xs),
           Math.min(...ys),
@@ -1337,6 +1502,7 @@ export const ExplorePlayer = ({
         const sorted = frameTimes.toSorted((a, b) => a - b);
         const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
         const b = body.current;
+
         return {
           arm: b.arm,
           cameraX: sceneCamera.position.x,
@@ -1366,14 +1532,18 @@ export const ExplorePlayer = ({
       teleport: (index) => {
         if (index < 0) {
           store.teleport(AVENUE_TELEPORT_ID);
+
           return;
         }
+
         const landmark = landmarks[index];
+
         if (landmark) {
           store.teleport(landmark.id);
         }
       },
     };
+
     return () => {
       window.__explore = undefined;
     };
@@ -1382,9 +1552,11 @@ export const ExplorePlayer = ({
   // Nearest office, street and footstep surface, a few times a second.
   const updateSurroundings = (b: Body) => {
     const nearest = findNearest(landmarks, world, b.x, b.z);
+
     if (!sameOffice(store.getState().nearest, nearest)) {
       store.update({ nearest });
     }
+
     const street = findStreet(
       store.avenue,
       landmarks,
@@ -1392,17 +1564,22 @@ export const ExplorePlayer = ({
       b.z,
       store.pose.yaw
     );
+
     if (!sameStreet(store.getState().street, street)) {
       store.update({ street });
     }
+
     gameStore.player.surface = surfaceAt(world, store.avenue, b.x, b.z);
     const urls: string[] = [];
+
     for (const { x, z, url } of [...landmarks, ...manifest.hotspots]) {
       if (url && Math.hypot(x - b.x, z - b.z) < OBSTACLE_RANGE) {
         urls.push(url);
       }
     }
+
     const near = urls.toSorted().join(" ");
+
     if (near !== nearbyUrls) {
       setNearbyUrls(near);
     }
@@ -1413,15 +1590,20 @@ export const ExplorePlayer = ({
     const delta = Math.min(rawDelta, MAX_DELTA);
     let remaining = Math.min(rawDelta, MAX_CATCHUP);
     frameTimes.push(rawDelta);
+
     if (frameTimes.length > FPS_WINDOW) {
       frameTimes.shift();
     }
+
     const b = body.current;
+
     if (store.pendingTeleport) {
       teleportTo(store.pendingTeleport);
       store.teleported();
     }
+
     applyLook(store, view, b, delta);
+
     // Fixed-size physics steps: speed in m/s holds even at 10 fps.
     while (remaining > 0) {
       const step = Math.min(remaining, MAX_DELTA);
@@ -1430,40 +1612,50 @@ export const ExplorePlayer = ({
       moveHorizontally(b, world, step);
       moveVertically(b, ground, step);
     }
+
     if (view === "third") {
       if (store.getState().phase === "playing") {
         recentre(b, store.pose, delta);
       }
+
       placeThirdPerson(camera, b, store.pose, ground, world, obstacles, delta);
     } else {
       placeFirstPerson(camera, b, store.pose, delta);
     }
+
     applyFov(camera, b);
     camera.updateMatrixWorld();
     publish(b, store.pose, camera);
 
     const avatar = bodyRef.current;
+
     if (avatar) {
       avatar.position.set(b.x, b.eyeFeet, b.z);
       avatar.rotation.set(0, b.heading, 0);
       avatar.visible = view === "first" || !cameraInsideBody(camera, b);
     }
+
     const blob = blobRef.current;
+
     if (blob) {
       const floor = b.grounded
         ? b.eyeFeet
         : (groundHeight(ground, b.x, b.y, b.z) ?? b.y);
+
       const lift = Math.min(1, Math.max(0, b.y - floor) / BLOB_FADE_HEIGHT);
       blob.position.set(b.x, floor + BLOB_LIFT, b.z);
       blob.scale.setScalar(1 - lift * 0.5);
     }
 
     nearbyTimer.current += rawDelta;
+
     if (nearbyTimer.current >= NEARBY_INTERVAL) {
       nearbyTimer.current = 0;
       updateSurroundings(b);
     }
+
     stepTimes.push(performance.now() - started);
+
     if (stepTimes.length > FPS_WINDOW) {
       stepTimes.shift();
     }

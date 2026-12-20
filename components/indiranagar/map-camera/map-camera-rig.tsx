@@ -8,8 +8,8 @@ import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import type { Camera } from "three";
 
 import { DEV_HOOKS } from "../dev-hooks";
-import { setHover } from "../map-ui/map-store";
 import type { Hotspot, Landmark, ManifestBounds } from "../manifest";
+import { setHover } from "../map-ui/map-store";
 import { CAMERA_FOV } from "../scene-view";
 import { BASE_AZIMUTH, MapCameraController } from "./map-camera-controller";
 import type { FlightGoal, TapEvent } from "./map-camera-controller";
@@ -42,19 +42,22 @@ const FRAME_TARGET_HEIGHT = 0.45;
 const FRAME_DISTANCE_PER_METRE = 5;
 const FRAME_DISTANCE_MIN = 200;
 const FRAME_DISTANCE_MAX = 420;
+
 /** Sit the building a little above centre, clear of the info card below. */
 const FRAME_SCREEN_Y = 0.14;
 const DEG_TO_RAD = Math.PI / 180;
+
 /** Portrait screens back off to fit the building's width. */
 const portraitFactor = (aspect: number) => Math.max(1, 1.2 / aspect);
 
 /** Below this the camera is the Explore third-person camera, not a map pose. */
 const EXPLORE_CAMERA_MAX_Y = 80;
+
 /** Ground point ahead of a level camera when its forward ray misses y = 0. */
 const EXPLORE_LOOK_AHEAD = 40;
+
 /** Map zoom to settle at when returning from Explore. */
 const EXPLORE_RETURN_DISTANCE = 260;
-
 
 interface Candidate extends Pickable {
   kind: "landmark" | "hotspot";
@@ -92,6 +95,7 @@ const frameGoal = (
   azimuth = controller.view.azimuth
 ): FlightGoal => {
   const { aspect, fov } = controller.lens;
+
   const distance = Math.min(
     MathUtils.clamp(
       place.height * FRAME_DISTANCE_PER_METRE,
@@ -100,15 +104,19 @@ const frameGoal = (
     ) * portraitFactor(aspect),
     controller.maxDistance
   );
+
   const polar = polarForDistance(distance, controller.maxDistance);
   // Slide the ground target along the view ray so the building's body, not
   // its foot, lands on screen; then back toward the camera so it sits a
   // touch above the centre.
   const along = place.height * FRAME_TARGET_HEIGHT * Math.tan(polar);
+
   const raise =
     (FRAME_SCREEN_Y * distance * Math.tan((fov * DEG_TO_RAD) / 2)) /
     Math.cos(polar);
+
   const shift = along - raise;
+
   return {
     azimuth,
     distance,
@@ -125,6 +133,7 @@ const viewFromCamera = (camera: Camera): MapView => {
   const { x, y, z } = camera.position;
   let groundX: number;
   let groundZ: number;
+
   if (forward.y < -0.05) {
     const t = -y / forward.y;
     groundX = x + forward.x * t;
@@ -134,10 +143,12 @@ const viewFromCamera = (camera: Camera): MapView => {
     groundX = x + (forward.x / length) * EXPLORE_LOOK_AHEAD;
     groundZ = z + (forward.z / length) * EXPLORE_LOOK_AHEAD;
   }
+
   const distance = Math.max(
     1,
     Math.hypot(x - groundX, Math.max(y, 0.5), z - groundZ)
   );
+
   return {
     azimuth: Math.atan2(x - groundX, z - groundZ),
     distance,
@@ -173,12 +184,16 @@ const initialise = (
       },
       true
     );
+
     return;
   }
+
   if (focus) {
     controller.jumpTo(frameGoal(focus, controller, BASE_AZIMUTH));
+
     return;
   }
+
   controller.jumpTo(controller.homeGoal());
 };
 
@@ -200,6 +215,7 @@ export const MapCameraRig = ({
   // null until the first focus has been seen (that one is a cut, not a flight).
   const lastFocus = useRef<{ id: string | null } | null>(null);
   const focusRef = useRef(focus);
+
   const [controller] = useState(
     () =>
       new MapCameraController(bounds, {
@@ -208,6 +224,7 @@ export const MapCameraRig = ({
         onTap: () => false,
       })
   );
+
   const [scratchPose] = useState(createPose);
 
   controller.bounds = bounds;
@@ -246,35 +263,53 @@ export const MapCameraRig = ({
         size.width,
         size.height
       );
+
       if (!hit) {
         return false;
       }
+
       if (hit.id !== selected.current) {
         // Selecting opens the card; the focus effect below does the flight.
         select.current(hit.id);
+
         return true;
       }
+
       // Already selected (the user panned away): fly back to it.
       controller.flyTo(frameGoal(hit, controller));
+
       return true;
     };
+
     // Hover highlights the building's pin and ring (shared map-ui store);
     // only clear what this canvas set, so list / pin hover is left alone.
     const onHover = (point: TapEvent | null) => {
       const hit = point
-        ? pickAt(candidates.current, camera, point.x, point.y, size.width, size.height)
+        ? pickAt(
+            candidates.current,
+            camera,
+            point.x,
+            point.y,
+            size.width,
+            size.height
+          )
         : null;
+
       const id = hit?.id ?? null;
+
       if (id === hovered.current) {
         return;
       }
+
       hovered.current = id;
       setHover(id);
       gl.domElement.style.cursor = id ? "pointer" : "";
     };
+
     const onDragChange = (dragging: boolean) => {
       gl.domElement.style.cursor = dragging ? "grabbing" : "";
     };
+
     controller.setCallbacks({ onDragChange, onHover, onTap });
   }, [camera, controller, gl, size]);
 
@@ -283,12 +318,15 @@ export const MapCameraRig = ({
     // camera-controls clears touch-action when disabled; panning needs none.
     canvas.style.touchAction = "none";
     const detach = controller.attach(canvas, canvas.parentElement ?? canvas);
+
     return () => {
       detach();
+
       if (hovered.current) {
         hovered.current = null;
         setHover(null);
       }
+
       canvas.style.cursor = "";
     };
   }, [controller, gl]);
@@ -305,10 +343,12 @@ export const MapCameraRig = ({
     lastFocus.current = { id: focusId };
     selected.current = focusId;
     const target = focusRef.current;
+
     if (previous === null || !controller.initialised) {
       // First mount: the frame loop decides between a cut and the Explore exit.
       return;
     }
+
     if (target) {
       controller.flyTo(frameGoal(target, controller));
     } else if (previous.id) {
@@ -320,6 +360,7 @@ export const MapCameraRig = ({
     if (!DEV_HOOKS) {
       return;
     }
+
     window.__mapCamera = {
       flyTo: (goal) => controller.flyTo(goal),
       flying: () => controller.flying,
@@ -334,6 +375,7 @@ export const MapCameraRig = ({
         polar: controller.polar,
       }),
     };
+
     return () => {
       window.__mapCamera = undefined;
     };
@@ -341,14 +383,18 @@ export const MapCameraRig = ({
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
+
     if (!controls) {
       return;
     }
+
     const fov = camera instanceof PerspectiveCamera ? camera.fov : CAMERA_FOV;
     controller.setLens(fov, size.width / Math.max(size.height, 1));
+
     if (!controller.initialised) {
       initialise(controller, camera, focusRef.current);
     }
+
     const view = controller.update(delta);
     const pose = poseFor(view, controller.polar, controller.lens, scratchPose);
     controls.setLookAt(pose.px, pose.py, pose.pz, view.x, 0, view.z, false);

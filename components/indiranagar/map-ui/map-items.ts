@@ -78,6 +78,7 @@ export const buildMapItems = (manifest: Manifest): MapItem[] => [
   ...manifest.landmarks.map(officeItem),
   ...manifest.hotspots.map((hotspot): MapItem => {
     const info = HOTSPOT_INFO[hotspot.id.replaceAll("-", "")];
+
     return {
       category: info?.category ?? hotspot.category,
       height: hotspot.height,

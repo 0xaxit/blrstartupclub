@@ -14,6 +14,7 @@ import type { GLTFLoader } from "three-stdlib";
 // Draco stays on the useGLTF argument; meshopt is built into drei's loader.
 
 export const DRACO_DECODER_PATH = "/draco/";
+
 // basis_transcoder.js / .wasm, copied from three/examples/jsm/libs/basis
 // (three-stdlib's KTX2Loader drives the same KTX2File transcoder API).
 const BASIS_TRANSCODER_PATH = "/basis/";
@@ -28,6 +29,7 @@ const ktx2Loader = (gl: WebGLRenderer) => {
       .setWorkerLimit(TRANSCODER_WORKERS)
       .detectSupport(gl);
   }
+
   return ktx2;
 };
 
@@ -36,11 +38,14 @@ const extenders = new WeakMap<WebGLRenderer, (loader: GLTFLoader) => void>();
 /** Loader extension for useGLTF: KTX2 / Basis textures. Stable per renderer. */
 export const extendGltfLoader = (gl: WebGLRenderer) => {
   let extend = extenders.get(gl);
+
   if (!extend) {
     extend = (loader: GLTFLoader) => {
       loader.setKTX2Loader(ktx2Loader(gl));
     };
+
     extenders.set(gl, extend);
   }
+
   return extend;
 };

@@ -26,11 +26,13 @@ import draco3d from "draco3dgltf";
 import { MeshoptSimplifier } from "meshoptimizer";
 
 const [outFile, ...inputs] = process.argv.slice(2);
+
 if (!outFile || inputs.length === 0) {
   throw new Error("usage: node build-lods.mjs OUT.glb SRC.glb...");
 }
 
 await MeshoptSimplifier.ready;
+
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({
@@ -43,8 +45,10 @@ const io = new NodeIO()
 const EXPLORE_FOV_DEG = 64;
 const SCREEN_HEIGHT = 1080;
 const PIXEL_TOLERANCE = 1;
+
 const RAD_PER_PIXEL =
   (2 * Math.tan((EXPLORE_FOV_DEG * Math.PI) / 360)) / SCREEN_HEIGHT;
+
 const distanceForError = (error) => error / (RAD_PER_PIXEL * PIXEL_TOLERANCE);
 
 // Planned switch distances; the error budgets follow from them.
@@ -52,11 +56,13 @@ const LEVELS = [
   { level: 1, maxRatio: 0.7, minDistance: 22, targetDistance: 32 },
   { level: 2, maxRatio: 0.6, minDistance: 60, targetDistance: 85 },
 ];
+
 // Leaf-card thinning per level: kept fraction and the card growth exponent.
 const CARDS = [
   { distance: 55, grow: 0.35, keep: 0.5, level: 1 },
   { distance: 130, grow: 0.38, keep: 0.25, level: 2 },
 ];
+
 const MIN_TRIANGLES = Number(process.env.MIN_TRIANGLES ?? "60");
 const MIN_TOTAL = Number(process.env.MIN_TOTAL ?? "3000");
 const MAX_CARD_ISLAND = 4;
@@ -69,6 +75,7 @@ const sanitize = (name) =>
 // Variant parts ("<body>__<material>") switch together.
 const groupOf = (name) => {
   const cut = name.indexOf("__");
+
   return cut === -1 ? name : name.slice(0, cut);
 };
 
@@ -76,23 +83,30 @@ const readPrim = (prim) => {
   const pos = prim.getAttribute("POSITION");
   const count = pos.getCount();
   const attrs = {};
+
   for (const semantic of prim.listSemantics()) {
     const a = prim.getAttribute(semantic);
     const size = a.getElementSize();
     const arr = new Float32Array(count * size);
     const el = [];
+
     for (let i = 0; i < count; i += 1) {
       a.getElement(i, el);
+
       for (let k = 0; k < size; k += 1) {
         arr[i * size + k] = el[k];
       }
     }
+
     attrs[semantic] = { arr, size };
   }
+
   const idx = prim.getIndices();
+
   const indices = idx
     ? Uint32Array.from(idx.getArray())
     : Uint32Array.from({ length: count }, (_, i) => i);
+
   return { attrs, count, indices };
 };
 
@@ -103,6 +117,7 @@ const hash01 = (n) => {
   x = Math.imul(x ^ (x >>> 16), 0x85_eb_ca_6b);
   x = Math.imul(x ^ (x >>> 13), 0xc2_b2_ae_35);
   x ^= x >>> 16;
+
   return (x >>> 0) / 4_294_967_296;
 };
 /* oxlint-enable no-bitwise, unicorn/prefer-math-trunc */
@@ -111,39 +126,51 @@ const hash01 = (n) => {
 const islands = (indices, positions) => {
   const remap = MeshoptSimplifier.generatePositionRemap(positions, 3);
   const parent = Int32Array.from({ length: remap.length }, (_, i) => i);
+
   const find = (a) => {
     let x = a;
+
     while (parent[x] !== x) {
       parent[x] = parent[parent[x]];
       x = parent[x];
     }
+
     return x;
   };
+
   for (let t = 0; t < indices.length; t += 3) {
     const a = find(remap[indices[t]]);
+
     for (let k = 1; k < 3; k += 1) {
       const b = find(remap[indices[t + k]]);
+
       if (a !== b) {
         parent[b] = a;
       }
     }
   }
+
   const byRoot = new Map();
+
   for (let t = 0; t < indices.length; t += 3) {
     const r = find(remap[indices[t]]);
     const list = byRoot.get(r) ?? [];
     list.push(t);
     byRoot.set(r, list);
   }
+
   return [...byRoot.values()];
 };
 
 const isCardMesh = (prim, groups) => {
   const alpha = prim.getMaterial()?.getAlphaMode();
+
   if (alpha !== "MASK" && alpha !== "BLEND") {
     return false;
   }
+
   const small = groups.filter((g) => g.length <= MAX_CARD_ISLAND).length;
+
   return small / groups.length >= CARD_SHARE;
 };
 
@@ -153,37 +180,48 @@ const compact = (src, indices, positions = src.attrs.POSITION.arr) => {
   const map = new Int32Array(src.count).fill(-1);
   let n = 0;
   const out = new Uint32Array(indices.length);
+
   for (let i = 0; i < indices.length; i += 1) {
     const v = indices[i];
+
     if (map[v] === -1) {
       map[v] = n;
       n += 1;
     }
+
     out[i] = map[v];
   }
+
   const attrs = {};
+
   for (const [semantic, { arr, size }] of Object.entries(src.attrs)) {
     const from = semantic === "POSITION" ? positions : arr;
     const dst = new Float32Array(n * size);
+
     for (let v = 0; v < src.count; v += 1) {
       const m = map[v];
+
       if (m !== -1) {
         for (let k = 0; k < size; k += 1) {
           dst[m * size + k] = from[v * size + k];
         }
       }
     }
+
     attrs[semantic] = { arr: dst, size };
   }
+
   return { attrs, count: n, indices: out };
 };
 
 const thinCards = (src, groups, { keep, grow }) => {
   const pos = src.attrs.POSITION.arr;
+
   // Crown centre and radius from the card centroids.
   const cents = groups.map((tris) => {
     const c = [0, 0, 0];
     let k = 0;
+
     for (const t of tris) {
       for (let j = 0; j < 3; j += 1) {
         const v = src.indices[t + j];
@@ -193,33 +231,43 @@ const thinCards = (src, groups, { keep, grow }) => {
         k += 1;
       }
     }
+
     return c.map((x) => x / k);
   });
+
   const centre = [0, 1, 2].map(
     (a) => cents.reduce((s, c) => s + c[a], 0) / cents.length
   );
+
   const radial = cents.map((c) =>
     Math.hypot(c[0] - centre[0], (c[1] - centre[1]) * 0.7, c[2] - centre[2])
   );
+
   const maxR = Math.max(...radial, 1e-6);
+
   const scored = groups.map((tris, i) => ({
     i,
     score: hash01(i * 7919 + tris.length) * (0.35 + 0.65 * (radial[i] / maxR)),
   }));
+
   scored.sort((a, b) => b.score - a.score);
   const kept = scored.slice(0, Math.max(1, Math.round(groups.length * keep)));
   const scale = keep ** -grow;
   const moved = Float32Array.from(pos);
   const indices = [];
   const done = new Set();
+
   for (const { i } of kept) {
     const c = cents[i];
+
     for (const t of groups[i]) {
       for (let j = 0; j < 3; j += 1) {
         const v = src.indices[t + j];
         indices.push(v);
+
         if (!done.has(v)) {
           done.add(v);
+
           for (let a = 0; a < 3; a += 1) {
             moved[v * 3 + a] = c[a] + (pos[v * 3 + a] - c[a]) * scale;
           }
@@ -227,6 +275,7 @@ const thinCards = (src, groups, { keep, grow }) => {
       }
     }
   }
+
   return compact(src, Uint32Array.from(indices), moved);
 };
 
@@ -246,28 +295,34 @@ const simplifyTo = (src, absError, hasTexture, allowPrune) => {
   const uv = src.attrs.TEXCOORD_0?.arr;
   const stride = 8;
   const packed = new Float32Array(src.count * stride);
+
   for (let v = 0; v < src.count; v += 1) {
     const o = v * stride;
+
     if (n) {
       packed[o] = n[v * 3];
       packed[o + 1] = n[v * 3 + 1];
       packed[o + 2] = n[v * 3 + 2];
     }
+
     if (col) {
       packed[o + 3] = col.arr[v * col.size];
       packed[o + 4] = col.arr[v * col.size + 1];
       packed[o + 5] = col.arr[v * col.size + 2];
     }
+
     if (uv) {
       packed[o + 6] = uv[v * 2];
       packed[o + 7] = uv[v * 2 + 1];
     }
   }
+
   const scale = MeshoptSimplifier.getScale(pos, 3);
   const nw = NORMAL_WEIGHT / scale;
   const cw = col ? COLOR_WEIGHT / scale : 0;
   const uw = hasTexture ? UV_WEIGHT / scale : 0;
   const weights = [nw, nw, nw, cw, cw, cw, uw, uw];
+
   const [indices, error] = MeshoptSimplifier.simplifyWithAttributes(
     src.indices,
     pos,
@@ -284,6 +339,7 @@ const simplifyTo = (src, absError, hasTexture, allowPrune) => {
       ? ["Prune", "Permissive", "ErrorAbsolute"]
       : ["Permissive", "ErrorAbsolute"]
   );
+
   return { error, geo: compact(src, indices) };
 };
 
@@ -291,6 +347,7 @@ const ACCESSOR_TYPES = { 1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4" };
 const lodDoc = new Document();
 const buffer = lodDoc.createBuffer();
 const scene = lodDoc.createScene("lods");
+
 const addLod = (geo, name, extras) => {
   // Everything pruned (a lamp lens at 100 m): an empty node tells the
   // runtime to draw nothing at this level.
@@ -298,9 +355,12 @@ const addLod = (geo, name, extras) => {
     scene.addChild(
       lodDoc.createNode(name).setExtras({ ...extras, empty: true })
     );
+
     return;
   }
+
   const prim = lodDoc.createPrimitive();
+
   for (const [semantic, { arr, size }] of Object.entries(geo.attrs)) {
     prim.setAttribute(
       semantic,
@@ -311,6 +371,7 @@ const addLod = (geo, name, extras) => {
         .setBuffer(buffer)
     );
   }
+
   prim.setIndices(
     lodDoc
       .createAccessor()
@@ -326,38 +387,51 @@ const addLod = (geo, name, extras) => {
 const report = [];
 let srcTotal = 0;
 const lodTotal = [0, 0];
+
 for (const file of inputs) {
   const doc = await io.read(file);
   const nameCount = new Map();
+
   for (const node of doc.getRoot().listNodes()) {
     const key = node.getName();
     nameCount.set(key, (nameCount.get(key) ?? 0) + 1);
   }
+
   const pending = new Map();
+
   for (const node of doc.getRoot().listNodes()) {
     const inst = node.getExtension("EXT_mesh_gpu_instancing");
     const mesh = node.getMesh();
+
     if (!inst || !mesh || mesh.listPrimitives().length !== 1) {
       continue;
     }
+
     const key = node.getName();
+
     if (nameCount.get(key) !== 1) {
       console.warn(`skip ${node.getName()}: name not unique`);
       continue;
     }
+
     const [prim] = mesh.listPrimitives();
+
     if (prim.getMode() !== 4 || !prim.getAttribute("POSITION")) {
       continue;
     }
+
     const count = inst.listAttributes()[0]?.getCount() ?? 0;
     const src = readPrim(prim);
     const tris = src.indices.length / 3;
+
     if (tris < MIN_TRIANGLES || tris * count < MIN_TOTAL) {
       continue;
     }
+
     const groups = islands(src.indices, src.attrs.POSITION.arr);
     const material = prim.getMaterial();
     const hasTexture = Boolean(material?.getBaseColorTexture());
+
     // UVs of an untextured material are dead weight in the download.
     const anyTexture = material
       ? material.listTextures?.().length > 0 ||
@@ -369,10 +443,13 @@ for (const file of inputs) {
           material.getMetallicRoughnessTexture()
         )
       : false;
+
     if (!anyTexture) {
       delete src.attrs.TEXCOORD_0;
     }
+
     const levels = [];
+
     if (isCardMesh(prim, groups)) {
       for (const card of CARDS) {
         const geo = thinCards(src, groups, card);
@@ -385,18 +462,23 @@ for (const file of inputs) {
       }
     } else {
       let prev = tris;
+
       for (const spec of LEVELS) {
         const budget = spec.targetDistance * RAD_PER_PIXEL * PIXEL_TOLERANCE;
+
         const { error, geo } = simplifyTo(
           src,
           budget,
           hasTexture,
           spec.level === 2
         );
+
         const t = geo.indices.length / 3;
+
         if (t > prev * spec.maxRatio) {
           continue;
         }
+
         prev = t;
         levels.push({
           distance: Math.max(spec.minDistance, distanceForError(error)),
@@ -407,27 +489,33 @@ for (const file of inputs) {
         });
       }
     }
+
     if (levels.length === 0) {
       continue;
     }
+
     srcTotal += tris * count;
     const group = groupOf(node.getName());
     const list = pending.get(group) ?? [];
     list.push({ count, key, levels, name: node.getName(), src, tris });
     pending.set(group, list);
   }
+
   for (const [group, list] of pending) {
     // Parts of one variant switch at the furthest distance any part needs.
     const dist = new Map();
+
     for (const item of list) {
       for (const l of item.levels) {
         dist.set(l.level, Math.max(dist.get(l.level) ?? 0, l.distance));
       }
     }
+
     // LOD2 must stay behind LOD1.
     if (dist.has(1) && dist.has(2)) {
       dist.set(2, Math.max(dist.get(2), dist.get(1) * 1.8));
     }
+
     for (const item of list) {
       for (const l of item.levels) {
         const t = l.geo.indices.length / 3;
@@ -448,6 +536,7 @@ for (const file of inputs) {
 }
 
 console.log(report.join("\n"));
+
 await lodDoc.transform(
   dedup(),
   prune(),
@@ -460,7 +549,9 @@ await lodDoc.transform(
     quantizeTexcoord: 10,
   })
 );
+
 await io.write(outFile, lodDoc);
+
 console.log(
   `\nsource instanced tris ${srcTotal} -> all-LOD1 ${lodTotal[0]} all-LOD2 ${lodTotal[1]} (only meshes with that level counted)`
 );

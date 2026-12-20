@@ -52,15 +52,19 @@ export interface CharacterModelProps {
 const ALPHA_CUTOFF = 0.5;
 const FADE_SECONDS = 0.22;
 const JUMP_FADE_SECONDS = 0.1;
+
 // Stride-matching limits: never play walk/run slower or faster than this.
 const MIN_TIME_SCALE = 0.6;
 const MAX_TIME_SCALE = 2.2;
+
 // Time-scale smoothing, 1/s.
 const TIME_SCALE_RESPONSE = 6;
+
 // Clip names a character GLB may carry. `jog` is optional (upgraded GLBs):
 // walk/run requests play whichever locomotion clip best matches the ground
 // speed, so a 4.6 m/s "walk" jogs instead of sliding a stroll's feet.
 type ClipName = CharacterAnimation | "jog";
+
 // Ground speeds the clips were captured at (m/s), used when the GLB has no
 // `clip_speeds` extras.
 const DEFAULT_CLIP_SPEED: Record<ClipName, number> = {
@@ -70,15 +74,19 @@ const DEFAULT_CLIP_SPEED: Record<ClipName, number> = {
   run: 3.1,
   walk: 1.3,
 };
+
 const CLIP_NAMES: readonly ClipName[] = ["idle", "walk", "jog", "run", "jump"];
 const LOCOMOTION: readonly ClipName[] = ["walk", "jog", "run"];
+
 // A better-matching locomotion clip must beat the playing one by this factor
 // (in stride-ratio terms) before it takes over, so speed jitter cannot flicker.
 const LOCOMOTION_HYSTERESIS = 1.15;
+
 // glTF faces +z; the contract says the body faces -z.
 const FACE_MINUS_Z = Math.PI;
 
 const BODY_RADIUS = 0.28;
+
 // Opaque draw order: after the street and the player's contact shadows
 // (player-avatar draws those at render order 1), so a shadow never lands
 // on the shoes.
@@ -91,18 +99,22 @@ const speedsFrom = (
   parsed: Record<string, unknown>
 ): Partial<Record<ClipName, number>> => {
   const out: Partial<Record<ClipName, number>> = {};
+
   for (const key of CLIP_NAMES) {
     const value = parsed[key];
+
     if (typeof value === "number" && Number.isFinite(value) && value > 0) {
       out[key] = value;
     }
   }
+
   return out;
 };
 
 const parseSpeeds = (text: string): Partial<Record<ClipName, number>> => {
   try {
     const parsed = JSON.parse(text);
+
     return isRecord(parsed) ? speedsFrom(parsed) : {};
   } catch {
     return {};
@@ -113,10 +125,12 @@ const readClipSpeeds = (root: Object3D): Record<ClipName, number> => {
   const speeds = { ...DEFAULT_CLIP_SPEED };
   root.traverse((object) => {
     const raw = object.userData.clip_speeds;
+
     if (typeof raw === "string") {
       Object.assign(speeds, parseSpeeds(raw));
     }
   });
+
   return speeds;
 };
 
@@ -125,6 +139,7 @@ const prepareMaterial = (material: Material) => {
   if (!(material instanceof MeshStandardMaterial)) {
     return;
   }
+
   if (material.transparent && material.opacity >= 1) {
     material.transparent = false;
     material.alphaTest = ALPHA_CUTOFF;
@@ -141,13 +156,17 @@ const CHARACTER_TOON_SOFT = 0.2;
 const CHARACTER_SCATTER = 0.1;
 const CHARACTER_ALBEDO_GAMMA = 0.8;
 const MAP_TERMINATOR = "float soft = fwidth( light ) * 0.75 + 0.012;";
+
 const MAP_DIRECT_DIFFUSE =
   "reflectedLight.directDiffuse += band * toonSunRadiance * BRDF_Lambert( material.diffuseColor );";
+
 const MAP_ALBEDO_LIFT = "vec3( 0.800 )";
+
 // Sunlit skin under the cel bands reads toy-orange (critics, every round):
 // pull skin-coloured albedo part-way to its luminance.
 const CHARACTER_SKIN_DESATURATE = 0.22;
 const MAP_COLOR_FRAGMENT = "#ifdef TOON_LIFT";
+
 const CHARACTER_COLOR_FRAGMENT = `{
   vec3 c = diffuseColor.rgb;
   float skinTone = smoothstep( 0.04, 0.12, c.r - c.b ) * step( c.g, c.r ) * step( c.b, c.g );
@@ -155,7 +174,9 @@ const CHARACTER_COLOR_FRAGMENT = `{
   diffuseColor.rgb = mix( c, vec3( lum ), ${CHARACTER_SKIN_DESATURATE.toFixed(3)} * skinTone );
 }
 #ifdef TOON_LIFT`;
+
 const CHARACTER_TERMINATOR = `float soft = fwidth( light ) * 0.75 + ${(0.012 + CHARACTER_TOON_SOFT).toFixed(3)};`;
+
 // The map's two cel bands flatten a body into cut-out shapes (critics: "toy",
 // "flat toon shading"), worst in cast shade where N·L × shadow is 0 and every
 // face lands on one band. Characters blend the bands toward a wrapped
@@ -164,6 +185,7 @@ const CHARACTER_TERMINATOR = `float soft = fwidth( light ) * 0.75 + ${(0.012 + C
 const CHARACTER_SMOOTH = 0.55;
 const CHARACTER_WRAP = 0.35;
 const CHARACTER_SHADE_FILL = 0.3;
+
 const CHARACTER_DIRECT_DIFFUSE = `{
   float wrapNL = saturate( ( dotNL + ${CHARACTER_WRAP.toFixed(3)} ) / ${(1 + CHARACTER_WRAP).toFixed(3)} );
   float smoothLit = wrapNL * wrapNL * shadow;
@@ -175,10 +197,12 @@ const CHARACTER_DIRECT_DIFFUSE = `{
   float skinness = smoothstep( 0.04, 0.12, skinAlbedo.r - skinAlbedo.b ) * step( skinAlbedo.g, skinAlbedo.r );
   float scatter = smoothstep( -0.3, 0.06, light ) * ( 1.0 - band ) * skinness;
   reflectedLight.directDiffuse += scatter * ${CHARACTER_SCATTER.toFixed(3)} * toonSunRadiance * BRDF_Lambert( skinAlbedo * vec3( 1.0, 0.42, 0.28 ) );`;
+
 // Soft sky rim on silhouettes (reads as outdoor bounce, lifts the dark
 // hair/hoodie masses off the street in the third-person view).
 const CHARACTER_RIM = 0.22;
 const MAP_OUTPUT = "#include <opaque_fragment>";
+
 // Light cloth needs no separation and read as a pale fringe (uncle's
 // mundu), so the rim fades out on bright albedo.
 const CHARACTER_OUTPUT = `{
@@ -187,6 +211,7 @@ const CHARACTER_OUTPUT = `{
   outgoingLight += ${CHARACTER_RIM.toFixed(3)} * rimDark * pow( rimFacing, 3.0 ) * toonSunRadiance * diffuseColor.rgb;
 }
 #include <opaque_fragment>`;
+
 // Sharper textures at the grazing third-person angle (cheap on every GPU).
 const CHARACTER_ANISOTROPY = 8;
 const characterToons = new WeakSet<Material>();
@@ -200,6 +225,7 @@ const CHARACTER_FOOT_AO = 0.55;
 const CHARACTER_AO_HEIGHT = 0.5;
 const CHARACTER_UNDERSIDE = 0.6;
 const MAP_AO_FRAGMENT = "#include <aomap_fragment>";
+
 const CHARACTER_AO_FRAGMENT = `#include <aomap_fragment>
 {
   vec3 upView = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
@@ -207,6 +233,7 @@ const CHARACTER_AO_FRAGMENT = `#include <aomap_fragment>
   float groundAo = mix( ${CHARACTER_FOOT_AO.toFixed(3)}, 1.0, smoothstep( 0.0, ${CHARACTER_AO_HEIGHT.toFixed(3)}, vCharacterHeight ) );
   reflectedLight.indirectDiffuse *= groundAo * mix( ${CHARACTER_UNDERSIDE.toFixed(3)}, 1.0, skyFacing );
 }`;
+
 const HEIGHT_VARYING = "varying float vCharacterHeight;\n";
 const VERTEX_MAIN = "void main() {";
 
@@ -229,7 +256,9 @@ const softenCharacterToon = (material: Material) => {
   if (!(material instanceof MeshToonMaterial) || characterToons.has(material)) {
     return;
   }
+
   characterToons.add(material);
+
   // Double-sided opaque bodies (uncle's mundu) cast from both faces, so the
   // lit side shadows itself: dot speckle and a ragged pale fringe in game.
   // Opaque parts cast from their back faces only; alpha-tested hair cards
@@ -237,18 +266,21 @@ const softenCharacterToon = (material: Material) => {
   if (material.side === DoubleSide && material.alphaTest === 0) {
     material.shadowSide = BackSide;
   }
+
   for (const texture of [material.map, material.normalMap]) {
     if (texture) {
       texture.anisotropy = CHARACTER_ANISOTROPY;
       texture.needsUpdate = true;
     }
   }
+
   const mapCompile = material.onBeforeCompile.bind(material);
   const mapKey = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     mapCompile(shader, renderer);
     patchCharacterShader(shader);
   };
+
   material.customProgramCacheKey = () => `${mapKey}-character`;
   material.needsUpdate = true;
 };
@@ -257,6 +289,7 @@ const shadowOnlyMaterial = (material: Material): Material => {
   const copy = material.clone();
   copy.colorWrite = false;
   copy.depthWrite = false;
+
   return copy;
 };
 
@@ -270,13 +303,16 @@ const materialList = (object: Mesh): Material[] =>
 const keepSourceLook = (source: Material[], toon: Material[]) => {
   for (const [index, material] of toon.entries()) {
     const original = source[index];
+
     if (
       !(material instanceof MeshToonMaterial) ||
       !(original instanceof MeshStandardMaterial)
     ) {
       continue;
     }
+
     material.color.copy(original.color);
+
     if (original.normalMap && !material.normalMap) {
       material.normalMap = original.normalMap;
       material.normalScale.copy(original.normalScale);
@@ -296,16 +332,20 @@ const prepareCharacter = (root: Object3D, shadowOnly: boolean) => {
     if (!(object instanceof Mesh)) {
       return;
     }
+
     object.castShadow = true;
     object.receiveShadow = !shadowOnly;
     object.renderOrder = CHARACTER_RENDER_ORDER;
+
     // Skinned bounds come from the bind pose; animation can leave them.
     if (object instanceof SkinnedMesh) {
       object.frustumCulled = false;
     }
+
     const materials: Material[] = Array.isArray(object.material)
       ? object.material
       : [object.material];
+
     for (const material of materials) {
       prepareMaterial(material);
     }
@@ -315,19 +355,24 @@ const prepareCharacter = (root: Object3D, shadowOnly: boolean) => {
     if (!(object instanceof Mesh)) {
       return;
     }
+
     const materials = materialList(object);
     keepSourceLook(sources.get(object) ?? [], materials);
+
     for (const material of materials) {
       softenCharacterToon(material);
     }
   });
+
   if (!shadowOnly) {
     return;
   }
+
   root.traverse((object) => {
     if (!(object instanceof Mesh)) {
       return;
     }
+
     object.material = Array.isArray(object.material)
       ? object.material.map(shadowOnlyMaterial)
       : shadowOnlyMaterial(object.material);
@@ -352,16 +397,21 @@ const resolveClip = (
   playing: ClipName | null
 ): ClipName => {
   const isLocomotion = animation === "walk" || animation === "run";
+
   if (!isLocomotion || groundSpeed <= 0) {
     return animation;
   }
+
   const options = LOCOMOTION.filter(
     (name) => speeds[name] > 0 && findClip(clips, name)
   );
+
   if (options.length < 2) {
     return animation;
   }
+
   let [best] = options;
+
   for (const name of options) {
     if (
       strideMismatch(groundSpeed, speeds[name]) <
@@ -370,6 +420,7 @@ const resolveClip = (
       best = name;
     }
   }
+
   const keepPlaying =
     playing !== null &&
     playing !== best &&
@@ -377,6 +428,7 @@ const resolveClip = (
     strideMismatch(groundSpeed, speeds[playing]) -
       strideMismatch(groundSpeed, speeds[best]) <
       Math.log(LOCOMOTION_HYSTERESIS);
+
   return keepPlaying && playing ? playing : best;
 };
 
@@ -417,20 +469,25 @@ const LoadedCharacter = ({
   const groundSpeedFor = (requested: CharacterAnimation) => {
     const isLocomotion = requested === "walk" || requested === "run";
     const liveSpeed = gameStore.player.speed;
+
     return isLocomotion && liveSpeed > 0 ? liveSpeed : speedRef.current;
   };
 
   const play = (name: ClipName) => {
     const clip =
       findClip(gltf.animations, name) ?? findClip(gltf.animations, "idle");
+
     if (!clip) {
       return;
     }
+
     const next = mixer.clipAction(clip);
     const previous = current.current;
+
     if (next === previous) {
       return;
     }
+
     const isJump = name === "jump";
     next.reset();
     next.setLoop(isJump ? LoopOnce : LoopRepeat, Number.POSITIVE_INFINITY);
@@ -438,6 +495,7 @@ const LoadedCharacter = ({
     next.enabled = true;
     next.setEffectiveWeight(1);
     next.play();
+
     if (previous) {
       previous.crossFadeTo(
         next,
@@ -445,8 +503,10 @@ const LoadedCharacter = ({
         false
       );
     }
+
     current.current = next;
     currentName.current = name;
+
     // Pose the first frame now: never show the bind (A) pose on the select
     // screen or at spawn while the first mixer tick is pending.
     if (!previous) {
@@ -456,6 +516,7 @@ const LoadedCharacter = ({
 
   const sync = () => {
     const requested = animationRef.current;
+
     const name = resolveClip(
       requested,
       groundSpeedFor(requested),
@@ -463,6 +524,7 @@ const LoadedCharacter = ({
       gltf.animations,
       currentName.current
     );
+
     if (name !== currentName.current) {
       play(name);
     }
@@ -477,27 +539,33 @@ const LoadedCharacter = ({
     sync();
     const action = current.current;
     const name = currentName.current;
+
     if (action && name) {
       const clipSpeed = clipSpeeds[name];
       const groundSpeed = groundSpeedFor(animationRef.current);
       let target = 1;
+
       if (clipSpeed > 0 && groundSpeed > 0) {
         target = Math.min(
           MAX_TIME_SCALE,
           Math.max(MIN_TIME_SCALE, groundSpeed / clipSpeed)
         );
       }
+
       const blend = 1 - Math.exp(-TIME_SCALE_RESPONSE * delta);
       timeScale.current += (target - timeScale.current) * blend;
       action.timeScale = timeScale.current;
     }
+
     // Low quality animates every Nth frame with the time banked since.
     const lod = animationLod.current;
     lod.time += delta;
     lod.frame += 1;
+
     if (lod.frame % getGraphics().profile.characterStep !== 0) {
       return;
     }
+
     mixer.update(lod.time);
     lod.time = 0;
   });
@@ -512,6 +580,7 @@ const CharacterFallback = ({
 }: Pick<CharacterModelProps, "characterId" | "shadowOnly">) => {
   const { colour, heightMetres } = characterById(characterId);
   const length = Math.max(heightMetres - BODY_RADIUS * 2, 0.4);
+
   return (
     <mesh
       castShadow

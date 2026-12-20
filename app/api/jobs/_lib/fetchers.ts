@@ -15,6 +15,7 @@ import {
 
 const FETCH_TIMEOUT_MS = 5000;
 const MS_PER_SECOND = 1000;
+
 const BROWSER_UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -36,9 +37,11 @@ const requestJson = async (url: string, init: RequestInit = {}) => {
     headers: { "user-agent": BROWSER_UA, ...init.headers },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
+
   if (!response.ok) {
     throw new Error(`${url} answered ${response.status}`);
   }
+
   return response.json();
 };
 
@@ -57,7 +60,9 @@ const isoDate = (value: string | number | undefined): string | undefined => {
   if (value === undefined) {
     return undefined;
   }
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 };
 
@@ -67,12 +72,15 @@ const parseRows = <Row>(
   rows: readonly unknown[]
 ): Row[] => {
   const parsed: Row[] = [];
+
   for (const row of rows) {
     const result = schema.safeParse(row);
+
     if (result.success) {
       parsed.push(result.data);
     }
   }
+
   return parsed;
 };
 
@@ -86,6 +94,7 @@ const text = z.string().trim();
  */
 const postedDay = (value: string | undefined): string | undefined => {
   const iso = isoDate(value);
+
   return iso ? `${iso.slice(0, 10)}T12:00:00.000Z` : undefined;
 };
 
@@ -97,11 +106,13 @@ const fosterTeam = (title: string): string => {
   if (SALES_TITLE.test(title)) {
     return "Sales";
   }
+
   return OPERATIONS_TITLE.test(title) ? "Operations" : NOT_LISTED;
 };
 
 // Postman: public JSON feed behind careers/open-positions (Workday urls).
 const postmanFeed = z.object({ jobs: z.array(z.unknown()) });
+
 const postmanRow = z.object({
   department: text.optional(),
   id: text.optional(),
@@ -117,6 +128,7 @@ const postman: Fetcher = async () => {
       "https://www.postman.com/_mk-www-next/api-cache/careers-jobs.json"
     )
   );
+
   return {
     jobs: parseRows(postmanRow, feed.jobs).map((row) =>
       makeJob({
@@ -136,9 +148,11 @@ const postman: Fetcher = async () => {
 // Pixxel: Darwinbox. Cloudflare usually rejects non-browser clients (403), in
 // which case the caller falls back to the snapshot.
 const PIXXEL_BASE = "https://pixxel.darwinbox.in/ms/candidate";
+
 const pixxelFeed = z.object({
   message: z.object({ jobs: z.array(z.unknown()) }),
 });
+
 const pixxelRow = z.object({
   created_on: z.string().optional(),
   department: text.optional(),
@@ -162,6 +176,7 @@ const pixxel: Fetcher = async () => {
       }
     )
   );
+
   return {
     jobs: parseRows(pixxelRow, feed.message.jobs).map((row) =>
       makeJob({
@@ -207,12 +222,17 @@ const notionBlock = z.object({
   parent_id: z.string().optional(),
   properties: z.record(z.string(), z.array(z.array(z.unknown()))).optional(),
 });
+
 const notionCollection = z.object({
   schema: z.record(z.string(), z.object({ name: z.string() })),
 });
+
 type NotionProps = NonNullable<z.infer<typeof notionBlock>["properties"]>;
+
 const notionRecords = z.record(z.string(), z.unknown());
+
 type NotionRecords = z.infer<typeof notionRecords>;
+
 const notionResponse = z.object({
   recordMap: z.object({
     block: notionRecords,
@@ -222,9 +242,11 @@ const notionResponse = z.object({
 
 const cellText = (props: NotionProps, key: string | undefined): string => {
   const parts = key ? (props[key] ?? []) : [];
+
   return parts
     .map((part) => {
       const cell = text.safeParse(part[0]);
+
       return cell.success ? cell.data : "";
     })
     .join("")
@@ -235,15 +257,19 @@ const spaced = (list: string): string => list.replaceAll(",", ", ");
 
 const columnKeys = (collections: NotionRecords) => {
   const keys: Record<string, string> = {};
+
   for (const entry of Object.values(collections)) {
     const parsed = wrapped(notionCollection).safeParse(entry);
+
     if (!parsed.success) {
       continue;
     }
+
     for (const [key, column] of Object.entries(parsed.data.schema)) {
       keys[column.name] = key;
     }
   }
+
   return keys;
 };
 
@@ -266,33 +292,45 @@ const devfolio: Fetcher = async () => {
       method: "POST",
     })
   );
+
   const keys = columnKeys(body.recordMap.collection);
+
   if (!keys.Type) {
     throw new Error("Devfolio Notion schema changed: Type column is missing");
   }
+
   const jobs: Job[] = [];
   let paused = 0;
   let seen = 0;
+
   for (const entry of Object.values(body.recordMap.block)) {
     const parsed = wrapped(notionBlock).safeParse(entry);
+
     if (!parsed.success) {
       continue;
     }
+
     const block = parsed.data;
+
     if (block.parent_id !== DEVFOLIO_COLLECTION || block.alive === false) {
       continue;
     }
+
     const props = block.properties ?? {};
     const title = cellText(props, keys.Name ?? "title");
     const type = cellText(props, keys.Type);
+
     if (!title || title === TEMPLATE_ROW) {
       continue;
     }
+
     seen += 1;
+
     if (type.includes(NOT_HIRING)) {
       paused += 1;
       continue;
     }
+
     jobs.push(
       makeJob({
         id: block.id,
@@ -304,20 +342,25 @@ const devfolio: Fetcher = async () => {
       })
     );
   }
+
   const note =
     jobs.length === 0 && paused > 0
       ? `Devfolio lists ${paused} roles on its careers page but marks all of them "Not actively hiring" right now. Check back, or send a note via their careers page.`
       : undefined;
+
   return { expectEmpty: paused > 0, jobs, note, rawCount: seen - paused };
 };
 
 // Mokobara: FosterClub talent portal (public POST API).
 const FOSTER_API =
   "https://talent.fosterclub.io/job/api/v1/enterprise/e1e488c8-ad21-4a20-b1b8-0443930741b1/job/career-page-list";
+
 const FOSTER_PAGE_SIZE = 50;
+
 const fosterFeed = z.object({
   payload: z.object({ jobs: z.object({ jobs: z.array(z.unknown()) }) }),
 });
+
 const fosterRow = z.object({
   city: z.object({ city_name: text }).optional(),
   created_at: z.string().optional(),
@@ -342,6 +385,7 @@ const mokobara: Fetcher = async () => {
       method: "POST",
     })
   );
+
   return {
     jobs: parseRows(fosterRow, feed.payload.jobs.jobs).map((row) =>
       makeJob({

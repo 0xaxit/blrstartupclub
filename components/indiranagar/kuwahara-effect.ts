@@ -126,6 +126,7 @@ export class KuwaharaEffect extends Effect {
 
   private setUniform(name: string, value: number) {
     const uniform = this.uniforms.get(name);
+
     if (uniform) {
       uniform.value = value;
     }

@@ -15,7 +15,9 @@ export const GraphicsToast = () => {
     if (id === undefined) {
       return;
     }
+
     const timer = setTimeout(() => dismissGraphicsToast(id), TOAST_MS);
+
     return () => clearTimeout(timer);
   }, [id]);
 

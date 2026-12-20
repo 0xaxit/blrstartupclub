@@ -14,16 +14,19 @@ interface GameDialogProps {
 }
 
 const EXIT_MS = 150;
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 const ENTER_MS = 240;
 const FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 const FADE_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
+
 const POP_IN: Keyframe[] = [
   { opacity: 0, transform: "translateY(1.5rem) scale(0.96)" },
   { opacity: 1, transform: "none" },
 ];
+
 const POP_OUT: Keyframe[] = [
   { opacity: 1, transform: "none" },
   { opacity: 0, transform: "translateY(1rem) scale(0.97)" },
@@ -36,6 +39,7 @@ const RequestCloseContext = createContext<() => void>(noop);
 /** Closes the panel and hands the mouse back to the game. */
 export const useCloseInteraction = (): (() => Promise<void>) => {
   const { explore } = useGameContext();
+
   return async () => {
     gameStore.update({ interactionOpen: false, phase: "playing" });
     // play() handles a refused pointer lock itself; nothing to catch here.
@@ -49,6 +53,7 @@ export const useRequestClose = (): (() => void) => use(RequestCloseContext);
 /** The Close button; must render inside a GameDialog. */
 export const CloseButton = ({ className }: { className: string }) => {
   const requestClose = useRequestClose();
+
   return (
     <button className={className} onClick={requestClose} type="button">
       Close
@@ -67,6 +72,7 @@ export const AutoClose = () => {
     // Runs once per mount.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   return null;
 };
 
@@ -92,14 +98,18 @@ export const GameDialog = ({
 
   useEffect(() => {
     const dialog = dialogRef.current;
+
     if (!dialog) {
       return;
     }
+
     if (!dialog.open) {
       dialog.showModal();
     }
+
     dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     playOneShot("ui_open", { volume: 0.6 });
+
     if (!prefersReducedMotion()) {
       dialog.animate(POP_IN, {
         duration: ENTER_MS,
@@ -107,6 +117,7 @@ export const GameDialog = ({
       });
       dialog.animate(FADE, { duration: ENTER_MS, pseudoElement: "::backdrop" });
     }
+
     // A pending exit timer must never outlive the panel: it would close the
     // next panel, or call play() after the game has left Explore.
     return () => {
@@ -120,15 +131,20 @@ export const GameDialog = ({
   const requestClose = useMemo(
     () => () => {
       const dialog = dialogRef.current;
+
       if (closingRef.current || !dialog) {
         return;
       }
+
       closingRef.current = true;
       playOneShot("ui_close", { volume: 0.6 });
+
       if (prefersReducedMotion()) {
         close();
+
         return;
       }
+
       dialog.animate(POP_OUT, {
         duration: EXIT_MS,
         easing: "ease-in",
@@ -152,21 +168,28 @@ export const GameDialog = ({
         event.preventDefault();
         requestClose();
       }
+
       return;
     }
+
     if (event.key !== "Tab") {
       return;
     }
+
     const items = [
       ...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE),
     ];
+
     const first = items.at(0);
     const last = items.at(-1);
+
     if (!(first && last)) {
       return;
     }
+
     const active = document.activeElement;
     const outside = !event.currentTarget.contains(active);
+
     if (event.shiftKey && (active === first || outside)) {
       event.preventDefault();
       last.focus();

@@ -30,6 +30,7 @@ export const buildInteractables = (
   const offices = manifest.landmarks.map((landmark): Interactable => {
     const plot = world?.landmarks.find(({ id }) => id === landmark.id);
     const [ex, ez] = plot?.entrance ?? [landmark.x, landmark.z];
+
     return {
       entrance: { x: ex, z: ez },
       id: landmark.id,
@@ -40,8 +41,10 @@ export const buildInteractables = (
       tagline: landmark.tagline,
     };
   });
+
   const hotspots = manifest.hotspots.map((hotspot): Interactable => {
     const [ex, ez] = hotspot.entrance ?? [hotspot.x, hotspot.z];
+
     return {
       entrance: { x: ex, z: ez },
       id: hotspot.id,
@@ -52,6 +55,7 @@ export const buildInteractables = (
       tagline: hotspot.tagline,
     };
   });
+
   return [...offices, ...hotspots];
 };
 
@@ -63,12 +67,15 @@ export const interactableAt = (
 ): Interactable | null => {
   let best: Interactable | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
+
   for (const item of interactables) {
     const distance = Math.hypot(x - item.entrance.x, z - item.entrance.z);
+
     if (distance <= item.radius && distance < bestDistance) {
       best = item;
       bestDistance = distance;
     }
   }
+
   return best;
 };

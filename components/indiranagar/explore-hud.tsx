@@ -16,6 +16,7 @@ import type { Landmark } from "./manifest";
 
 const MINIMAP_SIZE_DESKTOP = 156;
 const MINIMAP_SIZE_TOUCH = 124;
+
 /** Area line under the street name; the whole plate is Indiranagar. */
 const AREA_NAME = "Indiranagar";
 
@@ -39,8 +40,10 @@ const Card = ({ children, label }: { children: ReactNode; label: string }) => (
 
 const primaryButton =
   "bg-foreground text-background focus-visible:ring-ochre w-full rounded-full px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none";
+
 const secondaryButton =
   "bg-background text-foreground hover:bg-chip-hover focus-visible:ring-ochre w-full rounded-full px-4 py-2.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none";
+
 const menuItem =
   "hover:bg-chip-hover focus-visible:ring-ochre flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none";
 
@@ -171,6 +174,7 @@ const TeleportMenu = ({
     store.teleport(id);
     store.play();
   };
+
   return (
     <Card label="Teleport">
       <div className="flex items-baseline justify-between">

@@ -21,9 +21,11 @@ const summarise = (body: JobsResponse): OfficeJobs => ({
 const load = async (id: string, signal: AbortSignal): Promise<OfficeJobs> => {
   try {
     const response = await fetch(`/api/jobs/${id}`, { signal });
+
     if (!response.ok) {
       return { status: "unavailable" };
     }
+
     // SAFETY: /api/jobs/<id> returns a JobsResponse (job-types.ts, shared with the route).
     return summarise((await response.json()) as JobsResponse);
   } catch {
@@ -44,27 +46,37 @@ export const useOfficeJobs = (id: string | null): OfficeJobs | null => {
     if (!id || cache.has(id)) {
       return;
     }
+
     const controller = new AbortController();
+
     const run = async () => {
       const result = await load(id, controller.signal);
+
       if (controller.signal.aborted) {
         return;
       }
+
       if (result.status === "ready") {
         cache.set(id, result);
       }
+
       setFetched({ id, result });
     };
+
     run();
+
     return () => controller.abort();
   }, [id]);
 
   if (!id) {
     return null;
   }
+
   const cached = cache.get(id);
+
   if (cached) {
     return cached;
   }
+
   return fetched?.id === id ? fetched.result : { status: "loading" };
 };

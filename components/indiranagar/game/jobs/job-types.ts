@@ -58,6 +58,7 @@ export const isJobCompanyId = (value: string): value is JobCompanyId =>
   JOB_COMPANY_IDS.some((id) => id === value);
 
 const BENGALURU = /\b(?:bengaluru|bangalore|blr)\b/iu;
+
 const INDIA =
   /\b(?:india|mumbai|pune|delhi|hyderabad|chennai|kolkata|gurgaon|gurugram|noida|ahmedabad|karnataka)\b/iu;
 
@@ -65,6 +66,7 @@ export const regionOf = (location: string): JobRegion => {
   if (BENGALURU.test(location)) {
     return "bengaluru";
   }
+
   return INDIA.test(location) ? "india" : "other";
 };
 
@@ -80,9 +82,11 @@ const REGION_ORDER: Record<JobRegion, number> = {
 export const sortJobs = (jobs: readonly Job[]): Job[] =>
   jobs.toSorted((a, b) => {
     const byRegion = REGION_ORDER[a.region] - REGION_ORDER[b.region];
+
     if (byRegion !== 0) {
       return byRegion;
     }
+
     return (b.postedAt ?? b.updatedAt ?? "").localeCompare(
       a.postedAt ?? a.updatedAt ?? ""
     );
@@ -95,5 +99,6 @@ const ARCHIVE_AFTER_MS = 365 * 24 * 60 * 60 * 1000;
 
 export const isArchivedJob = (job: Job): boolean => {
   const posted = Date.parse(job.postedAt ?? "");
+
   return Number.isFinite(posted) && Date.now() - posted > ARCHIVE_AFTER_MS;
 };

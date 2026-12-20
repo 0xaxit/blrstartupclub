@@ -28,6 +28,7 @@ const ALPHA_CUTOFF = 0.5;
 const GROUND_DECAL = /dapple|kerbdirt|stains|verge|avenue_mark|crack|rangoli/u;
 const DECAL_OFFSET_FACTOR = -1;
 const DECAL_OFFSET_UNITS = -4;
+
 // Shadow casting: anything lying flat on the ground (litter, mats, paint)
 // or smaller than a shoebox throws a shadow too small to read from the
 // street, but still costs a draw in the sun's pass.
@@ -44,12 +45,15 @@ const prepareMaterial = (material: Material) => {
   if (preparedMaterials.has(material)) {
     return;
   }
+
   preparedMaterials.add(material);
   material.clippingPlanes = null;
   material.needsUpdate = true;
+
   if (!(material instanceof MeshStandardMaterial)) {
     return;
   }
+
   // Ground decals (baked leaf dapple, stains, kerb dirt, lane paint) are
   // soft alpha blends: alpha-testing them turns the dapple (alpha <= 0.5)
   // into black specks that pop in and out as the camera moves. Keep them
@@ -62,8 +66,10 @@ const prepareMaterial = (material: Material) => {
     material.polygonOffsetFactor = DECAL_OFFSET_FACTOR;
     material.polygonOffsetUnits = DECAL_OFFSET_UNITS;
     material.forceSinglePass = true;
+
     return;
   }
+
   // Foliage exports as alpha-blended cards; alpha-test them instead so
   // leaves sort correctly and cast leaf-shaped shadows.
   if (material.transparent) {
@@ -79,12 +85,15 @@ const instance = new Matrix4();
 const meshWorldBox = (mesh: Mesh): Box3 => {
   if (mesh instanceof InstancedMesh) {
     mesh.computeBoundingBox();
+
     return (mesh.boundingBox ?? new Box3())
       .clone()
       .applyMatrix4(mesh.matrixWorld);
   }
+
   const { geometry } = mesh;
   geometry.computeBoundingBox();
+
   return (geometry.boundingBox ?? new Box3())
     .clone()
     .applyMatrix4(mesh.matrixWorld);
@@ -95,9 +104,11 @@ const pieceWorldBox = (mesh: Mesh): Box3 => {
   if (!(mesh instanceof InstancedMesh) || mesh.count === 0) {
     return meshWorldBox(mesh);
   }
+
   const { geometry } = mesh;
   geometry.computeBoundingBox();
   mesh.getMatrixAt(0, instance);
+
   return (geometry.boundingBox ?? new Box3())
     .clone()
     .applyMatrix4(instance.premultiply(mesh.matrixWorld));
@@ -107,12 +118,16 @@ const castsShadow = (mesh: Mesh, material: Material): boolean => {
   if (isGroundDecal(material)) {
     return false;
   }
+
   const box = pieceWorldBox(mesh);
+
   if (box.isEmpty()) {
     return false;
   }
+
   const height = box.max.y - box.min.y;
   const size = Math.max(box.max.x - box.min.x, height, box.max.z - box.min.z);
+
   return height >= FLAT_CASTER_HEIGHT && size >= SMALL_CASTER_SIZE;
 };
 
@@ -123,6 +138,7 @@ const forEachMesh = (root: Object3D, visit: (mesh: Mesh) => void) => {
       meshes.push(object);
     }
   });
+
   for (const mesh of meshes) {
     visit(mesh);
   }
@@ -132,6 +148,7 @@ const prepareScene = (root: Object3D, clipPlanes: Plane[]) => {
   if (preparedRoots.has(root)) {
     return;
   }
+
   preparedRoots.add(root);
   root.updateMatrixWorld(true);
   // 1. Final materials and shadow policy per original node.
@@ -139,12 +156,15 @@ const prepareScene = (root: Object3D, clipPlanes: Plane[]) => {
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
     const materials = [mesh.material].flat();
+
     for (const material of materials) {
       prepareMaterial(material);
     }
+
     mesh.material = Array.isArray(mesh.material)
       ? mesh.material.map(canonicalMaterial)
       : canonicalMaterial(mesh.material);
+
     // Instanced props (and their ~chunk buckets) get their shadow policy
     // from instance-chunks, which ran first; only plain meshes are sized up
     // here.
@@ -161,10 +181,13 @@ const prepareScene = (root: Object3D, clipPlanes: Plane[]) => {
   //    program-stable shadow depth materials.
   forEachMesh(root, (mesh) => {
     const crosses = crossesPlanes(meshWorldBox(mesh), clipPlanes);
+
     const finalMaterial = (material: Material) => {
       const variant = programVariant(mesh, material);
+
       return crosses ? clippedMaterial(variant, clipPlanes) : variant;
     };
+
     mesh.material = Array.isArray(mesh.material)
       ? mesh.material.map(finalMaterial)
       : finalMaterial(mesh.material);

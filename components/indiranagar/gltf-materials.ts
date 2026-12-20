@@ -35,12 +35,15 @@ const textureId = (texture: Texture | null): number => {
   if (!texture) {
     return -1;
   }
+
   let id = textureIds.get(texture);
+
   if (id === undefined) {
     nextTextureId += 1;
     id = nextTextureId;
     textureIds.set(texture, id);
   }
+
   return id;
 };
 
@@ -123,12 +126,16 @@ export const canonicalMaterial = (material: Material): Material => {
   if (!isPlainStandard(material)) {
     return material;
   }
+
   const key = standardSignature(material);
   const found = canonicalMaterials.get(key);
+
   if (found) {
     return found;
   }
+
   canonicalMaterials.set(key, material);
+
   return material;
 };
 
@@ -143,6 +150,7 @@ export const crossesPlanes = (box: Box3, planes: readonly Plane[]): boolean =>
     const x = normal.x >= 0 ? box.min.x : box.max.x;
     const y = normal.y >= 0 ? box.min.y : box.max.y;
     const z = normal.z >= 0 ? box.min.z : box.max.z;
+
     return normal.x * x + normal.y * y + normal.z * z + constant < 0;
   });
 
@@ -155,11 +163,13 @@ export const clippedMaterial = (
   planes: Plane[]
 ): Material => {
   let clipped = clipVariants.get(material);
+
   if (!clipped) {
     clipped = material.clone();
     clipped.clippingPlanes = planes;
     clipVariants.set(material, clipped);
   }
+
   return clipped;
 };
 
@@ -177,6 +187,7 @@ const programSignature = (mesh: Mesh, material: Material): string => {
   const { attributes } = mesh.geometry;
   const normalMap = "normalMap" in material ? material.normalMap : null;
   const instanced = mesh instanceof InstancedMesh;
+
   return [
     instanced,
     instanced && mesh.instanceColor !== null,
@@ -189,23 +200,31 @@ const programSignature = (mesh: Mesh, material: Material): string => {
 export const programVariant = (mesh: Mesh, material: Material): Material => {
   const signature = programSignature(mesh, material);
   const owner = variantOwners.get(material);
+
   if (owner === undefined) {
     variantOwners.set(material, signature);
+
     return material;
   }
+
   if (owner === signature) {
     return material;
   }
+
   let bySignature = variants.get(material);
+
   if (!bySignature) {
     bySignature = new Map();
     variants.set(material, bySignature);
   }
+
   let variant = bySignature.get(signature);
+
   if (!variant) {
     variant = material.clone();
     bySignature.set(signature, variant);
   }
+
   return variant;
 };
 
@@ -227,6 +246,7 @@ const casterKind = (mesh: Mesh): CasterKind => {
   if (!(mesh instanceof InstancedMesh)) {
     return "plain";
   }
+
   return mesh.instanceColor ? "instancedColor" : "instanced";
 };
 
@@ -243,30 +263,40 @@ const depthMaterialFor = (
 ): MeshDepthMaterial | null => {
   const displaced =
     "displacementMap" in material ? material.displacementMap : null;
+
   if (displaced || material.clipShadows) {
     return null;
   }
+
   const kind = casterKind(mesh);
+
   if (!needsOwnDepth(material)) {
     let depth = sharedDepth.get(kind);
+
     if (!depth) {
       depth = new MeshDepthMaterial();
       depth.name = `gltf-depth-${kind}`;
       sharedDepth.set(kind, depth);
     }
+
     return depth;
   }
+
   let byKind = alphaDepth.get(material);
+
   if (!byKind) {
     byKind = new Map();
     alphaDepth.set(material, byKind);
   }
+
   let depth = byKind.get(kind);
+
   if (!depth) {
     depth = new MeshDepthMaterial();
     depth.name = `gltf-depth-${kind}-alpha`;
     byKind.set(kind, depth);
   }
+
   return depth;
 };
 
@@ -276,11 +306,14 @@ const depthMaterialFor = (
  */
 export const assignDepthMaterial = (mesh: Mesh) => {
   const { material } = mesh;
+
   // A depth material applies to every group of a multi-material mesh.
   if (!mesh.castShadow || mesh.customDepthMaterial || Array.isArray(material)) {
     return;
   }
+
   const depth = depthMaterialFor(mesh, material);
+
   if (depth) {
     mesh.customDepthMaterial = depth;
   }

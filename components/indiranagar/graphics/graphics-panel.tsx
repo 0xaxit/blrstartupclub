@@ -37,6 +37,7 @@ const Segmented = <T extends string>({
   onChange,
 }: SegmentedProps<T>) => {
   const hintId = useId();
+
   return (
     <fieldset aria-describedby={hintId} className="min-w-0 border-0 p-0">
       <legend className="text-foreground mb-1 text-xs font-semibold">
@@ -75,16 +76,20 @@ const tuningLine = ({
   tuning,
 }: ReturnType<typeof useGraphics>): string | null => {
   const parts: string[] = [];
+
   if (source === "safety") {
     parts.push(`lowered to ${QUALITY_LABELS[quality]} for this session`);
   }
+
   if (tuning.dpr !== null) {
     const share = Math.round((tuning.dpr / presetDpr(quality)) * PERCENT);
     parts.push(`resolution ${share}%`);
   }
+
   if (tuning.shed > 0) {
     parts.push("lighter traffic and effects");
   }
+
   return parts.length ? `Keeping it smooth: ${parts.join(", ")}.` : null;
 };
 
@@ -93,6 +98,7 @@ export const GraphicsPanel = () => {
   const { quality, distance, note } = graphics;
   const status = tuningLine(graphics);
   const id = useId();
+
   return (
     <section aria-label="Graphics settings" className="flex flex-col gap-3">
       <Segmented

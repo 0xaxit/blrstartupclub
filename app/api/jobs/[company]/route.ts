@@ -12,15 +12,19 @@ export const GET = async (
   ctx: RouteContext<"/api/jobs/[company]">
 ) => {
   const { company } = await ctx.params;
+
   if (!isJobCompanyId(company)) {
     return NextResponse.json({ error: "Unknown company" }, { status: 404 });
   }
+
   // ?fresh skips the cache; dev only, so it cannot be used to hammer upstreams.
   const fresh =
     process.env.NODE_ENV !== "production" &&
     new URL(request.url).searchParams.has("fresh");
+
   try {
     const body = await loadJobs(company, fresh);
+
     return NextResponse.json(body, {
       headers: {
         "cache-control":

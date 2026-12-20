@@ -15,22 +15,26 @@ const SAME_ORIGIN_PATH = /^\/(?!\/)/u;
 
 const manifestUrl = (): string => {
   const override = new URLSearchParams(window.location.search).get("manifest");
+
   return override && SAME_ORIGIN_PATH.test(override) ? override : MANIFEST_URL;
 };
 
 const loadManifest = async (): Promise<ManifestResult> => {
   try {
     const response = await fetch(manifestUrl());
+
     if (!response.ok) {
       return {
         message: `Could not load the district map (${response.status}).`,
         status: "error",
       };
     }
+
     return { manifest: parseManifest(await response.json()), status: "ready" };
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Could not load the map.";
+
     return { message, status: "error" };
   }
 };
@@ -42,5 +46,6 @@ let manifestRequest: Promise<ManifestResult> | null = null;
 
 export const useManifest = (): ManifestResult => {
   manifestRequest ??= loadManifest();
+
   return use(manifestRequest);
 };

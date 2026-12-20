@@ -54,6 +54,7 @@ const LOAD_DELAY_MS = 1500;
 const MIN_TRIANGLES = 60;
 const MIN_TOTAL_TRIANGLES = 3000;
 const MIN_INSTANCES = 4;
+
 // Sources with fewer instances stay one cell: more cells only add draws.
 const MIN_CELL_INSTANCES = 48;
 const CELL_SIZE = 200;
@@ -63,8 +64,10 @@ const LEVELS = 3;
 const HARD_CULL_DISTANCE = 600;
 const SMALL_PROP_RADIUS = 2.5;
 const SMALL_PROP_DISTANCE = 180;
+
 // Culled instances reappear inside the limit and hide again this far past it.
 const CULL_HYSTERESIS = 1.1;
+
 // A coarser level returns to finer detail only this far inside its distance.
 const LOD_HYSTERESIS = 0.88;
 
@@ -76,25 +79,31 @@ const SHADOW_MIN_HEIGHT = 0.3;
 const REFERENCE_HEIGHT = 1080;
 const REFERENCE_FOV = 64;
 const DEG_TO_RAD = Math.PI / 180;
+
 const pixelsPerRadian = (height: number, fov: number) =>
   height / (2 * Math.tan((fov * DEG_TO_RAD) / 2));
+
 const REFERENCE_PIXELS_PER_RADIAN = pixelsPerRadian(
   REFERENCE_HEIGHT,
   REFERENCE_FOV
 );
+
 const QUALITY_LOD_BIAS: Record<QualityId, number> = {
   high: 1,
   low: 0.75,
   medium: 0.9,
   ultra: 1.2,
 };
+
 const MIN_SCREEN_FACTOR = 0.4;
 const MAX_SCREEN_FACTOR = 2;
+
 // Bias snaps to this step so the sprint FOV kick cannot re-sort every frame.
 const BIAS_STEP = 0.05;
 
 // Re-sort when the camera has moved this far (metres).
 const MOVE_STEP = 2;
+
 // While the scene calls updateChunkDistance every frame, buckets do not
 // drive themselves from their render callbacks.
 const EXTERNAL_GRACE_MS = 250;
@@ -147,6 +156,7 @@ interface Thresholds {
 }
 
 const sources: Source[] = [];
+
 // Unmanaged instanced props too small to cast shadows.
 const shadowless: InstancedMesh[] = [];
 const done = new WeakSet<Object3D>();
@@ -224,33 +234,42 @@ const writeBucket = (
   const dstColor = bucket.instanceColor?.array;
   boundsMin.setScalar(Number.POSITIVE_INFINITY);
   boundsMax.setScalar(Number.NEGATIVE_INFINITY);
+
   for (const [slot, id] of ids.entries()) {
     dst.set(
       src.subarray(id * MATRIX_SIZE, (id + 1) * MATRIX_SIZE),
       slot * MATRIX_SIZE
     );
+
     if (srcColor && dstColor) {
       dstColor.set(
         srcColor.subarray(id * COLOR_SIZE, (id + 1) * COLOR_SIZE),
         slot * COLOR_SIZE
       );
     }
+
     growBounds(source, id);
   }
+
   const geometry = levelGeometry(source, level);
   bucket.count = ids.length;
   bucket.visible = ids.length > 0 && geometry !== null;
   bucket.castShadow = source.casts;
+
   if (geometry && bucket.geometry !== geometry) {
     bucket.geometry = geometry;
   }
+
   if (ids.length === 0) {
     return;
   }
+
   bucket.instanceMatrix.needsUpdate = true;
+
   if (bucket.instanceColor) {
     bucket.instanceColor.needsUpdate = true;
   }
+
   // Frustum culling uses this sphere; it covers only this bucket's members.
   const sphere = bucket.boundingSphere ?? new Sphere();
   sphere.center.addVectors(boundsMin, boundsMax).multiplyScalar(0.5);
@@ -264,12 +283,15 @@ const fillBuckets = (
   members: Uint32Array
 ) => {
   const byLevel: number[][] = Array.from({ length: LEVELS }, () => []);
+
   for (const id of members) {
     const level = source.levels[id];
+
     if (level >= 0) {
       byLevel[level].push(id);
     }
   }
+
   for (let level = 0; level < LEVELS; level += 1) {
     writeBucket(source, buckets[level], level, byLevel[level]);
   }
@@ -285,16 +307,20 @@ const hideBuckets = (buckets: InstancedMesh[]) => {
 // traffic under live traffic); those never enter a bucket.
 const readHidden = (source: Source) => {
   const { array } = source.original.instanceMatrix;
+
   for (let i = 0; i < source.count; i += 1) {
     const o = i * MATRIX_SIZE;
+
     const collapsed =
       array[o] === 0 &&
       array[o + 1] === 0 &&
       array[o + 2] === 0 &&
       array[o + 5] === 0 &&
       array[o + 10] === 0;
+
     source.hidden[i] = collapsed ? 1 : 0;
   }
+
   source.matrixVersion = source.original.instanceMatrix.version;
 };
 
@@ -304,7 +330,9 @@ const lodBias = (camera: Camera) => {
   if (biasOverride !== null) {
     return biasOverride;
   }
+
   const fov = camera instanceof PerspectiveCamera ? camera.fov : REFERENCE_FOV;
+
   const screen = Math.min(
     MAX_SCREEN_FACTOR,
     Math.max(
@@ -312,31 +340,39 @@ const lodBias = (camera: Camera) => {
       pixelsPerRadian(canvasHeight, fov) / REFERENCE_PIXELS_PER_RADIAN
     )
   );
+
   const quality = QUALITY_LOD_BIAS[getGraphics().quality] ?? 1;
+
   return Math.round((screen * quality) / BIAS_STEP) * BIAS_STEP;
 };
 
 const thresholdsFor = (source: Source, bias: number): Thresholds => {
   const lod = [0];
+
   for (let level = 1; level < LEVELS; level += 1) {
     const entry = source.lods[level];
     lod[level] = entry
       ? (entry.distance * bias) / source.worldScale
       : Number.POSITIVE_INFINITY;
   }
+
   let cull = Number.POSITIVE_INFINITY;
+
   if (explore) {
     const base = source.small ? SMALL_PROP_DISTANCE : HARD_CULL_DISTANCE;
     cull = (base * cullScale) / source.worldScale;
   }
+
   return { cull, lod };
 };
 
 const forcedLevelFor = (lod: number[]) => {
   let level = Math.min(forcedLevel ?? 0, LEVELS - 1);
+
   while (level > 0 && !Number.isFinite(lod[level])) {
     level -= 1;
   }
+
   return level;
 };
 
@@ -346,23 +382,29 @@ const pickLevel = (
   { cull, lod }: Thresholds
 ) => {
   const reach = current === -1 ? cull : cull * CULL_HYSTERESIS;
+
   if (distance > reach) {
     return -1;
   }
+
   if (forcedLevel !== null) {
     return forcedLevelFor(lod);
   }
+
   let level = 0;
+
   for (let l = LEVELS - 1; l > 0; l -= 1) {
     if (distance >= lod[l]) {
       level = l;
       break;
     }
   }
+
   // Stay coarse until clearly inside the finer level's range.
   if (current > level && distance >= lod[current] * LOD_HYSTERESIS) {
     return current;
   }
+
   return level;
 };
 
@@ -370,10 +412,13 @@ const pickLevel = (
 const sortInstances = (source: Source, thresholds: Thresholds) => {
   const perLevel = [0, 0, 0];
   const { centers, radii, levels, hidden, cellOf, cells } = source;
+
   for (let i = 0; i < source.count; i += 1) {
     let level = -1;
+
     if (hidden[i] === 0) {
       const o = i * 3;
+
       const distance = Math.max(
         0,
         Math.hypot(
@@ -382,17 +427,21 @@ const sortInstances = (source: Source, thresholds: Thresholds) => {
           centers[o + 2] - cameraLocal.z
         ) - radii[i]
       );
+
       level = pickLevel(distance, levels[i], thresholds);
     }
+
     if (level !== levels[i]) {
       levels[i] = level;
       cells[cellOf[i]].dirty = true;
       source.wholeDirty = true;
     }
+
     if (level >= 0) {
       perLevel[level] += 1;
     }
   }
+
   return perLevel;
 };
 
@@ -400,12 +449,15 @@ const showWhole = (source: Source, whole: InstancedMesh[]) => {
   if (source.usingWhole && !source.wholeDirty) {
     return;
   }
+
   const all = Uint32Array.from({ length: source.count }, (_, i) => i);
   fillBuckets(source, whole, all);
+
   for (const cell of source.cells) {
     hideBuckets(cell.buckets);
     cell.dirty = true;
   }
+
   source.usingWhole = true;
   source.wholeDirty = false;
 };
@@ -416,6 +468,7 @@ const showCells = (source: Source) => {
     source.usingWhole = false;
     source.wholeDirty = true;
   }
+
   for (const cell of source.cells) {
     if (cell.dirty) {
       fillBuckets(source, cell.buckets, cell.members);
@@ -428,13 +481,16 @@ const updateSource = (source: Source, bias: number) => {
   if (source.original.instanceMatrix.version !== source.matrixVersion) {
     readHidden(source);
     source.wholeDirty = true;
+
     for (const cell of source.cells) {
       cell.dirty = true;
     }
   }
+
   cameraLocal.copy(cameraWorld).applyMatrix4(source.inverseWorld);
   const perLevel = sortInstances(source, thresholdsFor(source, bias));
   const levelsInUse = perLevel.filter((n) => n > 0).length;
+
   // One level everywhere (the overview): one draw for the whole source.
   if (source.whole && levelsInUse <= 1) {
     showWhole(source, source.whole);
@@ -448,6 +504,7 @@ const enforceShadows = () => {
   for (const mesh of shadowless) {
     mesh.castShadow = false;
   }
+
   for (const source of sources) {
     for (const bucket of allBuckets(source)) {
       bucket.castShadow = source.casts;
@@ -459,15 +516,19 @@ const runUpdate = (camera: Camera) => {
   camera.getWorldPosition(cameraWorld);
   const bias = lodBias(camera);
   const moved = cameraWorld.distanceToSquared(lastCamera) >= MOVE_STEP ** 2;
+
   if (!(moved || forceRefresh || bias !== lastBias)) {
     return;
   }
+
   if (forceRefresh) {
     enforceShadows();
   }
+
   lastCamera.copy(cameraWorld);
   lastBias = bias;
   forceRefresh = false;
+
   for (const source of sources) {
     updateSource(source, bias);
   }
@@ -484,9 +545,11 @@ const onBucketRender = (
   const now = performance.now();
   const sceneDriven = now - lastExternal < EXTERNAL_GRACE_MS;
   const tooSoon = now - lastSelfDrive < SELF_DRIVE_INTERVAL_MS;
+
   if (sceneDriven || tooSoon || !(camera instanceof PerspectiveCamera)) {
     return;
   }
+
   lastSelfDrive = now;
   runUpdate(camera);
 };
@@ -495,6 +558,7 @@ const onBucketRender = (
 
 const windKindOf = (material: Material | Material[]) => {
   const first = Array.isArray(material) ? material[0] : material;
+
   // SAFETY: only patchWindMaterial writes userData.windKind, always a WindKind.
   return first?.userData.windKind as WindKind | undefined;
 };
@@ -502,26 +566,34 @@ const windKindOf = (material: Material | Material[]) => {
 const attachLods = (source: Source) => {
   const entry = lodTable?.get(sourceKey(source.original));
   const { geometry } = source.original;
+
   const matches =
     entry !== undefined &&
     entry.srcIndices === (geometry.index?.count ?? -1) &&
     entry.srcVertices === geometry.attributes.position.count;
+
   if (!matches) {
     return;
   }
+
   source.lods = entry.levels;
+
   for (const [index, bucket] of allBuckets(source).entries()) {
     const lodGeometry = entry.levels[index % LEVELS]?.geometry;
+
     if (index % LEVELS === 0 || !lodGeometry) {
       continue;
     }
+
     bucket.geometry = lodGeometry;
     // Wind sways each vertex by levers derived from the geometry.
     const kind = windKindOf(bucket.material);
+
     if (kind) {
       ensureWindLevers(lodGeometry, kind);
     }
   }
+
   forceRefresh = true;
 };
 
@@ -538,11 +610,15 @@ const lodGeometryOf = (object: Object3D, empty: boolean) => {
   if (empty || !(object instanceof Mesh)) {
     return null;
   }
+
   const { geometry } = object;
+
   if (!object.matrixWorld.equals(IDENTITY)) {
     geometry.applyMatrix4(object.matrixWorld);
   }
+
   geometry.computeBoundingSphere();
+
   return geometry;
 };
 
@@ -554,20 +630,24 @@ const readLodTable = (root: Object3D) => {
     // field is checked for undefined before use.
     const extras = object.userData as LodExtras;
     const { key, level, distance } = extras;
+
     if (key === undefined || level === undefined || distance === undefined) {
       return;
     }
+
     const entry = table.get(key) ?? {
       levels: [],
       srcIndices: extras.srcIndices ?? -1,
       srcVertices: extras.srcVertices ?? -1,
     };
+
     entry.levels[level] = {
       distance,
       geometry: lodGeometryOf(object, extras.empty === true),
     };
     table.set(key, entry);
   });
+
   return table;
 };
 
@@ -575,10 +655,13 @@ const loadLods = async () => {
   const draco = new DRACOLoader()
     .setDecoderPath(DRACO_DECODER_PATH)
     .setWorkerLimit(1);
+
   const loader = new GLTFLoader().setDRACOLoader(draco);
+
   try {
     const gltf = await loader.loadAsync(LODS_URL);
     lodTable = readLodTable(gltf.scene);
+
     for (const source of sources) {
       attachLods(source);
     }
@@ -594,6 +677,7 @@ const scheduleLodLoad = () => {
   if (lodLoadStarted || typeof window === "undefined") {
     return;
   }
+
   lodLoadStarted = true;
   // Let the district and landmark GLBs have the network first.
   // loadLods handles its own failure.
@@ -608,6 +692,7 @@ const createBucket = (original: InstancedMesh, capacity: number) => {
     original.material,
     capacity
   );
+
   mesh.name = `${original.name}${CHUNK_SUFFIX}`;
   mesh.castShadow = original.castShadow;
   mesh.receiveShadow = original.receiveShadow;
@@ -618,15 +703,18 @@ const createBucket = (original: InstancedMesh, capacity: number) => {
   mesh.scale.copy(original.scale);
   mesh.matrixAutoUpdate = original.matrixAutoUpdate;
   mesh.matrix.copy(original.matrix);
+
   if (original.instanceColor) {
     // Allocates instanceColor at this capacity.
     mesh.setColorAt(0, WHITE);
   }
+
   mesh.count = 0;
   mesh.visible = false;
   mesh.boundingSphere = new Sphere();
   mesh.onBeforeRender = onBucketRender;
   original.parent?.add(mesh);
+
   return mesh;
 };
 
@@ -636,30 +724,37 @@ const castsShadow = (geometry: BufferGeometry, scale: number) => {
   const box = geometry.boundingBox;
   const radius = (geometry.boundingSphere?.radius ?? 0) * scale;
   const height = box ? (box.max.y - box.min.y) * scale : 0;
+
   return radius >= SHADOW_MIN_RADIUS && height >= SHADOW_MIN_HEIGHT;
 };
 
 const groupIntoCells = (source: Source) => {
   const { count, centers } = source;
+
   if (count < MIN_CELL_INSTANCES) {
     return [Uint32Array.from({ length: count }, (_, i) => i)];
   }
+
   const groups = new Map<string, number[]>();
   const cellSize = CELL_SIZE / source.worldScale;
+
   for (let i = 0; i < count; i += 1) {
     const key = `${Math.floor(centers[i * 3] / cellSize)},${Math.floor(centers[i * 3 + 2] / cellSize)}`;
     const list = groups.get(key);
+
     if (list) {
       list.push(i);
     } else {
       groups.set(key, [i]);
     }
   }
+
   return [...groups.values()].map((list) => Uint32Array.from(list));
 };
 
 const isManaged = (mesh: InstancedMesh) => {
   const triangles = triangleCount(mesh.geometry);
+
   return (
     mesh.count >= MIN_INSTANCES &&
     mesh.parent !== null &&
@@ -677,6 +772,7 @@ const createSource = (original: InstancedMesh): Source => {
   const centers = new Float32Array(count * 3);
   const radii = new Float32Array(count);
   let maxScale = 0;
+
   for (let i = 0; i < count; i += 1) {
     original.getMatrixAt(i, scratchMatrix);
     scratchCenter.copy(localSphere.center).applyMatrix4(scratchMatrix);
@@ -685,6 +781,7 @@ const createSource = (original: InstancedMesh): Source => {
     radii[i] = localSphere.radius * scale;
     maxScale = Math.max(maxScale, scale);
   }
+
   return {
     casts: castsShadow(geometry, maxScale * worldScale),
     cellOf: new Uint16Array(count),
@@ -713,6 +810,7 @@ const manage = (original: InstancedMesh): Source => {
     for (const id of members) {
       source.cellOf[id] = index;
     }
+
     return {
       buckets: Array.from({ length: LEVELS }, () =>
         createBucket(original, members.length)
@@ -721,16 +819,20 @@ const manage = (original: InstancedMesh): Source => {
       members,
     };
   });
+
   if (source.cells.length > 1) {
     source.whole = Array.from({ length: LEVELS }, () =>
       createBucket(original, source.count)
     );
   }
+
   // Full detail everywhere until the first camera update.
   for (const cell of source.cells) {
     fillBuckets(source, cell.buckets, cell.members);
   }
+
   original.visible = false;
+
   return source;
 };
 
@@ -738,6 +840,7 @@ export const chunkInstancedMeshes = (root: Object3D) => {
   if (done.has(root)) {
     return;
   }
+
   done.add(root);
   const meshes: InstancedMesh[] = [];
   root.traverse((object) => {
@@ -745,6 +848,7 @@ export const chunkInstancedMeshes = (root: Object3D) => {
       meshes.push(object);
     }
   });
+
   // This module owns every instanced prop's shadow policy: gltf-prepare
   // leaves InstancedMesh.castShadow alone.
   for (const mesh of meshes) {
@@ -763,6 +867,7 @@ export const chunkInstancedMeshes = (root: Object3D) => {
       shadowless.push(mesh);
     }
   }
+
   forceRefresh = true;
   scheduleLodLoad();
 };
@@ -781,10 +886,12 @@ export const setChunkedInstances = (enabled: boolean) => {
  */
 export const updateChunkDistance = (camera: Camera, scale = 1) => {
   lastExternal = performance.now();
+
   if (scale !== cullScale) {
     cullScale = scale;
     forceRefresh = true;
   }
+
   runUpdate(camera);
 };
 
@@ -812,12 +919,15 @@ const stats = (): ChunkStats => {
   let visibleBuckets = 0;
   let visibleTriangles = 0;
   let castingTriangles = 0;
+
   for (const source of sources) {
     for (const level of source.levels) {
       byLevel[level + 1] += 1;
     }
+
     for (const bucket of allBuckets(source)) {
       buckets += 1;
+
       if (bucket.visible) {
         const triangles = triangleCount(bucket.geometry) * bucket.count;
         visibleBuckets += 1;
@@ -826,6 +936,7 @@ const stats = (): ChunkStats => {
       }
     }
   }
+
   return {
     buckets,
     castingTriangles,

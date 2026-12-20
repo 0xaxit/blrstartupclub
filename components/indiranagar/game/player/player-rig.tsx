@@ -19,6 +19,7 @@ import { InteractionMarkers } from "./interaction-markers";
 // phase in step.
 
 const INTERACTION_INTERVAL = 0.2;
+
 // The prompt shows within this distance of an entrance (or the item's own
 // radius, if smaller) and stays until the player is EXIT_MARGIN further
 // out, so it neither lingers once the entrance is behind you nor flickers
@@ -40,21 +41,26 @@ const pickInteractable = (
   z: number
 ): Interactable | null => {
   const current = list.find(({ id }) => id === currentId);
+
   if (
     current &&
     entranceGap(current, x, z) <= triggerRadius(current) + EXIT_MARGIN
   ) {
     return current;
   }
+
   let best: Interactable | null = null;
   let bestGap = Infinity;
+
   for (const item of list) {
     const gap = entranceGap(item, x, z);
+
     if (gap <= triggerRadius(item) && gap < bestGap) {
       best = item;
       bestGap = gap;
     }
   }
+
   return best;
 };
 
@@ -78,9 +84,11 @@ const usePhaseSync = () => {
       const game = gameStore.getState();
       const wanted = GAME_PHASE_FOR[explore.getState().phase];
       const picking = game.phase === "select" || game.phase === "idle";
+
       if (!wanted || picking || wanted === game.phase) {
         return;
       }
+
       // Leaving a board any other way than its close button still closes it.
       gameStore.update(
         wanted === "board"
@@ -88,9 +96,11 @@ const usePhaseSync = () => {
           : { interactionOpen: false, phase: wanted }
       );
     };
+
     const fromGame = () => {
       const { phase } = gameStore.getState();
       const explorePhase = explore.getState().phase;
+
       if (phase === "board" && explorePhase !== "board") {
         explore.update({ phase: "board" });
         explore.release();
@@ -101,8 +111,10 @@ const usePhaseSync = () => {
         explore.update({ phase: "playing" });
       }
     };
+
     const offExplore = explore.subscribe(fromExplore);
     const offGame = gameStore.subscribe(fromGame);
+
     return () => {
       offExplore();
       offGame();
@@ -120,7 +132,9 @@ const useInteractKeys = () => {
       if (event.repeat) {
         return;
       }
+
       const { phase } = gameStore.getState();
+
       if (event.code === "KeyE" && phase === "playing") {
         if (
           explore.getState().phase === "playing" &&
@@ -128,13 +142,17 @@ const useInteractKeys = () => {
         ) {
           event.preventDefault();
         }
+
         return;
       }
+
       if (event.code === "Escape" && phase === "board" && !hasOpenDialog()) {
         closeInteraction(explore);
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [explore]);
 };
@@ -154,23 +172,30 @@ export const PlayerRig = () => {
 
   useFrame((_, delta) => {
     timer.current += delta;
+
     if (timer.current < INTERACTION_INTERVAL) {
       return;
     }
+
     timer.current = 0;
     const state = gameStore.getState();
+
     // Keep the open panel's target while it is up.
     if (state.phase === "board") {
       return;
     }
+
     const { x, z } = gameStore.player;
+
     const at = pickInteractable(
       interactables,
       state.interaction?.id ?? null,
       x,
       z
     );
+
     const interaction = at ? { id: at.id, kind: at.kind } : null;
+
     if (!sameInteraction(state.interaction, interaction)) {
       gameStore.update({ interaction, interactionOpen: false });
     }

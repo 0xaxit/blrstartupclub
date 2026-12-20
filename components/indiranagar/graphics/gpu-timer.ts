@@ -34,37 +34,48 @@ export class GpuTimer {
     if (!(gl instanceof WebGL2RenderingContext)) {
       return null;
     }
+
     const ext: TimerQueryExtension | null = gl.getExtension(
       "EXT_disjoint_timer_query_webgl2"
     );
+
     return ext ? new GpuTimer(gl, ext) : null;
   }
 
   /** Starts timing; false when another query is already open. */
   begin(): boolean {
     const { gl, ext } = this;
+
     if (this.open || gl.getQuery(ext.TIME_ELAPSED_EXT, gl.CURRENT_QUERY)) {
       return false;
     }
+
     const query = gl.createQuery();
+
     if (!query) {
       return false;
     }
+
     gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
     this.open = query;
+
     return true;
   }
 
   end(): void {
     const query = this.open;
+
     if (!query) {
       return;
     }
+
     this.gl.endQuery(this.ext.TIME_ELAPSED_EXT);
     this.open = null;
     this.pending.push(query);
+
     while (this.pending.length > MAX_PENDING) {
       const dropped = this.pending.shift();
+
       if (dropped) {
         this.gl.deleteQuery(dropped);
       }
@@ -75,14 +86,18 @@ export class GpuTimer {
   poll(sink: (ms: number) => void): void {
     const { gl, ext } = this;
     const disjoint = Boolean(gl.getParameter(ext.GPU_DISJOINT_EXT));
+
     while (this.pending.length) {
       const [query] = this.pending;
+
       if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
         return;
       }
+
       this.pending.shift();
       const ns: number = gl.getQueryParameter(query, gl.QUERY_RESULT);
       gl.deleteQuery(query);
+
       if (!disjoint) {
         sink(ns / NS_PER_MS);
       }
@@ -91,14 +106,17 @@ export class GpuTimer {
 
   dispose(): void {
     const { gl } = this;
+
     if (this.open) {
       gl.endQuery(this.ext.TIME_ELAPSED_EXT);
       gl.deleteQuery(this.open);
       this.open = null;
     }
+
     for (const query of this.pending) {
       gl.deleteQuery(query);
     }
+
     this.pending.length = 0;
   }
 }

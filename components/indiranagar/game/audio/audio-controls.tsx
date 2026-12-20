@@ -35,6 +35,7 @@ const SpeakerIcon = ({ muted }: { muted: boolean }) => (
 // opens on hover or focus and grow away from the toggle.
 export const AudioControls = () => {
   const { muted, volume } = useAudioSettings();
+
   return (
     <div
       aria-label="Sound"
@@ -62,6 +63,7 @@ export const AudioControls = () => {
           min={0}
           onChange={(event) => {
             setAudioVolume(Number(event.currentTarget.value));
+
             if (muted) {
               setAudioMuted(false);
             }

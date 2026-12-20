@@ -4,12 +4,16 @@ import { chromium } from "playwright";
 
 const exe = process.env.CHROME;
 const browser = await chromium.launch({ executablePath: exe, headless: true });
+
 const page = await browser.newPage({
   deviceScaleFactor: 1,
   viewport: { height: 1200, width: 2100 },
 });
+
 await page.goto(`file://${process.cwd()}/art.html`);
+
 await page.waitForTimeout(300);
+
 const ids = [
   "peacock_mustard",
   "peacock_coral",
@@ -22,10 +26,12 @@ const ids = [
   "medallion",
   "owl_belly",
 ];
+
 for (const id of ids) {
   // oxlint-disable-next-line no-await-in-loop -- one page, screenshots must run in order
   await page
     .locator(`#${id}`)
     .screenshot({ omitBackground: true, path: `art_${id}.png` });
 }
+
 await browser.close();

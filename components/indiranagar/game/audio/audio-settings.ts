@@ -21,16 +21,22 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 const readStored = (): AudioSettings => {
   const fallback: AudioSettings = { muted: false, volume: DEFAULT_VOLUME };
+
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+
     if (!raw) {
       return fallback;
     }
+
     const parsed: unknown = JSON.parse(raw);
+
     if (typeof parsed !== "object" || parsed === null) {
       return fallback;
     }
+
     const { volume, muted } = parsed as { volume?: unknown; muted?: unknown };
+
     return {
       muted: muted === true,
       volume: typeof volume === "number" ? clamp01(volume) : DEFAULT_VOLUME,
@@ -53,16 +59,20 @@ const listeners = new Set<() => void>();
 
 export const getAudioSettings = (): AudioSettings => {
   current ??= readStored();
+
   return current;
 };
 
 const setSettings = (next: AudioSettings): void => {
   const prev = getAudioSettings();
+
   if (prev.muted === next.muted && prev.volume === next.volume) {
     return;
   }
+
   current = next;
   writeStored(next);
+
   for (const listener of listeners) {
     listener();
   }
@@ -70,6 +80,7 @@ const setSettings = (next: AudioSettings): void => {
 
 export const subscribeAudioSettings = (listener: () => void): (() => void) => {
   listeners.add(listener);
+
   return () => {
     listeners.delete(listener);
   };

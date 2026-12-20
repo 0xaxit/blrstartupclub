@@ -49,6 +49,7 @@ const ExploreOverlay = ({
   if (!ready) {
     return <MapNotice>Lacing up…</MapNotice>;
   }
+
   return (
     <>
       {/* Lets the page hide its title card while walking. */}
@@ -70,13 +71,16 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
   runStaticDetection();
   useEffect(() => {
     const message = takeDetectionMessage();
+
     if (message) {
       notifyGraphics(message);
     }
   }, []);
+
   const [exploreStore] = useState<ExploreStore>(() =>
     createExploreStore(isCoarsePointer(), buildAvenueRoute(manifest.avenue))
   );
+
   // undefined until colliders.json has been asked for and settled.
   const [world, setWorld] = useState<CollisionWorld | null | undefined>();
   const { phase } = useExploreState(exploreStore);
@@ -135,6 +139,7 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
     if (next === mode) {
       return;
     }
+
     if (next === "explore") {
       enterExplore();
     } else {
@@ -162,9 +167,11 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
   const exploring = mode === "explore";
   const exploreReady = exploring && world !== undefined;
   const showPanel = !exploring || !(exploreStore.touch || phase === "playing");
+
   const exploreConfig = exploreReady
     ? { spawnId: selectedId, store: exploreStore, world: world ?? null }
     : null;
+
   useEscapeToClose(view === "live", () => setSelectedId(null));
 
   const selected = items.find(({ id }) => id === selectedId) ?? null;
@@ -227,9 +234,11 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
 
 const ManifestGate = () => {
   const result = useManifest();
+
   if (result.status === "error") {
     return <MapNotice>{result.message}</MapNotice>;
   }
+
   return <DistrictMap manifest={result.manifest} />;
 };
 

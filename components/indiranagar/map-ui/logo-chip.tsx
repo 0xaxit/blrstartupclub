@@ -18,8 +18,10 @@ interface LogoChipProps {
 /** Official logo on a white badge; initials only when no official asset is on disk. */
 export const LogoChip = ({ item, size, className = "" }: LogoChipProps) => {
   const { box, image, px } = SIZES[size];
+
   const ring =
     item.kind === "office" ? "ring-marker-office" : "ring-marker-hotspot";
+
   return (
     <span
       aria-hidden="true"

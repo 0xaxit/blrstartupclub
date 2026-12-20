@@ -11,8 +11,10 @@ import type { MapItem } from "./map-ui/map-items";
 import { setHover, useHoveredId } from "./map-ui/map-store";
 
 const PIN_CLEARANCE = 6;
+
 // Keep pins under the panel (z-30) and dialogs; drei's default is huge.
 const PIN_Z_RANGE = [20, 0];
+
 // Camera distance (as a fraction of the plate span) where the pins change
 // shape. The Map zooms from 100 m to ~1.5 km (outskirts build, 1280x800):
 // the widest ~third of that is dots, logo chips below ~1 km, names from the
@@ -38,6 +40,7 @@ const tierOf = (distance: number, span: number): Tier => {
   if (distance > span * MID_PER_SPAN) {
     return "far";
   }
+
   return distance > span * NEAR_PER_SPAN ? "mid" : "near";
 };
 
@@ -53,26 +56,34 @@ interface HighlightProps {
 const Highlight = ({ item, active }: HighlightProps) => {
   const mesh = useRef<Mesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
+
   const radius = Math.min(
     RING_MAX,
     RING_BASE + Math.max(0, item.height) * RING_PER_HEIGHT
   );
+
   useFrame(({ clock }) => {
     const target = mesh.current;
+
     if (!target) {
       return;
     }
+
     target.visible = active;
+
     if (active) {
       const pulse =
         1 + Math.sin(clock.elapsedTime * PULSE_HZ) * PULSE_DEPTH * 0.25;
+
       target.scale.setScalar(pulse);
+
       if (material.current) {
         material.current.opacity =
           RING_OPACITY - Math.sin(clock.elapsedTime * PULSE_HZ) * RING_FLICKER;
       }
     }
   });
+
   return (
     <mesh
       position={[item.x, RING_Y, item.z]}
@@ -120,21 +131,27 @@ const Pin = ({
 
   useFrame(({ camera }) => {
     const node = wrapper.current;
+
     if (!node) {
       return;
     }
+
     const distance = camera.position.distanceTo(
       probe.set(x, height + PIN_CLEARANCE, z)
     );
+
     const tier = tierOf(distance, span);
+
     if (node.dataset.tier !== tier) {
       node.dataset.tier = tier;
     }
+
     const t = MathUtils.clamp(
       (span * MID_PER_SPAN - distance) / (span * MID_PER_SPAN - span * 0.08),
       0,
       1
     );
+
     node.style.setProperty(
       "--pin-scale",
       String(MathUtils.lerp(SCALE_FAR, SCALE_NEAR, t))
@@ -145,6 +162,7 @@ const Pin = ({
     kind === "office"
       ? "bg-marker-office border-white/90"
       : "bg-marker-hotspot border-white/90";
+
   const showLabel = selected || hovered;
   const raise = selected || hovered;
 

@@ -23,6 +23,7 @@ const InteractPrompt = ({ item }: { item: Interactable }) => {
   const { explore } = useGameContext();
   const { action, accent } = promptFor(item);
   const { touch } = explore;
+
   return (
     <div
       aria-live="polite"
@@ -64,6 +65,7 @@ const InteractPrompt = ({ item }: { item: Interactable }) => {
 const SubtitleLine = ({ touch }: { touch: boolean }) => {
   const subtitle = useSubtitle();
   useEffect(() => clearSubtitle, []);
+
   return (
     <div
       aria-live="polite"
@@ -94,6 +96,7 @@ export const GameHud = () => {
   const { explore, interactables } = useGameContext();
   const { interaction, phase } = useGameState();
   const explorePhase = useExploreState(explore).phase;
+
   const item =
     interaction && phase === "playing" && explorePhase === "playing"
       ? (interactables.find(({ id }) => id === interaction.id) ?? null)

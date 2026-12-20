@@ -17,12 +17,16 @@ import type { Circle } from "./network";
 
 const AVENUE_TRAFFIC =
   /^inst\.?avenue\.?(?:dr_(?:auto_\d|car_\d|bus(?:_1)?|bike_r\d|scooter_r\d)__|pv_plates)/u;
+
 const STREET_TRAFFIC =
   /^inst\.?props\.?_src_sl\.?(?:auto_rickshaw|car\.?[a-z]+|bike|scooter|bmtc_bus)__/u;
+
 const PARKED = /^inst\.?avenue\.?dr_(?:pk2w_\d|auto_parked)__/u;
 const PLATES = /pv_plates$/u;
+
 /** Avenue: parked on the shoulder when this close to the kerb (district.py rule). */
 const AVENUE_SHOULDER = 2;
+
 /** Side streets: kerb-parked vehicles sit within this of the carriageway edge. */
 const STREET_SHOULDER = 1.4;
 const CIRCLE_PAD = 0.05;
@@ -48,49 +52,63 @@ const roadBoxes = new WeakMap<RoadLine, RoadBox>();
 
 const roadBox = (road: RoadLine): RoadBox => {
   const cached = roadBoxes.get(road);
+
   if (cached) {
     return cached;
   }
+
   const pad = road.width / 2;
+
   const next = {
     maxX: Number.NEGATIVE_INFINITY,
     maxZ: Number.NEGATIVE_INFINITY,
     minX: Number.POSITIVE_INFINITY,
     minZ: Number.POSITIVE_INFINITY,
   };
+
   for (let i = 0; i < road.pts.length; i += 2) {
     next.minX = Math.min(next.minX, road.pts[i] - pad);
     next.maxX = Math.max(next.maxX, road.pts[i] + pad);
     next.minZ = Math.min(next.minZ, road.pts[i + 1] - pad);
     next.maxZ = Math.max(next.maxZ, road.pts[i + 1] + pad);
   }
+
   roadBoxes.set(road, next);
+
   return next;
 };
 
 const inRoad = (roads: RoadLine[], x: number, z: number, avenue: boolean) => {
   for (const road of roads) {
     const isAvenue = road.median > 0;
+
     if (avenue !== isAvenue) {
       continue;
     }
+
     const bounds = roadBox(road);
+
     const outside =
       x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ;
+
     if (outside) {
       continue;
     }
+
     const shoulder = avenue ? AVENUE_SHOULDER : STREET_SHOULDER;
+
     if (distanceToPolyline(road.pts, x, z) < road.width / 2 - shoulder) {
       return true;
     }
   }
+
   return false;
 };
 
 /** Vehicle base name: the node name up to the material suffix. */
 const baseName = (name: string) => {
   const cut = name.indexOf("__");
+
   return cut === -1 ? name : name.slice(0, cut);
 };
 
@@ -117,6 +135,7 @@ const vehicleCircles = (bounds: Box3, m: Matrix4, out: Circle[]) => {
   a.set(cx, 0, cz).applyMatrix4(m);
   b.set(alongX ? cx : cx + r, 0, alongX ? cz + r : cz).applyMatrix4(m);
   const worldR = Math.hypot(b.x - a.x, b.z - a.z) + CIRCLE_PAD;
+
   for (let k = 0; k < count; k += 1) {
     const t = count === 1 ? 0 : (k / (count - 1) - 0.5) * (length - width);
     const p = new Vector3(alongX ? cx + t : cx, 0, alongX ? cz : cz + t);
@@ -142,11 +161,14 @@ export const hideStaticTraffic = (
     if (!(object instanceof InstancedMesh) || handled.has(object)) {
       return;
     }
+
     const parked = PARKED.test(object.name);
     const avenue = parked || AVENUE_TRAFFIC.test(object.name);
+
     if (!(avenue || STREET_TRAFFIC.test(object.name))) {
       return;
     }
+
     handled.add(object);
     const key = `${object.parent?.uuid ?? ""}:${baseName(object.name)}`;
     const group = groups.get(key) ?? { avenue, meshes: [], parked };
@@ -154,31 +176,40 @@ export const hideStaticTraffic = (
     groups.set(key, group);
   });
   const scan: StaticTrafficScan = { hidden: 0, parked: [] };
+
   for (const group of groups.values()) {
     const bounds = new Box3();
     let reference: InstancedMesh | null = null;
+
     for (const mesh of group.meshes) {
       if (PLATES.test(mesh.name)) {
         continue;
       }
+
       mesh.geometry.computeBoundingBox();
+
       if (mesh.geometry.boundingBox) {
         box.copy(mesh.geometry.boundingBox);
         bounds.union(box);
       }
+
       if (!reference || mesh.count > reference.count) {
         reference = mesh;
       }
     }
+
     for (const mesh of group.meshes) {
       mesh.updateWorldMatrix(true, false);
       let changed = false;
+
       for (let i = 0; i < mesh.count; i += 1) {
         mesh.getMatrixAt(i, matrix);
         world.multiplyMatrices(mesh.matrixWorld, matrix);
         position.setFromMatrixPosition(world);
+
         const moving =
           !group.parked && inRoad(roads, position.x, position.z, group.avenue);
+
         if (moving) {
           mesh.setMatrixAt(i, zero);
           scan.hidden += 1;
@@ -187,11 +218,13 @@ export const hideStaticTraffic = (
           vehicleCircles(bounds, world, scan.parked);
         }
       }
+
       if (changed) {
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
       }
     }
   }
+
   return scan;
 };

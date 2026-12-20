@@ -66,8 +66,10 @@ void mainImage( const in vec4 inputColor, const in vec2 uv, const in float depth
 const DEFAULT_INK_COLOR = "#6b4a36";
 const DEFAULT_INK_THRESHOLD = 0.012;
 const DEFAULT_INK_OPACITY = 0.7;
+
 // Tap spacing in CSS pixels.
 const INK_WIDTH = 1;
+
 // No distance fade by default: the map view fades ink by zoom instead.
 const NO_FADE_NEAR = 1e8;
 const NO_FADE_FAR = 2e8;
@@ -100,6 +102,7 @@ export class InkEdgeEffect extends Effect {
 
   setStrength(value: number) {
     const uniform = this.uniforms.get("strength");
+
     if (uniform) {
       uniform.value = value * this.opacityScale;
     }
@@ -109,6 +112,7 @@ export class InkEdgeEffect extends Effect {
   setDistanceFade(near = NO_FADE_NEAR, far = NO_FADE_FAR) {
     const nearUniform = this.uniforms.get("fadeNear");
     const farUniform = this.uniforms.get("fadeFar");
+
     if (nearUniform && farUniform) {
       nearUniform.value = near;
       farUniform.value = far;
@@ -118,6 +122,7 @@ export class InkEdgeEffect extends Effect {
   /** Line width follows the pixel ratio, snapped to whole depth texels. */
   setPixelScale(value: number) {
     const uniform = this.uniforms.get("texelStep");
+
     if (uniform) {
       uniform.value = Math.max(1, Math.round(value * INK_WIDTH));
     }

@@ -8,6 +8,7 @@ import { MapNotice } from "./map-notice";
 const IndiranagarMap = dynamic(
   async () => {
     const mod = await import("./indiranagar-map");
+
     return mod.IndiranagarMap;
   },
   {

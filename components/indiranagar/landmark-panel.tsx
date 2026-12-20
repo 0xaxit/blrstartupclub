@@ -123,9 +123,11 @@ export const LandmarkPanel = ({
       >
         {GROUPS.map(({ kind, label }) => {
           const group = items.filter((item) => item.kind === kind);
+
           if (group.length === 0) {
             return null;
           }
+
           return (
             <section key={kind}>
               <h2 className="text-muted px-2 pt-2 pb-1 text-xs font-semibold tracking-widest uppercase">

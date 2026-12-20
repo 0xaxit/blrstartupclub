@@ -113,7 +113,9 @@ const points = (value: unknown): [number, number][] => {
   if (!Array.isArray(value)) {
     return [];
   }
+
   const out: [number, number][] = [];
+
   for (const p of value) {
     if (
       Array.isArray(p) &&
@@ -123,6 +125,7 @@ const points = (value: unknown): [number, number][] => {
       out.push([p[0], p[1]]);
     }
   }
+
   return out;
 };
 
@@ -138,6 +141,7 @@ const toTurn = (value: unknown): TurnKind => {
     case "uturn": {
       return value;
     }
+
     default: {
       return "straight";
     }
@@ -153,42 +157,53 @@ interface Sampled {
 
 const sample = (pts: [number, number][], smooth: boolean): Sampled => {
   let length = 0;
+
   for (let i = 1; i < pts.length; i += 1) {
     length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   }
+
   const n = Math.max(2, Math.ceil(length / SAMPLE_STEP) + 1);
   const xs = new Float32Array(n);
   const zs = new Float32Array(n);
+
   if (smooth && pts.length > 2) {
     const curve = new CatmullRomCurve3(
       pts.map(([x, z]) => new Vector3(x, 0, z)),
       false,
       "centripetal"
     );
+
     curve.arcLengthDivisions = Math.max(50, n * 2);
     const spaced = curve.getSpacedPoints(n - 1);
+
     for (const [i, p] of spaced.entries()) {
       xs[i] = p.x;
       zs[i] = p.z;
     }
+
     length = curve.getLength();
   } else {
     // Linear resample at even spacing.
     let seg = 1;
     let segStart = 0;
+
     for (let i = 0; i < n; i += 1) {
       const s = (i / (n - 1)) * length;
+
       while (seg < pts.length - 1) {
         const segLen = Math.hypot(
           pts[seg][0] - pts[seg - 1][0],
           pts[seg][1] - pts[seg - 1][1]
         );
+
         if (segStart + segLen >= s) {
           break;
         }
+
         segStart += segLen;
         seg += 1;
       }
+
       const [ax, az] = pts[seg - 1];
       const [bx, bz] = pts[Math.min(seg, pts.length - 1)];
       const segLen = Math.hypot(bx - ax, bz - az) || 1;
@@ -197,6 +212,7 @@ const sample = (pts: [number, number][], smooth: boolean): Sampled => {
       zs[i] = az + (bz - az) * t;
     }
   }
+
   return {
     length: Math.max(length, 0.01),
     step: length / (n - 1) || 1,
@@ -224,6 +240,7 @@ export const pointOn = (
   const len = Math.hypot(bx - ax, bz - az) || 1;
   out.tx = (bx - ax) / len;
   out.tz = (bz - az) / len;
+
   return out;
 };
 
@@ -232,9 +249,11 @@ const siblingKey = (edge: number, dir: number, index: number) =>
 
 const parseLane = (raw: UnknownRecord): Lane | null => {
   const pts = points(raw.pts);
+
   if (pts.length < 2) {
     return null;
   }
+
   return {
     ...sample(pts, true),
     bus: raw.bus === true,
@@ -267,16 +286,20 @@ const parseLane = (raw: UnknownRecord): Lane | null => {
 /** Links each lane to its kerb-side / median-side siblings and drops dangling next ids. */
 const linkLanes = (lanes: Lane[], byId: Lane[]) => {
   const siblings = new Map<string, number>();
+
   for (const lane of lanes) {
     if (!lane.connector) {
       siblings.set(siblingKey(lane.edge, lane.dir, lane.index), lane.id);
     }
   }
+
   for (const lane of lanes) {
     lane.next = lane.next.filter((id) => byId[id] !== undefined);
+
     if (lane.connector) {
       continue;
     }
+
     lane.leftId =
       siblings.get(siblingKey(lane.edge, lane.dir, lane.index + 1)) ?? -1;
     lane.rightId =
@@ -295,6 +318,7 @@ const parseJunction = (raw: UnknownRecord): Junction => ({
 
 const parseWalk = (raw: UnknownRecord): Walk | null => {
   const pts = points(raw.pts);
+
   return pts.length >= 2
     ? {
         id: num(raw.id),
@@ -307,6 +331,7 @@ const parseWalk = (raw: UnknownRecord): Walk | null => {
 
 const parseRoad = (raw: UnknownRecord): RoadLine | null => {
   const pts = points(raw.pts);
+
   return pts.length >= 2
     ? {
         id: num(raw.id),
@@ -323,12 +348,15 @@ const parseAll = <T>(
   parse: (raw: UnknownRecord) => T | null
 ): T[] => {
   const out: T[] = [];
+
   for (const raw of items) {
     const item = isRecord(raw) ? parse(raw) : null;
+
     if (item !== null) {
       out.push(item);
     }
   }
+
   return out;
 };
 
@@ -336,17 +364,22 @@ export const parseLanes = (data: unknown): LaneNet => {
   if (!isRecord(data) || !Array.isArray(data.lanes)) {
     throw new TypeError("lanes.json: missing lanes");
   }
+
   const lanes = parseAll(data.lanes, parseLane);
   // Ids are dense in the file; index by id anyway so a dropped lane can't shift them.
   const byId: Lane[] = [];
+
   for (const lane of lanes) {
     byId[lane.id] = lane;
   }
+
   linkLanes(lanes, byId);
   const junctions: Junction[] = [];
+
   for (const junction of parseAll(list(data.junctions), parseJunction)) {
     junctions[junction.id] = junction;
   }
+
   return {
     junctions,
     lanes: byId,
@@ -364,6 +397,7 @@ export const distanceToPolyline = (
   z: number
 ): number => {
   let best = Number.POSITIVE_INFINITY;
+
   for (let i = 2; i < pts.length; i += 2) {
     const ax = pts[i - 2];
     const az = pts[i - 1];
@@ -372,10 +406,12 @@ export const distanceToPolyline = (
     const len2 = dx * dx + dz * dz || 1;
     const t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / len2, 0), 1);
     const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
+
     if (d < best) {
       best = d;
     }
   }
+
   return best;
 };
 
@@ -386,13 +422,16 @@ export const requestLanes = (): Promise<LaneNet | null> => {
   pending ??= (async () => {
     try {
       const response = await fetch(LANES_URL);
+
       if (!response.ok) {
         return null;
       }
+
       return parseLanes(await response.json());
     } catch {
       return null;
     }
   })();
+
   return pending;
 };

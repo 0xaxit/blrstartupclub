@@ -36,6 +36,7 @@ const EN = {
   pacifico: "400 1em Pacifico",
   playfair: "800 1em Playfair",
 };
+
 const KN = {
   baloo: "800 1em Baloo",
   noto: "700 1em Kan",
@@ -48,6 +49,7 @@ const parseHex = (h) =>
 const hexMix = (hex, other, t) => {
   const a = parseHex(hex);
   const b = parseHex(other);
+
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
 };
 
@@ -60,10 +62,12 @@ const fascia = (shop, i) => {
   const glow = `0 0 6px ${hexMix(shop.fg, shop.bg, 0.4)}`;
   const kn = `<div class="fit kn" style="font:${KN[shop.fkn]};font-size:${shop.layout === "side" ? 58 : 46}px;line-height:1.08;color:${shop.fg};text-shadow:${glow}">${shop.kn}</div>`;
   const en = `<div class="fit en" style="font:${EN[shop.fen]};font-size:${shop.layout === "side" ? 50 : 38}px;line-height:1.12;color:${shop.fg};letter-spacing:${shop.fen === "pacifico" ? 0 : 0.04}em;text-shadow:${glow}">${shop.en}</div>`;
+
   const body =
     shop.layout === "side"
       ? `<div style="display:flex;align-items:center;justify-content:center;gap:22px;height:100%;padding:0 26px">${kn}<div style="width:4px;height:70px;background:${shop.fg};opacity:.55;border-radius:2px"></div>${en}</div>`
       : `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 24px;gap:0">${kn}${en}</div>`;
+
   return `<div class="cell fascia" data-maxw="${shop.layout === "side" ? 300 : 620}" style="left:${x}px;top:${y}px;width:${FASCIA.w}px;height:${FASCIA.h}px;background:linear-gradient(180deg,${light},${shop.bg} 45%,${dark})">
     <div style="position:absolute;inset:7px;border:2px solid ${shop.fg};opacity:.28;border-radius:4px"></div>${body}</div>`;
 };
@@ -72,6 +76,7 @@ const pylon = (shop, i) => {
   const x = (i % PYLON.cols) * PYLON.w;
   const y = PYLON.y0 + Math.floor(i / PYLON.cols) * PYLON.h;
   const light = hexMix(shop.bg, "#ffffff", 0.1);
+
   return `<div class="cell fascia" data-maxw="228" style="left:${x}px;top:${y}px;width:${PYLON.w}px;height:${PYLON.h}px;background:linear-gradient(180deg,${light},${shop.bg});border:3px solid #2a2a2a">
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:2px">
     <div class="fit" style="font:${KN[shop.fkn]};font-size:28px;line-height:1.1;color:${shop.fg}">${shop.kn}</div>
@@ -84,10 +89,12 @@ const svg = (w, h, inner) =>
 
 const spots = (n, y, col = "#FFF6DA") => {
   let s = "";
+
   for (let k = 0; k < n; k += 1) {
     const x = ((k + 0.5) * 512) / n;
     s += `<ellipse cx="${x}" cy="${y + 26}" rx="30" ry="40" fill="${col}" opacity=".18"/><circle cx="${x}" cy="${y}" r="5" fill="#fffef5"/>`;
   }
+
   return s;
 };
 
@@ -108,11 +115,13 @@ const garments = [
 
 const rail = (x0, y, n, seed) => {
   let s = `<rect x="${x0 - 6}" y="${y - 4}" width="${n * 15 + 12}" height="4" fill="#8d8a86"/>`;
+
   for (let k = 0; k < n; k += 1) {
     const c = garments[(k * 7 + seed) % garments.length];
     const h = 58 + ((k * 13 + seed) % 4) * 8;
     s += `<path d="M${x0 + k * 15} ${y} l13 0 l2 ${h} l-17 0z" fill="${c}"/><path d="M${x0 + k * 15 + 1} ${y} l3 0 l0 ${h} l-4 0z" fill="#000" opacity=".12"/>`;
   }
+
   return s;
 };
 
@@ -122,6 +131,7 @@ const mannequin = (x, y, dress) =>
 const INTERIORS = {
   bakery: () => {
     let sweets = "";
+
     const cols = [
       "#F2A413",
       "#E86A33",
@@ -131,18 +141,23 @@ const INTERIORS = {
       "#FFF0C2",
       "#B5651D",
     ];
+
     for (let k = 0; k < 18; k += 1) {
       const x = 40 + k * 24;
       sweets += `<ellipse cx="${x}" cy="176" rx="10" ry="5" fill="${cols[k % cols.length]}"/><ellipse cx="${x + 6}" cy="172" rx="9" ry="4.5" fill="${cols[(k + 3) % cols.length]}"/>`;
     }
+
     let boxes = "";
+
     for (let r = 0; r < 3; r += 1) {
       for (let k = 0; k < 14; k += 1) {
         const c = ["#C1121F", "#F2A413", "#FFFFFF", "#2E7D32"][(k + r * 2) % 4];
         boxes += `<rect x="${34 + k * 32}" y="${40 + r * 34}" width="26" height="24" fill="${c}" opacity=".9"/>`;
       }
+
       boxes += `<rect x="28" y="${64 + r * 34}" width="456" height="5" fill="#9B6B3E"/>`;
     }
+
     return svg(
       512,
       256,
@@ -165,14 +180,18 @@ const INTERIORS = {
     ),
   cafe: () => {
     let lamps = "";
+
     for (let k = 0; k < 6; k += 1) {
       const x = 45 + k * 84;
       lamps += `<line x1="${x}" y1="0" x2="${x}" y2="58" stroke="#222" stroke-width="2"/><path d="M${x - 16} 72 L${x - 8} 56 L${x + 8} 56 L${x + 16} 72Z" fill="#2F3A33"/><ellipse cx="${x}" cy="80" rx="42" ry="30" fill="#FFD890" opacity=".25"/><circle cx="${x}" cy="73" r="6" fill="#FFF3C4"/>`;
     }
+
     let jars = "";
+
     for (let k = 0; k < 10; k += 1) {
       jars += `<rect x="${300 + k * 18}" y="${78 - (k % 3) * 3}" width="12" height="${16 + (k % 3) * 3}" rx="2" fill="${["#C98E5E", "#6B4028", "#E8C07D", "#7FA56A"][k % 4]}"/>`;
     }
+
     return svg(
       512,
       256,
@@ -192,11 +211,13 @@ const INTERIORS = {
   electronics: () => {
     let phones = "";
     const scr = ["#2EC5FF", "#7A4DFF", "#FF7AA2", "#44D17A", "#FFC83D"];
+
     for (let r = 0; r < 3; r += 1) {
       for (let k = 0; k < 12; k += 1) {
         phones += `<rect x="${30 + k * 22}" y="${50 + r * 42}" width="14" height="28" rx="2" fill="#15171a"/><rect x="${31.5 + k * 22}" y="${53 + r * 42}" width="11" height="22" fill="${scr[(k + r) % 5]}" opacity=".85"/>`;
       }
     }
+
     return svg(
       512,
       256,
@@ -212,9 +233,11 @@ const INTERIORS = {
   },
   office: () => {
     let slats = "";
+
     for (let k = 0; k < 64; k += 1) {
       slats += `<rect x="${k * 8}" y="20" width="6" height="${120 + ((k * 37) % 5) * 10}" fill="#E4E8EA" opacity="${k % 9 < 5 ? 0.92 : 0.25}"/>`;
     }
+
     return svg(
       512,
       256,
@@ -229,6 +252,7 @@ const INTERIORS = {
   },
   optics: () => {
     let glasses = "";
+
     for (let r = 0; r < 4; r += 1) {
       for (let k = 0; k < 9; k += 1) {
         const x = 40 + k * 48;
@@ -236,8 +260,10 @@ const INTERIORS = {
         const c = ["#222", "#8B5E3C", "#1D5C8A", "#B0306A"][(k + r) % 4];
         glasses += `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="${x + 18}" cy="${y}" r="7" fill="none" stroke="${c}" stroke-width="2.5"/><line x1="${x + 7}" y1="${y}" x2="${x + 11}" y2="${y}" stroke="${c}" stroke-width="2"/>`;
       }
+
       glasses += `<rect x="24" y="${54 + r * 30}" width="440" height="3" fill="#D8CFC2"/>`;
     }
+
     return svg(
       512,
       256,
@@ -249,21 +275,27 @@ const INTERIORS = {
   },
   pub: () => {
     let bottles = "";
+
     for (let r = 0; r < 3; r += 1) {
       for (let k = 0; k < 26; k += 1) {
         const c = ["#C98A2B", "#3F7A3A", "#E8E4DA", "#8C2F1E", "#D9A441"][
           (k * 3 + r) % 5
         ];
+
         const h = 20 + ((k + r) % 3) * 4;
         bottles += `<rect x="${24 + k * 18}" y="${62 + r * 34 - h}" width="9" height="${h}" rx="2" fill="${c}" opacity=".95"/><rect x="${26.5 + k * 18}" y="${56 + r * 34 - h}" width="4" height="7" fill="${c}"/>`;
       }
+
       bottles += `<rect x="16" y="${62 + r * 34}" width="480" height="4" fill="#6B4028"/>`;
     }
+
     let bulbs = "";
+
     for (let k = 0; k < 8; k += 1) {
       const x = 32 + k * 64;
       bulbs += `<line x1="${x}" y1="0" x2="${x}" y2="${22 + (k % 2) * 8}" stroke="#111" stroke-width="1.5"/><circle cx="${x}" cy="${26 + (k % 2) * 8}" r="5" fill="#FFD27A"/><circle cx="${x}" cy="${26 + (k % 2) * 8}" r="16" fill="#FFB347" opacity=".22"/>`;
     }
+
     return svg(
       512,
       256,
@@ -277,9 +309,11 @@ const INTERIORS = {
   },
   shutter: () => {
     let ribs = "";
+
     for (let y = 0; y < 256; y += 8) {
       ribs += `<rect x="0" y="${y}" width="512" height="3" fill="#C4C8CA"/><rect x="0" y="${y + 5}" width="512" height="3" fill="#8E9396"/>`;
     }
+
     return svg(
       512,
       256,
@@ -292,6 +326,7 @@ const INTERIORS = {
 const interiorCell = (kind, i) => {
   const x = (i % INTERIOR.cols) * INTERIOR.w;
   const y = Math.floor(i / INTERIOR.cols) * INTERIOR.h;
+
   return `<div class="cell" style="left:${x}px;top:${y}px;width:${INTERIOR.w}px;height:${INTERIOR.h}px">${INTERIORS[kind]()}</div>`;
 };
 
@@ -300,6 +335,7 @@ const interiorCell = (kind, i) => {
 const billCell = (b, i) => {
   const x = (i % BILL.cols) * BILL.w;
   const y = BILL.y0 + Math.floor(i / BILL.cols) * BILL.h;
+
   return `<div class="cell" style="left:${x}px;top:${y}px;width:${BILL.w}px;height:${BILL.h}px">${svg(1024, 384, billboardSvg(b, i))}</div>`;
 };
 
@@ -314,6 +350,7 @@ const signsHtml = page_(
   data.shops.map(fascia).join("") +
     data.pylon.map((idx, i) => pylon(data.shops[idx], i)).join("")
 );
+
 const artHtml = page_(
   data.interiors.map(interiorCell).join("") +
     data.billboards.map(billCell).join("") +
@@ -324,10 +361,12 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME,
   headless: true,
 });
+
 const page = await browser.newPage({
   deviceScaleFactor: 1,
   viewport: { height: S, width: S },
 });
+
 for (const [name, html] of [
   ["fr_signs", signsHtml],
   ["fr_art", artHtml],
@@ -339,14 +378,17 @@ for (const [name, html] of [
   // oxlint-disable-next-line no-await-in-loop -- see above
   await page.evaluate(async () => {
     await document.fonts.ready;
+
     for (const el of document.querySelectorAll(".fit")) {
       const max = Number(el.closest(".fascia")?.dataset.maxw ?? 600);
       el.style.whiteSpace = "nowrap";
       let size = Number(getComputedStyle(el).fontSize.replace("px", ""));
+
       while (el.scrollWidth > max && size > 12) {
         size -= 1;
         el.style.fontSize = `${size}px`;
       }
+
       el.style.whiteSpace = "nowrap";
     }
   });
@@ -357,7 +399,9 @@ for (const [name, html] of [
     path: `${name}.png`,
   });
 }
+
 await browser.close();
+
 for (const name of ["fr_signs", "fr_art"]) {
   rmSync(`_${name}.html`, { force: true });
 }

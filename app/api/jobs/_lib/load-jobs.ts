@@ -17,11 +17,14 @@ import type { Fetched } from "./fetchers";
 import { FETCHERS, HAS_FEED } from "./fetchers";
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
+
 // A saved copy is retried sooner than a live answer, but not on every open.
 const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 // Newest listing older than this: the roles may well be closed.
 const STALE_LISTING_DAYS = 180;
+
 // A saved copy older than this is flagged as possibly out of date.
 const STALE_SNAPSHOT_DAYS = 30;
 const MIN_PARSED_SHARE = 0.5;
@@ -67,9 +70,11 @@ const readSnapshot = async (
 ): Promise<JobsResponse | null> => {
   try {
     const file = path.join(process.cwd(), "data", "jobs", `${company}.json`);
+
     const parsed = jobsResponseSchema.parse(
       JSON.parse(await readFile(file, "utf-8"))
     );
+
     return {
       ...parsed,
       careersUrl: CAREERS_URLS[company],
@@ -88,12 +93,15 @@ const dayOf = (iso: string): string => iso.slice(0, 10);
 
 const newestDate = (jobs: readonly Job[]): string | undefined => {
   let newest: string | undefined;
+
   for (const job of jobs) {
     const date = job.postedAt ?? job.updatedAt;
+
     if (date && (newest === undefined || date > newest)) {
       newest = date;
     }
   }
+
   return newest;
 };
 
@@ -104,19 +112,26 @@ const ageInDays = (iso: string): number =>
 const withStaleness = (value: JobsResponse): JobsResponse => {
   const historical =
     value.jobs.length > 0 && value.jobs.every((job) => isArchivedJob(job));
+
   const newest = newestDate(value.jobs);
+
   const listingsOld =
     newest !== undefined && ageInDays(newest) > STALE_LISTING_DAYS;
+
   const copyOld =
     value.status === "snapshot" &&
     ageInDays(value.fetchedAt) > STALE_SNAPSHOT_DAYS;
+
   if (!(listingsOld || copyOld || historical)) {
     return value;
   }
+
   const parts: string[] = [];
+
   if (value.note) {
     parts.push(value.note);
   }
+
   if (historical && newest) {
     parts.push(
       `All listings are more than a year old (newest: ${dayOf(newest)}). They are shown only as history; check ${value.name}'s careers page for current roles.`
@@ -130,6 +145,7 @@ const withStaleness = (value: JobsResponse): JobsResponse => {
       "This copy is more than a month old and may be out of date. Check the careers page for the latest."
     );
   }
+
   return {
     ...value,
     note: parts.join(" "),
@@ -145,9 +161,11 @@ const snapshotNote = (
   original: string | undefined
 ): string => {
   const copy = `Showing a copy saved on ${dayOf(fetchedAt)}; the careers page has the latest.`;
+
   const why = BLOCKED.test(reason)
     ? `${name}'s careers site refuses automated requests, so the live list could not be read.`
     : `${name}'s careers site could not be read just now.`;
+
   // Keep what the saved copy itself explains (for example "all roles paused").
   return [original, why, copy].filter(Boolean).join(" ");
 };
@@ -161,6 +179,7 @@ const assertPlausible = ({ jobs, rawCount, expectEmpty }: Fetched): void => {
   if (rawCount > 0 && jobs.length < rawCount * MIN_PARSED_SHARE) {
     throw new Error(`only ${jobs.length} of ${rawCount} rows parsed`);
   }
+
   if (jobs.length === 0 && !expectEmpty) {
     throw new EmptyFeedError("feed returned no usable rows");
   }
@@ -169,6 +188,7 @@ const assertPlausible = ({ jobs, rawCount, expectEmpty }: Fetched): void => {
 const fromSource = async (company: JobCompanyId): Promise<JobsResponse> => {
   const meta = COMPANIES[company];
   const base = { ...meta, careersUrl: CAREERS_URLS[company], company };
+
   if (!HAS_FEED[company]) {
     return {
       ...base,
@@ -178,10 +198,13 @@ const fromSource = async (company: JobCompanyId): Promise<JobsResponse> => {
       status: "no-feed",
     };
   }
+
   let live: JobsResponse | null = null;
+
   try {
     const fetched = await FETCHERS[company]();
     assertPlausible(fetched);
+
     return withStaleness({
       ...base,
       fetchedAt: new Date().toISOString(),
@@ -191,6 +214,7 @@ const fromSource = async (company: JobCompanyId): Promise<JobsResponse> => {
     });
   } catch (error) {
     const snapshot = await readSnapshot(company);
+
     if (snapshot) {
       return withStaleness({
         ...snapshot,
@@ -202,9 +226,11 @@ const fromSource = async (company: JobCompanyId): Promise<JobsResponse> => {
         ),
       });
     }
+
     if (!(error instanceof EmptyFeedError)) {
       throw error;
     }
+
     live = {
       ...base,
       fetchedAt: new Date().toISOString(),
@@ -212,6 +238,7 @@ const fromSource = async (company: JobCompanyId): Promise<JobsResponse> => {
       status: "live",
     };
   }
+
   return live;
 };
 
@@ -223,23 +250,30 @@ export const loadJobs = (
   fresh: boolean
 ): Promise<JobsResponse> => {
   const hit = cache.get(company);
+
   if (!fresh && hit && Date.now() - hit.at < ttlFor(hit.value)) {
     return Promise.resolve(hit.value);
   }
+
   // Concurrent opens share one upstream request.
   const pending = inflight.get(company);
+
   if (pending) {
     return pending;
   }
+
   const run = (async () => {
     try {
       const value = await fromSource(company);
       cache.set(company, { at: Date.now(), value });
+
       return value;
     } finally {
       inflight.delete(company);
     }
   })();
+
   inflight.set(company, run);
+
   return run;
 };

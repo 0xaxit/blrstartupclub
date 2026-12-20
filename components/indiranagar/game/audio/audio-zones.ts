@@ -54,6 +54,7 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
  * trims the per-mix scan. Infinity = everything counts.
  */
 let zoneRange = Number.POSITIVE_INFINITY;
+
 export const setAudioZoneRange = (metres: number): void => {
   zoneRange = metres;
 };
@@ -69,8 +70,10 @@ export const distanceToSegment = (
   const dx = bx - ax;
   const dz = bz - az;
   const lengthSq = dx * dx + dz * dz;
+
   const t =
     lengthSq === 0 ? 0 : clamp01(((px - ax) * dx + (pz - az) * dz) / lengthSq);
+
   return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
 };
 
@@ -80,11 +83,13 @@ const distanceToPolyline = (
   line: readonly (readonly [number, number])[]
 ): number => {
   let best = Number.POSITIVE_INFINITY;
+
   for (let i = 1; i < line.length; i += 1) {
     const [ax, az] = line[i - 1];
     const [bx, bz] = line[i];
     best = Math.min(best, distanceToSegment(px, pz, ax, az, bx, bz));
   }
+
   return best;
 };
 
@@ -96,13 +101,16 @@ const nearest = <T extends ZonePoint>(
 ) => {
   let point: T | null = null;
   let distance = Number.POSITIVE_INFINITY;
+
   for (const candidate of points) {
     const d = Math.hypot(candidate.x - px, candidate.z - pz);
+
     if (d < distance && d <= within) {
       distance = d;
       point = candidate;
     }
   }
+
   return { distance, point };
 };
 
@@ -113,8 +121,10 @@ export const viaductLine = (
   if (stations.length < 2) {
     return null;
   }
+
   const [a, b] = stations;
   const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+
   return {
     dir: { x: (b.x - a.x) / length, z: (b.z - a.z) / length },
     mid: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 },
@@ -127,12 +137,14 @@ export const computeMix = (
   geo: WorldAudioGeometry
 ): ZoneMix => {
   const avenueDistance = distanceToPolyline(px, pz, geo.avenue);
+
   const avenue =
     AVENUE_FLOOR +
     (1 - AVENUE_FLOOR) *
       Math.exp(-Math.max(0, avenueDistance - AVENUE_NEAR) / AVENUE_SCALE);
 
   let parkWeight = 0;
+
   for (const park of geo.zones.parks) {
     const d = Math.hypot(park.x - px, park.z - pz);
     parkWeight = Math.max(
@@ -140,14 +152,19 @@ export const computeMix = (
       clamp01(1 - Math.max(0, d - park.r) / PARK_FADE)
     );
   }
+
   let treeSum = 0;
+
   for (const cell of geo.zones.treeCells) {
     const d = Math.hypot(cell.x - px, cell.z - pz);
+
     if (d > zoneRange) {
       continue;
     }
+
     treeSum += cell.n * Math.exp(-((d / TREE_SCALE) ** 2));
   }
+
   const trees = clamp01(treeSum / TREE_NORM);
   const green = Math.max(parkWeight, trees * 0.9);
 
@@ -157,6 +174,7 @@ export const computeMix = (
   const station = nearest(px, pz, geo.stations, zoneRange);
   const busStop = nearest(px, pz, geo.zones.busStops, zoneRange);
   const line = viaductLine(geo.stations);
+
   const metroDistance = line
     ? distanceToSegment(
         px,

@@ -57,6 +57,7 @@ declare global {
 
 export const WindSystem = () => {
   const [field] = useState(() => createWindField());
+
   const [sample] = useState<WindSample>(() => ({
     clock: 0,
     dirX: 0.8,
@@ -64,9 +65,11 @@ export const WindSystem = () => {
     gust: 0,
     strength: 0.3,
   }));
+
   const [override] = useState<{ value: WindOverride | null }>(() => ({
     value: null,
   }));
+
   const { profile, range } = useGraphics();
   const particleShare = profile.windParticles;
   const windRange = range.wind;
@@ -81,12 +84,14 @@ export const WindSystem = () => {
     if (process.env.NODE_ENV === "production") {
       return;
     }
+
     window.__wind = {
       sample,
       set: (value) => {
         override.value = value;
       },
     };
+
     return () => {
       window.__wind = undefined;
     };
@@ -94,18 +99,22 @@ export const WindSystem = () => {
 
   useFrame((_, delta) => {
     const forced = override.value;
+
     if (!forced?.frozen) {
       stepWind(field, Math.min(delta, MAX_STEP), sample);
     }
+
     if (forced) {
       sample.strength = forced.strength ?? sample.strength;
       sample.gust = forced.gust ?? sample.gust;
+
       if (forced.dirX !== undefined && forced.dirZ !== undefined) {
         const length = Math.hypot(forced.dirX, forced.dirZ) || 1;
         sample.dirX = forced.dirX / length;
         sample.dirZ = forced.dirZ / length;
       }
     }
+
     const { wind } = gameStore;
     wind.strength = sample.strength;
     wind.gust = sample.gust;
@@ -115,6 +124,7 @@ export const WindSystem = () => {
     windStrength.value = sample.strength;
     windGust.value = sample.gust;
     windDirection.value.set(sample.dirX, sample.dirZ);
+
     if (gameStore.getState().mode === "explore") {
       windFocus.value.set(gameStore.player.x, gameStore.player.z);
       windCullRange.value.set(

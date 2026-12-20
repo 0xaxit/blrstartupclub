@@ -167,17 +167,21 @@ void main() {
 // Halton (2, 3): an even spread of sub-pixel offsets that never repeats a
 // position within the cycle.
 const JITTER_SAMPLES = 16;
+
 const halton = (index: number, base: number): number => {
   let fraction = 1;
   let result = 0;
   let i = index;
+
   while (i > 0) {
     fraction /= base;
     result += fraction * (i % base);
     i = Math.floor(i / base);
   }
+
   return result;
 };
+
 const JITTER: readonly (readonly [number, number])[] = Array.from(
   { length: JITTER_SAMPLES },
   (_, index) =>
@@ -187,9 +191,11 @@ const JITTER: readonly (readonly [number, number])[] = Array.from(
 const HISTORY_WEIGHT = 0.9;
 const MOTION_WEIGHT = 0.75;
 const CLIP_GAMMA = 1.25;
+
 // Light unsharp mask on the incoming frame: offsets the Catmull-Rom
 // resampling blur of the history while panning, without haloing at rest.
 const SHARPNESS = 0.3;
+
 // Fraction of a pixel the jitter pattern spans (0 = no jitter; see above).
 const JITTER_SPREAD = 0;
 
@@ -201,7 +207,9 @@ const createHistory = () => {
     stencilBuffer: false,
     type: HalfFloatType,
   });
+
   target.texture.name = "TemporalAA.History";
+
   return target;
 };
 
@@ -286,12 +294,15 @@ export class TemporalAAPass extends Pass {
    */
   jitter(width: number, height: number) {
     const camera = this.viewCamera;
+
     if (this.jittered) {
       this.restore();
     }
+
     if (this.jitterSpread <= 0) {
       return;
     }
+
     this.unjittered.copy(camera.projectionMatrix);
     this.unjitteredInverse.copy(camera.projectionMatrixInverse);
     const [jx, jy] = JITTER[this.frame % JITTER_SAMPLES];
@@ -312,6 +323,7 @@ export class TemporalAAPass extends Pass {
     if (!this.jittered) {
       return;
     }
+
     this.viewCamera.projectionMatrix.copy(this.unjittered);
     this.viewCamera.projectionMatrixInverse.copy(this.unjitteredInverse);
     this.jittered = false;
@@ -330,6 +342,7 @@ export class TemporalAAPass extends Pass {
     for (const history of this.histories) {
       history.setSize(width, height);
     }
+
     this.resolveMaterial.uniforms.texelSize.value.set(1 / width, 1 / height);
     this.hasHistory = false;
   }
@@ -342,10 +355,13 @@ export class TemporalAAPass extends Pass {
     if (!inputBuffer) {
       return;
     }
+
     const camera = this.viewCamera;
+
     const projection = this.jittered
       ? this.unjittered
       : camera.projectionMatrix;
+
     this.viewProjection.multiplyMatrices(projection, camera.matrixWorldInverse);
     this.reprojection
       .copy(this.viewProjection)
@@ -378,6 +394,7 @@ export class TemporalAAPass extends Pass {
     for (const history of this.histories) {
       history.dispose();
     }
+
     super.dispose();
   }
 }

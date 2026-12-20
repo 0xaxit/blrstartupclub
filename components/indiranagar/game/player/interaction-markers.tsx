@@ -35,6 +35,7 @@ const RING_SIZE = 2.4;
 const CHEVRON_HEIGHT = 1.9;
 const CHEVRON_BOB = 0.1;
 const CHEVRON_SPIN = 1.4;
+
 // Keep the marker just outside the plot, on the forecourt / footpath.
 const OFFICE_FRONT_OFFSET = 2;
 const HOTSPOT_FRONT_OFFSET = 1.5;
@@ -42,11 +43,13 @@ const FALLBACK_Y = 0.2;
 const IDLE_INTENSITY = 0.48;
 const ACTIVE_INTENSITY = 0.9;
 const INTENSITY_RESPONSE = 6;
+
 // Column and chevron fade out as the camera closes in (horizontal metres),
 // so neither tints nor fills the view when you walk into the marker.
 const NEAR_FADE_START = 4;
 const NEAR_FADE_END = 13;
 const HIDDEN_OPACITY = 0.01;
+
 // The outline pass draws edges of anything that writes depth, so the chevron
 // is dropped outright well before it is fully transparent.
 const CHEVRON_HIDE = 0.35;
@@ -118,11 +121,13 @@ const createAssets = (): MarkerAssets => {
     1,
     true
   );
+
   beam.translate(0, BEAM_HEIGHT / 2, 0);
   const ring = new PlaneGeometry(RING_SIZE, RING_SIZE);
   ring.rotateX(-Math.PI / 2);
   const chevron = new ConeGeometry(0.22, 0.38, 4);
   chevron.rotateX(Math.PI);
+
   return { beam, chevron, ring };
 };
 
@@ -151,6 +156,7 @@ const glowMaterial = (color: Color, vertexShader: string, fragment: string) =>
 
 const createMaterials = (hex: string): MarkerMaterials => {
   const color = new Color(hex);
+
   return {
     beam: glowMaterial(color, beamVertex, beamFragment),
     chevron: new MeshBasicMaterial({
@@ -167,20 +173,25 @@ const createMaterials = (hex: string): MarkerMaterials => {
 /** Marker spot: the entrance, pushed a little out onto the street side. */
 const markerSpot = (item: Interactable, world: CollisionWorld | null): XZ => {
   const { entrance, position } = item;
+
   if (item.kind === "office") {
     const plot = world?.landmarks.find(({ id }) => id === item.id);
     const [fx, fz] = plot?.front ?? [0, 0];
+
     return {
       x: entrance.x + fx * OFFICE_FRONT_OFFSET,
       z: entrance.z + fz * OFFICE_FRONT_OFFSET,
     };
   }
+
   const dx = entrance.x - position.x;
   const dz = entrance.z - position.z;
   const length = Math.hypot(dx, dz);
+
   if (length < 0.01) {
     return entrance;
   }
+
   return {
     x: entrance.x + (dx / length) * HOTSPOT_FRONT_OFFSET,
     z: entrance.z + (dz / length) * HOTSPOT_FRONT_OFFSET,
@@ -201,11 +212,13 @@ const Marker = ({
   const beamRef = useRef<Mesh>(null);
   const chevronRef = useRef<Group>(null);
   const grounded = useRef(false);
+
   const [materials] = useState(() =>
     createMaterials(
       item.kind === "office" ? OFFICE_MARKER_COLOR : HOTSPOT_MARKER_COLOR
     )
   );
+
   const spot = markerSpot(item, world);
 
   useEffect(
@@ -219,14 +232,17 @@ const Marker = ({
 
   useFrame(({ camera, clock }, delta) => {
     const group = groupRef.current;
+
     if (!group) {
       return;
     }
+
     if (!grounded.current) {
       const y = explore.groundAt?.(spot.x, spot.z) ?? null;
       group.position.set(spot.x, y ?? FALLBACK_Y, spot.z);
       grounded.current = y !== null;
     }
+
     const time = clock.elapsedTime;
     const active = gameStore.getState().interaction?.id === item.id;
     const target = active ? ACTIVE_INTENSITY : IDLE_INTENSITY;
@@ -236,18 +252,23 @@ const Marker = ({
     materials.beam.uniforms.uIntensity.value = intensity.value;
     materials.ring.uniforms.uTime.value = time;
     materials.beam.uniforms.uTime.value = time;
+
     const near = MathUtils.smoothstep(
       Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z),
       NEAR_FADE_START,
       NEAR_FADE_END
     );
+
     materials.beam.uniforms.uNear.value = near;
     materials.chevron.opacity = near;
     const shown = near > HIDDEN_OPACITY;
+
     if (beamRef.current) {
       beamRef.current.visible = shown;
     }
+
     const chevron = chevronRef.current;
+
     if (chevron) {
       chevron.visible = near > CHEVRON_HIDE;
       chevron.position.y = CHEVRON_HEIGHT + Math.sin(time * 2.2) * CHEVRON_BOB;

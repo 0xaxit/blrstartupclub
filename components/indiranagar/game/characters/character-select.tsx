@@ -51,6 +51,7 @@ const SHADOW_MAP_PX = 1024;
 const readStoredId = (): string | null => {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
+
     return CHARACTERS.some((character) => character.id === stored)
       ? stored
       : null;
@@ -83,6 +84,7 @@ const Turntable = ({ characterId }: { characterId: string }) => {
       group.current.rotation.y += delta * TURNTABLE_SPEED;
     }
   });
+
   return (
     <group position-y={MODEL_LIFT} ref={group}>
       <CharacterModel animation="idle" characterId={characterId} />
@@ -99,6 +101,7 @@ const PRELOAD_STAGGER_MS = 350;
 
 const Stage = ({ characterId }: { characterId: string }) => {
   const { profile } = useGraphics();
+
   return (
     <Canvas
       camera={{ fov: CAMERA_FOV, position: CAMERA_POSITION }}
@@ -155,15 +158,18 @@ export const CharacterSelect = () => {
     if (!open) {
       return;
     }
+
     const initial =
       gameStore.getState().characterId ??
       readStoredId() ??
       DEFAULT_CHARACTER_ID;
+
     setSelected(initial);
     // Warm the models one at a time (the pick first) so the picker opens
     // without parsing every GLB in one go; Low warms only the pick.
     preloadCharacter(initial);
     const timers: ReturnType<typeof setTimeout>[] = [];
+
     if (getGraphics().profile.preloadCharacters) {
       for (const [index, character] of CHARACTERS.entries()) {
         if (character.id !== initial) {
@@ -176,16 +182,21 @@ export const CharacterSelect = () => {
         }
       }
     }
+
     const dialog = dialogRef.current;
+
     if (dialog && !dialog.open) {
       dialog.showModal();
     }
+
     // Land keyboard users on the current pick.
     requestAnimationFrame(() => cardRefs.current.get(initial)?.focus());
+
     return () => {
       for (const timer of timers) {
         clearTimeout(timer);
       }
+
       if (dialog?.open) {
         dialog.close();
       }
@@ -206,8 +217,10 @@ export const CharacterSelect = () => {
   const move = useCallback(
     (step: number) => {
       const index = CHARACTERS.findIndex((c) => c.id === selected);
+
       const next =
         CHARACTERS[(index + step + CHARACTERS.length) % CHARACTERS.length];
+
       setSelected(next.id);
       cardRefs.current.get(next.id)?.focus();
     },
@@ -272,6 +285,7 @@ export const CharacterSelect = () => {
         >
           {CHARACTERS.map((character) => {
             const checked = character.id === selected;
+
             return (
               <button
                 aria-checked={checked}

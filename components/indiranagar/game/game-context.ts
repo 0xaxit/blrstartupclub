@@ -24,8 +24,10 @@ export const GameContext = createContext<GameContextValue | null>(null);
 
 export const useGameContext = (): GameContextValue => {
   const value = use(GameContext);
+
   if (!value) {
     throw new Error("useGameContext must be used under <GameCanvasLayer>");
   }
+
   return value;
 };

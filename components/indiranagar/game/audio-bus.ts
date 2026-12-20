@@ -7,6 +7,7 @@ import type { FootstepSurface } from "./game-store";
 import type { KannadaLineId } from "./kannada-lines";
 
 export type VehicleKind = "auto" | "car" | "bike" | "bus";
+
 export type AmbientZone = "avenue" | "residential" | "park" | "metro";
 
 export type SoundId =
@@ -75,6 +76,7 @@ let engine: AudioEngine = silentEngine;
 /** Installs the real engine; returns an unregister function. */
 export const registerAudioEngine = (next: AudioEngine): (() => void) => {
   engine = next;
+
   return () => {
     if (engine === next) {
       engine.stopAll();

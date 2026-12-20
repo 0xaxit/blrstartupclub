@@ -25,6 +25,7 @@ const INDEX_URL = `${AUDIO_BASE}/index.json`;
 
 const MAX_VOICES = 36;
 const MAX_LOG = 1500;
+
 /** Positional loops beyond this are inaudible: they are stopped, not mixed. */
 const MAX_LOOP_DISTANCE = 210;
 const MAX_ONE_SHOT_DISTANCE = 330;
@@ -37,30 +38,39 @@ const OPEN_CUTOFF = 20_000;
 const MIN_CUTOFF = 1400;
 const AIR_ABSORPTION = 0.055;
 const DUCK_LEVEL = 0.42;
+
 /** A shout only ducks the street when it is this close (metres) or nearer... */
 const DUCK_FULL_DISTANCE = 8;
+
 /** ...and fades to no ducking at this distance. */
 const DUCK_NONE_DISTANCE = 60;
 const MIN_DUCK_DEPTH = 0.06;
+
 /** Pre-scaled loops (traffic engines) never drop below this share of their level. */
 const PRESCALED_FLOOR = 0.3;
 const PRESCALED_FULL = 0.6;
 const DUCK_ATTACK = 0.05;
 const DUCK_RELEASE = 0.5;
+
 const BUS_LEVEL: Readonly<Record<BusName, number>> = {
   amb: 1,
   sfx: 1,
   ui: 0.7,
   voice: 1.15,
 };
+
 const EXTENSION = ".mp3";
+
 /** Shouts stay roughly at their recorded pitch: traffic's rate only nudges them. */
 const VOICE_RATE_SHARE = 0.3;
 const VOICE_JITTER = 0.012;
+
 /** The sfx bus dips less than ambience while a shout plays, so honks do not mask it. */
 const SFX_DUCK_LEVEL = 0.55;
+
 /** Identical UI sounds inside this window (seconds) are one sound, not a flam. */
 const UI_DEDUPE_SECONDS = 0.12;
+
 /** side_kodi is the least intelligible line, so it is swapped for another this often. */
 const WEAK_SHOUT = "shout_kn_side_kodi";
 const WEAK_SHOUT_SWAP = 0.7;
@@ -69,9 +79,11 @@ const warmPriority = (id: string): number => {
   if (id.startsWith("shout_")) {
     return 0;
   }
+
   if (id.startsWith("bird_") || id.startsWith("temple_")) {
     return 1;
   }
+
   return 2;
 };
 
@@ -97,6 +109,7 @@ const setPannerPosition = (
 const STREET_TAIL = 0.6;
 const STREET_DECAY = 0.14;
 const STREET_SEND = 0.16;
+
 /** Slap-back off the buildings across the street: [delay s, gain]. */
 const STREET_ECHOES = [
   [0.045, 0.5],
@@ -109,18 +122,22 @@ const makeStreetImpulse = (ctx: AudioContext): AudioBuffer => {
   const { sampleRate } = ctx;
   const length = Math.floor(sampleRate * STREET_TAIL);
   const buffer = ctx.createBuffer(2, length, sampleRate);
+
   for (let channel = 0; channel < 2; channel += 1) {
     const data = buffer.getChannelData(channel);
+
     for (let i = 0; i < length; i += 1) {
       const t = i / sampleRate;
       const ramp = Math.min(1, t / 0.02);
       data[i] =
         (Math.random() * 2 - 1) * Math.exp(-t / STREET_DECAY) * ramp * 0.5;
     }
+
     for (const [delay, gain] of STREET_ECHOES) {
       data[Math.floor(delay * sampleRate) + channel * 7] += gain;
     }
   }
+
   return buffer;
 };
 
@@ -131,7 +148,9 @@ const loopLevel = (def: SoundDef, volume: number): number => {
   if (!def.preScaled) {
     return def.gain * volume;
   }
+
   const share = Math.min(1, volume / PRESCALED_FULL);
+
   return def.gain * (PRESCALED_FLOOR + (1 - PRESCALED_FLOOR) * share);
 };
 
@@ -201,18 +220,23 @@ export class WebAudioEngine implements AudioEngine {
     if (!this.ctx) {
       this.build();
     }
+
     const { ctx } = this;
+
     if (!ctx) {
       return;
     }
+
     if (ctx.state !== "running") {
       try {
         await ctx.resume();
       } catch {
         this.note("error", "context", "resume rejected");
+
         return;
       }
     }
+
     if (ctx.state === "running") {
       this.note("unlock", "context", ctx.state);
       await this.loadIndex();
@@ -231,9 +255,11 @@ export class WebAudioEngine implements AudioEngine {
     this.outputVolume = volume;
     this.muted = muted;
     const { ctx, master } = this;
+
     if (!(ctx && master)) {
       return;
     }
+
     // Perceptual curve so the slider feels linear.
     const target = muted ? 0 : volume * volume;
     master.gain.setTargetAtTime(target, ctx.currentTime, 0.04);
@@ -243,9 +269,11 @@ export class WebAudioEngine implements AudioEngine {
   setMapMode(on: boolean): void {
     this.mapMode = on;
     const { ctx, mapFilter } = this;
+
     if (!(ctx && mapFilter)) {
       return;
     }
+
     mapFilter.frequency.setTargetAtTime(
       on ? MAP_MODE_CUTOFF : OPEN_CUTOFF,
       ctx.currentTime,
@@ -269,14 +297,17 @@ export class WebAudioEngine implements AudioEngine {
     fz: number
   ): void {
     const { ctx } = this;
+
     if (!ctx) {
       return;
     }
+
     this.listenerX = position.x;
     this.listenerY = position.y;
     this.listenerZ = position.z;
     const { listener } = ctx;
     const t = ctx.currentTime;
+
     if (listener.positionX) {
       listener.positionX.setValueAtTime(position.x, t);
       listener.positionY.setValueAtTime(position.y, t);
@@ -293,11 +324,14 @@ export class WebAudioEngine implements AudioEngine {
   /** Lowers ambience for `seconds` (a shout is playing). */
   duck(seconds: number, depth = 1): void {
     const { ctx, duckNode, sfxDuckNode } = this;
+
     if (!(ctx && duckNode && sfxDuckNode)) {
       return;
     }
+
     const t = ctx.currentTime;
     this.duckUntil = Math.max(this.duckUntil, t + seconds);
+
     for (const [node, level] of [
       [duckNode, DUCK_LEVEL],
       [sfxDuckNode, SFX_DUCK_LEVEL],
@@ -312,12 +346,15 @@ export class WebAudioEngine implements AudioEngine {
   async preload(id: string): Promise<boolean> {
     await this.loadIndex();
     const def = this.index?.sounds[id];
+
     if (!def) {
       return false;
     }
+
     const results = await Promise.all(
       def.files.map((file) => this.loadBuffer(file))
     );
+
     return results.every(Boolean);
   }
 
@@ -325,27 +362,34 @@ export class WebAudioEngine implements AudioEngine {
   async warm(lazy: boolean, pauseMs = 0, batch = 0): Promise<void> {
     await this.loadIndex();
     const ids: string[] = [];
+
     for (const [id, def] of Object.entries(this.index?.sounds ?? {})) {
       if (Boolean(def.lazy) === lazy) {
         ids.push(id);
       }
     }
+
     // Shouts and birds first: they are what the player is likeliest to hear soon.
     ids.sort((first, second) => warmPriority(first) - warmPriority(second));
+
     if (!lazy) {
       // `batch` ids at a time (0 = all at once), with a breath between
       // batches so decoding never holds the main thread in one long task.
       const size = batch > 0 ? batch : ids.length;
+
       for (let i = 0; i < ids.length; i += size) {
         // oxlint-disable-next-line eslint/no-await-in-loop
         await Promise.all(ids.slice(i, i + size).map((id) => this.preload(id)));
+
         if (batch > 0) {
           // oxlint-disable-next-line eslint/no-await-in-loop
           await sleep(BATCH_PAUSE_MS);
         }
       }
+
       return;
     }
+
     for (const id of ids) {
       // Sequential on purpose: lazy files trickle in without competing with play.
       // oxlint-disable-next-line eslint/no-await-in-loop
@@ -396,29 +440,39 @@ export class WebAudioEngine implements AudioEngine {
   /** Same as setLoop for internal ids that are not part of SoundId. */
   setLoopById(id: string, options: LoopOptions, key: string = id): void {
     const { ctx } = this;
+
     if (!(ctx && this.running)) {
       if (options.volume > 0) {
         this.pendingLoops.set(key, { id, options });
       } else {
         this.pendingLoops.delete(key);
       }
+
       return;
     }
+
     const existing = this.loops.get(key);
+
     const tooFar =
       options.position !== undefined &&
       this.distanceTo(options.position) > MAX_LOOP_DISTANCE;
+
     if (options.volume <= 0 || tooFar) {
       this.pendingLoops.delete(key);
+
       if (existing) {
         this.stopLoop(key, existing);
       }
+
       return;
     }
+
     if (existing) {
       this.updateLoop(existing, id, options);
+
       return;
     }
+
     this.startLoop(id, options, key);
   }
 
@@ -426,6 +480,7 @@ export class WebAudioEngine implements AudioEngine {
     for (const [key, voice] of this.loops) {
       this.stopLoop(key, voice);
     }
+
     this.pendingLoops.clear();
   }
 
@@ -435,6 +490,7 @@ export class WebAudioEngine implements AudioEngine {
     if (!globalThis.AudioContext) {
       return;
     }
+
     const ctx = new AudioContext({ latencyHint: "interactive" });
     const master = ctx.createGain();
     master.gain.value = this.muted ? 0 : this.outputVolume ** 2;
@@ -455,17 +511,21 @@ export class WebAudioEngine implements AudioEngine {
     duck.connect(mapFilter);
     const sfxDuck = ctx.createGain();
     sfxDuck.connect(mapFilter);
+
     for (const name of ["sfx", "amb", "voice", "ui"] as const) {
       const bus = ctx.createGain();
       bus.gain.value = BUS_LEVEL[name];
       let target: AudioNode = mapFilter;
+
       if (name === "amb") {
         target = duck;
       } else if (name === "sfx") {
         target = sfxDuck;
       }
+
       bus.connect(target);
       this.buses.set(name, bus);
+
       if (name === "voice") {
         const send = ctx.createGain();
         send.gain.value = STREET_SEND;
@@ -476,6 +536,7 @@ export class WebAudioEngine implements AudioEngine {
         street.connect(mapFilter);
       }
     }
+
     this.ctx = ctx;
     this.master = master;
     this.mapFilter = mapFilter;
@@ -491,9 +552,11 @@ export class WebAudioEngine implements AudioEngine {
     this.indexPromise ??= (async () => {
       try {
         const response = await fetch(INDEX_URL);
+
         if (!response.ok) {
           throw new Error(`index.json ${response.status}`);
         }
+
         // SAFETY: index.json is written by our own process.py and versioned;
         // a wrong shape just leaves sounds unresolved (calls are skipped).
         this.index = (await response.json()) as SoundIndex;
@@ -503,45 +566,59 @@ export class WebAudioEngine implements AudioEngine {
         this.indexPromise = null;
       }
     })();
+
     return this.indexPromise;
   }
 
   private loadBuffer(file: string): Promise<AudioBuffer | null> {
     const cached = this.buffers.get(file);
+
     if (cached) {
       return Promise.resolve(cached);
     }
+
     if (this.failed.has(file)) {
       return Promise.resolve(null);
     }
+
     const inflight = this.loading.get(file);
+
     if (inflight) {
       return inflight;
     }
+
     const { ctx } = this;
+
     if (!ctx) {
       return Promise.resolve(null);
     }
+
     const promise = (async () => {
       try {
         const response = await fetch(`${AUDIO_BASE}/${file}${EXTENSION}`);
+
         if (!response.ok) {
           throw new Error(`${file} ${response.status}`);
         }
+
         const data = await response.arrayBuffer();
         const buffer = await ctx.decodeAudioData(data);
         this.buffers.set(file, buffer);
         this.note("load", file, buffer.duration.toFixed(2));
+
         return buffer;
       } catch (error) {
         this.failed.add(file);
         this.note("error", file, String(error));
+
         return null;
       } finally {
         this.loading.delete(file);
       }
     })();
+
     this.loading.set(file, promise);
+
     return promise;
   }
 
@@ -552,14 +629,19 @@ export class WebAudioEngine implements AudioEngine {
   ): Chain | null {
     const { ctx } = this;
     const bus = this.bus(def.bus);
+
     if (!(ctx && bus)) {
       return null;
     }
+
     const gain = ctx.createGain();
+
     if (!position) {
       gain.connect(bus);
+
       return { filter: null, gain, input: gain, panner: null };
     }
+
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.Q.value = 0.3;
@@ -574,6 +656,7 @@ export class WebAudioEngine implements AudioEngine {
     gain.connect(filter);
     filter.connect(panner);
     panner.connect(bus);
+
     return { filter, gain, input: gain, panner };
   }
 
@@ -591,10 +674,12 @@ export class WebAudioEngine implements AudioEngine {
     if (def.files.length === 1) {
       return def.files[0];
     }
+
     const last = this.lastFile.get(id);
     const choices = def.files.filter((file) => file !== last);
     const file = choices[Math.floor(Math.random() * choices.length)];
     this.lastFile.set(id, file);
+
     return file;
   }
 
@@ -602,9 +687,11 @@ export class WebAudioEngine implements AudioEngine {
     if (id !== WEAK_SHOUT || Math.random() >= WEAK_SHOUT_SWAP) {
       return id;
     }
+
     const others = Object.keys(this.index?.sounds ?? {}).filter(
       (key) => key.startsWith("shout_kn_") && key !== WEAK_SHOUT
     );
+
     return others[Math.floor(Math.random() * others.length)] ?? id;
   }
 
@@ -612,12 +699,16 @@ export class WebAudioEngine implements AudioEngine {
     if (!id.startsWith("ui_")) {
       return false;
     }
+
     const stamp = this.ctx?.currentTime ?? 0;
     const last = this.lastPlayed.get(id);
+
     if (last !== undefined && stamp - last < UI_DEDUPE_SECONDS) {
       return true;
     }
+
     this.lastPlayed.set(id, stamp);
+
     return false;
   }
 
@@ -627,13 +718,16 @@ export class WebAudioEngine implements AudioEngine {
   ): readonly [number, number] {
     const last = this.lastSprite.get(id);
     const choices: number[] = [];
+
     for (let index = 0; index < sprite.length; index += 1) {
       if (index !== last || sprite.length === 1) {
         choices.push(index);
       }
     }
+
     const picked = choices[Math.floor(Math.random() * choices.length)];
     this.lastSprite.set(id, picked);
+
     return sprite[picked];
   }
 
@@ -645,21 +739,28 @@ export class WebAudioEngine implements AudioEngine {
     if (!this.running || this.muted || this.outputVolume <= 0) {
       return;
     }
+
     const soundId = this.swapWeakShout(id);
     const def = this.index?.sounds[soundId];
+
     if (!def) {
       if (this.index) {
         this.note("skip", id, "unknown sound");
       }
+
       return;
     }
+
     if (this.isDuplicateUi(soundId)) {
       return;
     }
+
     if (this.voiceCount >= MAX_VOICES) {
       this.note("skip", id, "voice limit");
+
       return;
     }
+
     if (
       options.position &&
       this.distanceTo(options.position) > MAX_ONE_SHOT_DISTANCE &&
@@ -667,14 +768,18 @@ export class WebAudioEngine implements AudioEngine {
     ) {
       return;
     }
+
     const file = this.pickFile(soundId, def);
     const buffer = this.buffers.get(file);
+
     if (!buffer) {
       // Not loaded yet: fetch for next time, drop this play.
       void this.loadBuffer(file);
       this.note("skip", soundId, `${file} not loaded`);
+
       return;
     }
+
     this.launch({ buffer, def, file, id: soundId, options, travel });
   }
 
@@ -688,21 +793,28 @@ export class WebAudioEngine implements AudioEngine {
   }): void {
     const { ctx } = this;
     const { id, def, file, buffer, options, travel } = voice;
+
     const chain = ctx
       ? this.createChain(def, options.position, !def.loop)
       : null;
+
     if (!(ctx && chain)) {
       return;
     }
+
     const isVoice = def.bus === "voice";
     const jitter = isVoice ? VOICE_JITTER : (def.jitter ?? 0.04);
     const requested = options.rate ?? 1;
+
     const baseRate = isVoice
       ? 1 + (requested - 1) * VOICE_RATE_SHARE
       : requested;
+
     const rate = baseRate * (1 + (Math.random() * 2 - 1) * jitter);
+
     const volume =
       def.gain * (options.volume ?? 1) * (0.88 + Math.random() * 0.12);
+
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
@@ -710,21 +822,25 @@ export class WebAudioEngine implements AudioEngine {
     const t = ctx.currentTime;
     let offset = 0;
     let { duration } = buffer;
+
     if (def.sprite && def.sprite.length > 0) {
       [offset, duration] = this.pickSprite(id, def.sprite);
     }
+
     const audible = duration / rate;
     const level = chain.gain.gain;
     level.setValueAtTime(0, t);
     level.linearRampToValueAtTime(volume, t + 0.005);
     level.setValueAtTime(volume, t + Math.max(0.006, audible - 0.03));
     level.linearRampToValueAtTime(0, t + audible);
+
     if (travel && chain.panner) {
       const end = t + travel.seconds;
       chain.panner.positionX.linearRampToValueAtTime(travel.to.x, end);
       chain.panner.positionY.linearRampToValueAtTime(travel.to.y, end);
       chain.panner.positionZ.linearRampToValueAtTime(travel.to.z, end);
     }
+
     this.voiceCount += 1;
     source.addEventListener("ended", () => {
       this.voiceCount -= 1;
@@ -732,19 +848,23 @@ export class WebAudioEngine implements AudioEngine {
       chain.gain.disconnect();
     });
     source.start(t, offset, duration);
+
     if (def.bus === "voice") {
       // Only a shout you can hear makes the street dip, and by how close it is.
       const away = options.position ? this.distanceTo(options.position) : 0;
+
       const depth =
         1 -
         clamp01(
           (away - DUCK_FULL_DISTANCE) /
             (DUCK_NONE_DISTANCE - DUCK_FULL_DISTANCE)
         );
+
       if (depth > MIN_DUCK_DEPTH) {
         this.duck(audible + 0.35, depth);
       }
     }
+
     this.note("oneshot", id, file, {
       volume,
       x: options.position?.x,
@@ -757,6 +877,7 @@ export class WebAudioEngine implements AudioEngine {
   private flushPendingLoops(): void {
     const pending = [...this.pendingLoops];
     this.pendingLoops.clear();
+
     for (const [key, { id, options }] of pending) {
       this.setLoopById(id, options, key);
     }
@@ -765,21 +886,28 @@ export class WebAudioEngine implements AudioEngine {
   private startLoop(id: string, options: LoopOptions, key: string): void {
     const def = this.index?.sounds[id];
     const { ctx } = this;
+
     if (!(def && ctx)) {
       return;
     }
+
     const file = this.pickFile(id, def);
     const buffer = this.buffers.get(file);
+
     if (!buffer) {
       // Retry once the file arrives, if the caller still wants it.
       this.pendingLoops.set(key, { id, options });
       void this.retryLoopWhenLoaded(id, key, file);
+
       return;
     }
+
     const chain = this.createChain(def, options.position, false);
+
     if (!chain) {
       return;
     }
+
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
@@ -813,6 +941,7 @@ export class WebAudioEngine implements AudioEngine {
   ): Promise<void> {
     const loaded = await this.loadBuffer(file);
     const wanted = this.pendingLoops.get(key);
+
     if (loaded && wanted) {
       this.pendingLoops.delete(key);
       this.setLoopById(id, wanted.options, key);
@@ -822,20 +951,26 @@ export class WebAudioEngine implements AudioEngine {
   private updateLoop(voice: LoopVoice, id: string, options: LoopOptions): void {
     const { ctx } = this;
     const def = this.index?.sounds[id];
+
     if (!(ctx && def)) {
       return;
     }
+
     const t = ctx.currentTime;
+
     if (voice.stopTimer) {
       clearTimeout(voice.stopTimer);
       voice.stopTimer = null;
     }
+
     voice.level = loopLevel(def, options.volume);
     voice.chain.gain.gain.cancelScheduledValues(t);
     voice.chain.gain.gain.setTargetAtTime(voice.level, t, 0.12);
+
     if (options.rate !== undefined) {
       voice.source.playbackRate.setTargetAtTime(options.rate, t, 0.08);
     }
+
     if (options.position && voice.chain.panner && voice.chain.filter) {
       setPannerPosition(voice.chain.panner, options.position);
       voice.chain.filter.frequency.setTargetAtTime(
@@ -848,9 +983,11 @@ export class WebAudioEngine implements AudioEngine {
 
   private stopLoop(key: string, voice: LoopVoice): void {
     const { ctx } = this;
+
     if (!ctx) {
       return;
     }
+
     const t = ctx.currentTime;
     voice.chain.gain.gain.cancelScheduledValues(t);
     voice.chain.gain.gain.setTargetAtTime(0, t, FADE_OUT / 4);
@@ -872,19 +1009,24 @@ export class WebAudioEngine implements AudioEngine {
     extra: { volume?: number; x?: number; z?: number } = {}
   ): void {
     const entry: AudioLogEntry = { id, kind, t: now() };
+
     if (kind === "oneshot" || kind === "loop") {
       entry.file = note;
     } else {
       entry.note = note;
     }
+
     if (extra.x !== undefined) {
       entry.x = Math.round(extra.x);
       entry.z = Math.round(extra.z ?? 0);
     }
+
     if (extra.volume !== undefined) {
       entry.volume = Math.round(extra.volume * 100) / 100;
     }
+
     this.log.push(entry);
+
     if (this.log.length > MAX_LOG) {
       this.log.splice(0, this.log.length - MAX_LOG);
     }

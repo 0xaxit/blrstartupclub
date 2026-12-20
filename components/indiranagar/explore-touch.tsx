@@ -18,18 +18,23 @@ export const TouchLook = ({ store }: { store: ExploreStore }) => {
     if (last.current) {
       return;
     }
+
     event.currentTarget.setPointerCapture(event.pointerId);
     last.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
+
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const previous = last.current;
+
     if (previous?.id !== event.pointerId) {
       return;
     }
+
     store.input.lookYaw -= (event.clientX - previous.x) * LOOK_SENSITIVITY;
     store.input.lookPitch -= (event.clientY - previous.y) * LOOK_SENSITIVITY;
     last.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
+
   const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (last.current?.id === event.pointerId) {
       last.current = null;
@@ -50,10 +55,12 @@ export const TouchLook = ({ store }: { store: ExploreStore }) => {
 
 export const TouchJoystick = ({ store }: { store: ExploreStore }) => {
   const knobRef = useRef<HTMLSpanElement>(null);
+
   const setKnob = ({ x, y }: { x: number; y: number }) => {
     knobRef.current?.style.setProperty("--knob-x", `${x}px`);
     knobRef.current?.style.setProperty("--knob-y", `${y}px`);
   };
+
   const pointer = useRef<number | null>(null);
   const centre = useRef({ x: 0, y: 0 });
 
@@ -61,10 +68,12 @@ export const TouchJoystick = ({ store }: { store: ExploreStore }) => {
     let dx = clientX - centre.current.x;
     let dy = clientY - centre.current.y;
     const length = Math.hypot(dx, dy);
+
     if (length > STICK_RADIUS) {
       dx = (dx / length) * STICK_RADIUS;
       dy = (dy / length) * STICK_RADIUS;
     }
+
     store.input.stickX = dx / STICK_RADIUS;
     store.input.stickY = -dy / STICK_RADIUS;
     setKnob({ x: dx, y: dy });
@@ -80,15 +89,18 @@ export const TouchJoystick = ({ store }: { store: ExploreStore }) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     move(event.clientX, event.clientY);
   };
+
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointer.current === event.pointerId) {
       move(event.clientX, event.clientY);
     }
   };
+
   const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointer.current !== event.pointerId) {
       return;
     }
+
     pointer.current = null;
     store.input.stickX = 0;
     store.input.stickY = 0;

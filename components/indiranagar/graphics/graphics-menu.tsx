@@ -19,12 +19,14 @@ export const GraphicsMenu = () => {
     if (!open) {
       return;
     }
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
         buttonRef.current?.focus();
       }
     };
+
     const onPointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
@@ -33,8 +35,10 @@ export const GraphicsMenu = () => {
         setOpen(false);
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("pointerdown", onPointerDown);
+
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", onPointerDown);

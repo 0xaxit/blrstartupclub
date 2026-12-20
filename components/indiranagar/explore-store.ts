@@ -114,7 +114,9 @@ export const createExploreStore = (
     street: null,
     view: "third",
   };
+
   const listeners = new Set<() => void>();
+
   const emit = () => {
     for (const listener of listeners) {
       listener();
@@ -137,10 +139,13 @@ export const createExploreStore = (
     pendingTeleport: null,
     play: async () => {
       const target = store.lockTarget;
+
       if (touch || !target) {
         store.update({ phase: "playing" });
+
         return;
       }
+
       // Chrome refuses a re-lock for ~1 s after Esc; stay paused if so.
       try {
         await target.requestPointerLock();
@@ -151,12 +156,14 @@ export const createExploreStore = (
     pose: { heading: 0, pitch: 0, speed: 0, x: 0, y: 0, yaw: 0, z: 0 },
     release: () => {
       store.input.keys.clear();
+
       if (document.pointerLockElement) {
         document.exitPointerLock();
       }
     },
     subscribe: (listener) => {
       listeners.add(listener);
+
       return () => listeners.delete(listener);
     },
     teleport: (id) => {
@@ -172,19 +179,23 @@ export const createExploreStore = (
     touch,
     update: (patch) => {
       const next = { ...state, ...patch };
+
       const unchanged =
         next.phase === state.phase &&
         next.nearest === state.nearest &&
         next.fading === state.fading &&
         next.street === state.street &&
         next.view === state.view;
+
       if (unchanged) {
         return;
       }
+
       state = next;
       emit();
     },
   };
+
   return store;
 };
 
@@ -194,5 +205,6 @@ export const useExploreState = (store: ExploreStore): ExploreUiState =>
 /** Re-renders only when the camera view changes. */
 export const useExploreView = (store: ExploreStore): ExploreView => {
   const view = () => store.getState().view;
+
   return useSyncExternalStore(store.subscribe, view, view);
 };

@@ -23,12 +23,15 @@ export const toonSunRadiance = new Uniform(new Color());
 const TOON_EDGE = 0.04;
 const TOON_HIGH = 0.34;
 const TOON_MID = 0.6;
+
 // Signs and logos keep most of the sun even in shade so brand colours hold.
 const TOON_FLAT_FLOOR = 0.72;
+
 // Leaf cards have noisy normals; wrap the light (N·L remapped to 0–1) so a
 // crown reads as one lit mass and only cast shadow carves it into tones.
 const FOLIAGE_EDGE = 0.3;
 const FOLIAGE_HIGH = 0.62;
+
 // Painted albedos are never near-black: a gentle gamma lift in linear space
 // opens up asphalt, glass and dark trim into readable, colourful darks.
 const ALBEDO_GAMMA = 0.8;
@@ -76,6 +79,7 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
 `;
 
 const FLAT_NAME = /^img_|logo|sign|neon|board/u;
+
 const FOLIAGE_NAME =
   /leaf|fern|shrub|calathea|orbifolia|hyacinth|reed|foliage|canopy/u;
 
@@ -85,6 +89,7 @@ const toonKind = (name: string): ToonKind => {
   if (FLAT_NAME.test(name)) {
     return "flat";
   }
+
   return FOLIAGE_NAME.test(name) ? "foliage" : "surface";
 };
 
@@ -98,13 +103,16 @@ const ALBEDO_LIFT = `#include <color_fragment>
 #ifdef TOON_LIFT
   diffuseColor.rgb = pow( max( diffuseColor.rgb, 0.0 ), vec3( ${ALBEDO_GAMMA.toFixed(3)} ) );
 #endif`;
+
 const WATER_NAME = /^water$|puddle/u;
 const GLASS_NAME = /glass|window|visor|solar/u;
+
 // Painted stand-ins for surfaces that only read through reflections in PBR:
 // toon shading has no environment map, so black glass and water go dead.
 const WATER_COLOR = new Color("#3f8ea6");
 const GLASS_COLOR = new Color("#46648c");
 const GLASS_MIX = 0.55;
+
 // Asphalt textures are near-black for PBR; painted streets are a soft
 // lavender-grey, so the texture is brightened and cooled.
 const ASPHALT_NAME = /asphalt/u;
@@ -117,17 +125,21 @@ const paintedColor = (name: string, color: Color): Color => {
   if (WATER_NAME.test(name)) {
     return WATER_COLOR.clone();
   }
+
   if (ASPHALT_NAME.test(name)) {
     return color.clone().multiply(ASPHALT_GAIN);
   }
+
   if (GLASS_NAME.test(name) && luma(color) < DARK_LUMA) {
     return color.clone().lerp(GLASS_COLOR, GLASS_MIX);
   }
+
   return color.clone();
 };
 
 const createToonMaterial = (source: MeshStandardMaterial): MeshToonMaterial => {
   const kind = toonKind(source.name);
+
   const toon = new MeshToonMaterial({
     alphaMap: source.alphaMap,
     alphaTest: source.alphaTest,
@@ -152,6 +164,7 @@ const createToonMaterial = (source: MeshStandardMaterial): MeshToonMaterial => {
     transparent: source.transparent,
     vertexColors: source.vertexColors,
   });
+
   toon.defines = { ...TOON_DEFINES[kind] };
   toon.onBeforeCompile = (shader) => {
     shader.uniforms.toonSunRadiance = toonSunRadiance;
@@ -159,7 +172,9 @@ const createToonMaterial = (source: MeshStandardMaterial): MeshToonMaterial => {
       .replace("#include <lights_toon_pars_fragment>", TOON_LIGHTS)
       .replace("#include <color_fragment>", ALBEDO_LIFT);
   };
+
   toon.customProgramCacheKey = () => `indiranagar-toon-${kind}`;
+
   return toon;
 };
 
@@ -201,14 +216,17 @@ const scaled = (
   [r, g, b]: [number, number, number],
   k: number
 ): [number, number, number] => [r * k, g * k, b * k];
+
 const NEUTRAL: [number, number, number] = [1, 1, 1];
 const NO_VARY: [number, number, number] = [0, 0, 0];
+
 // Greens lean deep and slightly cool (G well above R): sunlit canopy from
 // the air is dense and dark, never lime or olive-yellow.
 const CANOPY_GREEN: [number, number, number] = [0.6, 0.8, 0.6];
 const LAWN_GREEN: [number, number, number] = [0.6, 0.76, 0.5];
 
 const BLACK_LIFT = 0.045;
+
 const SURFACE_GRADE: AlbedoGrade = {
   blackLift: BLACK_LIFT,
   greenSaturation: 0.6,
@@ -217,6 +235,7 @@ const SURFACE_GRADE: AlbedoGrade = {
   tint: NEUTRAL,
   vary: NO_VARY,
 };
+
 const WATER_GRADE: AlbedoGrade = {
   blackLift: 0,
   greenSaturation: 0.35,
@@ -225,6 +244,7 @@ const WATER_GRADE: AlbedoGrade = {
   tint: [0.065, 0.095, 0.12],
   vary: NO_VARY,
 };
+
 const ALBEDO_GRADES = {
   // Floating weed and reeds: dark mats that sit into the water instead of
   // bright lime specks on it.
@@ -310,20 +330,24 @@ const ALBEDO_GRADES = {
 } satisfies Record<string, AlbedoGrade>;
 
 const REAL_LAWN_NAME = /grass|lawn|garden|verge|park_|yard/u;
+
 // Name rules must agree within each group of materials that share a base
 // texture: batching may merge such a group under its first member's name
 // (asphalt patches go with the tar they share a texture with, flat roofs and
 // plain walls share one concrete texture, the avenue frontages another).
-const REAL_ROAD_NAME =
-  /asphalt|avenue_road|side_road|avenue_tar|avenue_patch/u;
+const REAL_ROAD_NAME = /asphalt|avenue_road|side_road|avenue_tar|avenue_patch/u;
+
 // Untextured kerbs and markings stay "graded": they may merge with any
 // untextured prop, and that grade already keeps them light.
 const REAL_PAVING_NAME =
   /^avenue_kerb|footpath|sidewalk|park_path|mark_white|pavers_grey|avenue_slab|avenue_ramp|avenue_drain|tactile/u;
+
 const REAL_FACADE_NAME =
   /^facade_(?!shop)|^plain_|^cream_plaster|^concrete|^roof_(coat|slab|white|redoxide|warm|coral_flat)/u;
+
 const REAL_ROOF_NAME = /^roof_coral$|^roof_teal|terracotta/u;
 const REAL_AQUATIC_NAME = /hyacinth|reed|scum/u;
+
 // How far G must lead R and B (linear) before a colour counts as green.
 const REAL_GREEN_LEAD = 0.035;
 const REAL_GLASS_ROUGHNESS = 0.06;
@@ -333,11 +357,13 @@ const REAL_WATER_ROUGHNESS = 0.05;
 const REAL_WATER_ENV = 1.2;
 const REAL_WATER_NAME = /^water|puddle/u;
 const REAL_GLASS_NAME = /glass|window|win_dark|visor/u;
+
 // Painted-on dirt and fake canopy shade: near-black cut-outs that read as
 // holes in the frame once real shadows and AO carry the darkening, so the
 // realistic style turns them into faint translucent overlays.
 const REAL_OVERLAY_NAME = /dapple|grime|stains/u;
 const REAL_OVERLAY_OPACITY = 0.28;
+
 // Building palette noise wavelength and canopy tone patch size (metres).
 const REAL_BLOCK_NOISE = 45;
 const REAL_ROOF_NOISE = 13;
@@ -450,7 +476,9 @@ export const setReflectionEnvironment = (texture: Texture | null) => {
   if (texture === reflectionEnvironment) {
     return;
   }
+
   reflectionEnvironment = texture;
+
   for (const material of reflectiveMaterials) {
     material.envMap = texture;
     material.needsUpdate = true;
@@ -466,6 +494,7 @@ const waterKind = (name: string): RealKind => {
   if (name.startsWith("water_shallow")) {
     return "waterShallow";
   }
+
   return name.startsWith("water_mid") ? "waterMid" : "water";
 };
 
@@ -473,40 +502,52 @@ const realKind = (name: string): RealKind => {
   if (REAL_WATER_NAME.test(name)) {
     return waterKind(name);
   }
+
   if (REAL_GLASS_NAME.test(name)) {
     return "glass";
   }
+
   if (REAL_OVERLAY_NAME.test(name)) {
     return "overlay";
   }
+
   if (REAL_ROAD_NAME.test(name)) {
     return "road";
   }
+
   if (REAL_AQUATIC_NAME.test(name)) {
     return "aquatic";
   }
+
   if (FOLIAGE_NAME.test(name)) {
     return "canopy";
   }
+
   if (REAL_PAVING_NAME.test(name)) {
     return "paving";
   }
+
   if (REAL_LAWN_NAME.test(name)) {
     return "lawn";
   }
+
   // Logos, signs and boards keep their exact brand colours.
   if (FLAT_NAME.test(name)) {
     return "flat";
   }
+
   if (name.startsWith("viaduct")) {
     return "viaduct";
   }
+
   if (REAL_ROOF_NAME.test(name)) {
     return "roof";
   }
+
   if (REAL_FACADE_NAME.test(name)) {
     return "facade";
   }
+
   return "graded";
 };
 
@@ -527,10 +568,13 @@ const REAL_OWN_CLASS = new Set<RealKind>([
 export const toonNameClass = (name: string): string | null => {
   const painted =
     WATER_NAME.test(name) || ASPHALT_NAME.test(name) || GLASS_NAME.test(name);
+
   if (painted) {
     return null;
   }
+
   const real = realKind(name);
+
   return REAL_OWN_CLASS.has(real)
     ? `${toonKind(name)}|${real}`
     : toonKind(name);
@@ -546,18 +590,22 @@ const standardCopy = (source: MeshStandardMaterial): MeshStandardMaterial => {
   const physical =
     source instanceof MeshPhysicalMaterial &&
     (source.transmission > 0 || source.clearcoat >= KEEP_PHYSICAL_CLEARCOAT);
+
   if (!(source instanceof MeshPhysicalMaterial) || physical) {
     return source.clone();
   }
+
   return new MeshStandardMaterial().copy(source);
 };
 
 const gradeAlbedo = (material: MeshStandardMaterial, kind: RealKind) => {
   const grade = GRADE_BY_KIND[kind];
   const base = new Uniform(new Vector4(...grade.tint, grade.saturation));
+
   const green = new Uniform(
     new Vector4(...grade.greenTint, grade.greenSaturation)
   );
+
   const lift = new Uniform(grade.blackLift);
   const vary = new Uniform(new Vector3(...grade.vary));
   material.onBeforeCompile = (shader) => {
@@ -572,6 +620,7 @@ const gradeAlbedo = (material: MeshStandardMaterial, kind: RealKind) => {
       .replace("#include <color_pars_fragment>", REAL_PARS)
       .replace("#include <color_fragment>", REAL_ALBEDO);
   };
+
   material.customProgramCacheKey = () => "indiranagar-real";
 };
 
@@ -579,12 +628,15 @@ const createRealisticMaterial = (source: MeshStandardMaterial): Material => {
   const kind = realKind(source.name);
   const real = standardCopy(source);
   gradeAlbedo(real, kind);
+
   if (kind === "glass") {
     real.roughness = Math.min(real.roughness, REAL_GLASS_ROUGHNESS);
     real.envMapIntensity = REAL_GLASS_ENV;
+
     if (luma(real.color) < DARK_LUMA) {
       real.color.lerp(REAL_GLASS_TINT, GLASS_MIX);
     }
+
     makeReflective(real);
   } else if (kind.startsWith("water")) {
     real.roughness = REAL_WATER_ROUGHNESS;
@@ -595,6 +647,7 @@ const createRealisticMaterial = (source: MeshStandardMaterial): Material => {
     real.depthWrite = false;
     real.opacity *= REAL_OVERLAY_OPACITY;
   }
+
   return real;
 };
 
@@ -608,12 +661,16 @@ const toRealistic = (material: Material): Material => {
   if (!(material instanceof MeshStandardMaterial)) {
     return material;
   }
+
   const cached = realCache.get(material);
+
   if (cached) {
     return cached;
   }
+
   const real = createRealisticMaterial(material);
   realCache.set(material, real);
+
   return real;
 };
 
@@ -621,12 +678,16 @@ const toToon = (material: Material): Material => {
   if (!(material instanceof MeshStandardMaterial)) {
     return material;
   }
+
   const cached = toonCache.get(material);
+
   if (cached) {
     return cached;
   }
+
   const toon = createToonMaterial(material);
   toonCache.set(material, toon);
+
   return toon;
 };
 
@@ -635,8 +696,10 @@ export const applyMapStyle = (root: Object3D, style: MapStyle) => {
     if (!(object instanceof Mesh)) {
       return;
     }
+
     const original = realisticMaterials.get(object) ?? object.material;
     realisticMaterials.set(object, original);
+
     if (style === "realistic") {
       object.material = Array.isArray(original)
         ? original.map(toRealistic)
@@ -646,6 +709,7 @@ export const applyMapStyle = (root: Object3D, style: MapStyle) => {
         ? original.map(toToon)
         : toToon(original);
     }
+
     // Vegetation sways and cloth flutters in both styles (game/wind).
     applyWind(object);
   });

@@ -12,8 +12,10 @@ import type { ManifestBounds } from "./manifest";
 // A longish lens keeps the plate square-ish on screen, like the aerial art.
 export const CAMERA_FOV = 22;
 const OVERVIEW_POLAR = 0.64;
+
 // Azimuth 0 puts the camera due south of the target: map north is screen up.
 const OVERVIEW_AZIMUTH = 0;
+
 // Fraction of the viewport (NDC half-extent) the plate may fill.
 const OVERVIEW_FILL_X = 0.94;
 const OVERVIEW_FILL_Y = 0.86;
@@ -66,14 +68,17 @@ export const overviewDistance = (
 ): number => {
   const { center, span } = mapFrame(bounds);
   const depth = plinthDepth(bounds);
+
   const corners = [0, -depth].flatMap((y) => [
     new Vector3(bounds.minX, y, bounds.minZ),
     new Vector3(bounds.maxX, y, bounds.minZ),
     new Vector3(bounds.minX, y, bounds.maxZ),
     new Vector3(bounds.maxX, y, bounds.maxZ),
   ]);
+
   const camera = new PerspectiveCamera(CAMERA_FOV, aspect, 1, span * 100);
   const projected = new Vector3();
+
   const fits = (distance: number) => {
     const [x, y, z] = sphericalLookAt(
       center,
@@ -81,27 +86,34 @@ export const overviewDistance = (
       OVERVIEW_POLAR,
       OVERVIEW_AZIMUTH
     );
+
     camera.position.set(x, y, z);
     camera.lookAt(center);
     camera.updateMatrixWorld();
+
     return corners.every((corner) => {
       projected.copy(corner).project(camera);
+
       return (
         Math.abs(projected.x) <= OVERVIEW_FILL_X &&
         Math.abs(projected.y) <= OVERVIEW_FILL_Y
       );
     });
   };
+
   let low = span * 0.2;
   let high = span * 20;
+
   for (let step = 0; step < FIT_ITERATIONS; step += 1) {
     const mid = (low + high) / 2;
+
     if (fits(mid)) {
       high = mid;
     } else {
       low = mid;
     }
   }
+
   return high;
 };
 
@@ -139,14 +151,18 @@ export interface ViewFocus {
 export const useViewFocus = (): ((camera: Camera) => ViewFocus | null) => {
   const explore = use(ExploreModeContext);
   const controls = useCameraControls();
+
   const [focus] = useState<ViewFocus>(() => ({
     distance: 0,
     explore: false,
     target: new Vector3(),
   }));
+
   const [forward] = useState(() => new Vector3());
+
   return (camera) => {
     focus.explore = explore;
+
     if (explore) {
       camera.getWorldDirection(forward);
       forward.y = 0;
@@ -156,13 +172,17 @@ export const useViewFocus = (): ((camera: Camera) => ViewFocus | null) => {
         .copy(camera.position)
         .addScaledVector(forward, EXPLORE_SHADOW_LEAD);
       focus.target.y = 0;
+
       return focus;
     }
+
     if (!controls) {
       return null;
     }
+
     focus.distance = controls.distance;
     controls.getTarget(focus.target);
+
     return focus;
   };
 };

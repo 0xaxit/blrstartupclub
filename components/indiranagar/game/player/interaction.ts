@@ -11,9 +11,11 @@ import { gameStore } from "../game-store";
 /** Opens the panel for the current interaction; false if there is none. */
 export const openInteraction = (explore: ExploreStore): boolean => {
   const { interaction, phase } = gameStore.getState();
+
   if (!interaction || phase !== "playing") {
     return false;
   }
+
   explore.input.keys.clear();
   explore.input.stickX = 0;
   explore.input.stickY = 0;
@@ -22,6 +24,7 @@ export const openInteraction = (explore: ExploreStore): boolean => {
   gameStore.update({ interactionOpen: true, phase: "board" });
   explore.release();
   playOneShot("ui_open");
+
   return true;
 };
 
@@ -30,6 +33,7 @@ export const closeInteraction = (explore: ExploreStore) => {
   if (gameStore.getState().phase !== "board") {
     return;
   }
+
   gameStore.update({ interactionOpen: false, phase: "playing" });
   playOneShot("ui_close");
   explore.play();

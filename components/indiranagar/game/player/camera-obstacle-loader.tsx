@@ -28,9 +28,11 @@ const SceneIndexer = ({
 
   useEffect(() => {
     let dispose: (() => void) | null = null;
+
     const timer = window.setTimeout(() => {
       dispose = indexScene(obstacles, scene);
     }, INDEX_DELAY_MS);
+
     return () => {
       window.clearTimeout(timer);
       dispose?.();

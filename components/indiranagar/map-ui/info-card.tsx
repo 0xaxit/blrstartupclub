@@ -12,6 +12,7 @@ const focusRing =
 
 const JobsRow = ({ jobs }: { jobs: OfficeJobs }) => {
   let text = "Checking open roles…";
+
   if (jobs.status === "unavailable") {
     text = "Open roles unavailable right now";
   } else if (jobs.status === "ready") {
@@ -19,6 +20,7 @@ const JobsRow = ({ jobs }: { jobs: OfficeJobs }) => {
     const roles = count === 1 ? "1 open role" : `${count} open roles`;
     text = bengaluru > 0 ? `${roles} · ${bengaluru} in Bengaluru` : roles;
   }
+
   return (
     <p
       aria-live="polite"
@@ -70,6 +72,7 @@ interface InfoCardProps {
 
 const Body = ({ item }: { item: MapItem }) => {
   const jobs = useOfficeJobs(item.jobsId);
+
   return (
     <>
       {jobs ? <JobsRow jobs={jobs} /> : null}

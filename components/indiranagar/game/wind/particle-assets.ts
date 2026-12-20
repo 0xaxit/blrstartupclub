@@ -34,11 +34,14 @@ const drawTexture = (draw: (context: CanvasRenderingContext2D) => void) => {
   canvas.width = TEXTURE_SIZE;
   canvas.height = TEXTURE_SIZE;
   const context = canvas.getContext("2d");
+
   if (context) {
     draw(context);
   }
+
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+
   return texture;
 };
 
@@ -84,6 +87,7 @@ const dustTexture = () =>
 const bagGeometry = () => {
   const geometry = new IcosahedronGeometry(BAG_RADIUS, 1);
   const position = geometry.getAttribute("position");
+
   for (let i = 0; i < position.count; i += 1) {
     const jitter = 0.7 + 0.5 * Math.abs(Math.sin(i * 12.989 + 4.1));
     position.setXYZ(
@@ -93,7 +97,9 @@ const bagGeometry = () => {
       position.getZ(i) * jitter
     );
   }
+
   geometry.computeVertexNormals();
+
   return geometry;
 };
 
@@ -109,24 +115,29 @@ const dustMaterial = (map: CanvasTexture) => {
     opacity: DUST_OPACITY,
     transparent: true,
   });
+
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       "#if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )\n  diffuseColor.a *= vColor.r;\n#endif"
     );
   };
+
   material.customProgramCacheKey = () => "wind-dust";
+
   return material;
 };
 
 const tint = (mesh: InstancedMesh, tones: readonly string[] | null) => {
   const color = new Color();
+
   for (let i = 0; i < mesh.count; i += 1) {
     if (tones) {
       color.set(tones[i % tones.length]);
     } else {
       color.setRGB(0, 0, 0);
     }
+
     mesh.setColorAt(i, color);
     mesh.setMatrixAt(i, HIDDEN);
   }
@@ -144,12 +155,14 @@ export const createParticleAssets = (): ParticleAssets => {
   const maps = [leafTexture(), petalTexture(), dustTexture()];
   const [leafMap, petalMap, dustMap] = maps;
   const quad = new PlaneGeometry(1, 1);
+
   const materials = [
     cardMaterial(leafMap),
     cardMaterial(petalMap),
     dustMaterial(dustMap),
     new MeshLambertMaterial({ color: BAG_TONES[0] }),
   ] as const;
+
   const [leafMaterial, petalMaterial, wispMaterial, bagMaterial] = materials;
   const leaves = new InstancedMesh(quad, leafMaterial, LEAF_COUNT);
   const petals = new InstancedMesh(quad, petalMaterial, PETAL_COUNT);
@@ -158,6 +171,7 @@ export const createParticleAssets = (): ParticleAssets => {
   tint(leaves, LEAF_TONES);
   tint(petals, PETAL_TONES);
   tint(dust, null);
+
   for (const mesh of [leaves, petals, dust, bag]) {
     // Instances move every frame; a stale bounding sphere would cull them.
     mesh.frustumCulled = false;
@@ -165,17 +179,21 @@ export const createParticleAssets = (): ParticleAssets => {
     mesh.receiveShadow = false;
     mesh.name = "wind-particles";
   }
+
   bag.visible = false;
   dust.renderOrder = 2;
+
   return {
     bag,
     dispose: () => {
       for (const texture of maps) {
         texture.dispose();
       }
+
       for (const material of materials) {
         material.dispose();
       }
+
       quad.dispose();
       bag.geometry.dispose();
       leaves.dispose();

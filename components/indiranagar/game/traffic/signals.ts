@@ -23,8 +23,10 @@ export type SignalLight = "green" | "amber" | "red";
 
 const RED_LENS = /dr_signal__dr_sig_red$/u;
 const OFF_LENS = /dr_signal__dr_sig_off$/u;
+
 /** A pole belongs to the nearest signalled junction within this, metres. */
 const JUNCTION_REACH = 45;
+
 /** Lens vertices further apart than this in local x belong to different heads. */
 const HEAD_GAP = 0.2;
 const LENS_FORWARD = 0.012;
@@ -65,28 +67,36 @@ export interface SignalLamps {
 const headBoxes = (geometry: BufferGeometry) => {
   const position = geometry.getAttribute("position");
   const xs: number[] = [];
+
   for (let i = 0; i < position.count; i += 1) {
     xs.push(position.getX(i));
   }
+
   xs.sort((a, b) => a - b);
   const ranges: [number, number][] = [];
+
   for (const x of xs) {
     const last = ranges.at(-1);
+
     if (last && x - last[1] < HEAD_GAP) {
       last[1] = x;
     } else {
       ranges.push([x, x]);
     }
   }
+
   const boxes = ranges.map(() => new Box3());
   const v = new Vector3();
+
   for (let i = 0; i < position.count; i += 1) {
     v.fromBufferAttribute(position, i);
     const k = ranges.findIndex(([lo, hi]) => v.x >= lo && v.x <= hi);
+
     if (k !== -1) {
       boxes[k].expandByPoint(v);
     }
   }
+
   return boxes;
 };
 
@@ -95,6 +105,7 @@ const headSlots = (red: BufferGeometry, off: BufferGeometry): HeadSlot[] => {
   const redBoxes = headBoxes(red);
   const offBoxes = headBoxes(off);
   const slots: HeadSlot[] = [];
+
   for (const redBox of redBoxes) {
     // The dark lenses of the same head sit directly below its red one.
     const offBox =
@@ -102,23 +113,28 @@ const headSlots = (red: BufferGeometry, off: BufferGeometry): HeadSlot[] => {
         (box) =>
           box.max.x >= redBox.min.x - 0.05 && box.min.x <= redBox.max.x + 0.05
       ) ?? new Box3();
+
     if (redBox.isEmpty() || offBox.isEmpty()) {
       continue;
     }
+
     const redCentre = redBox.getCenter(new Vector3());
     const size = redBox.getSize(new Vector3());
     const lens = Math.max(size.y, 0.05);
+
     // The dark lenses below red: amber on top, green at the bottom.
     const green = new Vector3(
       redCentre.x,
       offBox.min.y + lens / 2,
       redCentre.z
     );
+
     const amber = new Vector3(
       redCentre.x,
       offBox.max.y - lens / 2,
       redCentre.z
     );
+
     slots.push({
       amber,
       green,
@@ -127,22 +143,27 @@ const headSlots = (red: BufferGeometry, off: BufferGeometry): HeadSlot[] => {
       z: redBox.max.z + LENS_FORWARD,
     });
   }
+
   return slots;
 };
 
 const nearestSignalJunction = (net: LaneNet, x: number, z: number) => {
   let best = -1;
   let bestD = JUNCTION_REACH;
+
   for (const junction of net.junctions) {
     if (!junction?.signal) {
       continue;
     }
+
     const d = Math.hypot(junction.x - x, junction.z - z);
+
     if (d < bestD) {
       bestD = d;
       best = junction.id;
     }
   }
+
   return best;
 };
 
@@ -156,6 +177,7 @@ const approachGroup = (
 ) => {
   let best = -1;
   let bestD = Number.POSITIVE_INFINITY;
+
   for (const lane of net.lanes) {
     if (
       !lane ||
@@ -165,22 +187,27 @@ const approachGroup = (
     ) {
       continue;
     }
+
     const n = lane.xs.length;
     const ex = lane.xs[n - 1];
     const ez = lane.zs[n - 1];
     const len = Math.hypot(ex - lane.xs[n - 2], ez - lane.zs[n - 2]) || 1;
     const tx = (ex - lane.xs[n - 2]) / len;
     const tz = (ez - lane.zs[n - 2]) / len;
+
     // The lens faces oncoming traffic: opposite to the lane's direction.
     if (tx * facing.x + tz * facing.z > -0.6) {
       continue;
     }
+
     const d = Math.hypot(ex - x, ez - z);
+
     if (d < bestD) {
       bestD = d;
       best = lane.group;
     }
   }
+
   return best;
 };
 
@@ -209,9 +236,11 @@ export const linkSignals = (
     }
   });
   const { red: redMesh, off: offMesh } = found;
+
   if (!(redMesh && offMesh)) {
     return null;
   }
+
   redMesh.updateWorldMatrix(true, false);
   const slots = headSlots(redMesh.geometry, offMesh.geometry);
   const heads: SignalHead[] = [];
@@ -220,20 +249,26 @@ export const linkSignals = (
   const position = new Vector3();
   const facing = new Vector3();
   const used = new Set<number>();
+
   for (let i = 0; i < redMesh.count; i += 1) {
     redMesh.getMatrixAt(i, instance);
     world.multiplyMatrices(redMesh.matrixWorld, instance);
     position.setFromMatrixPosition(world);
     facing.set(0, 0, 1).transformDirection(world);
     const junction = nearestSignalJunction(net, position.x, position.z);
+
     if (junction < 0) {
       continue;
     }
+
     const group = approachGroup(net, junction, position.x, position.z, facing);
+
     if (group < 0) {
       continue;
     }
+
     used.add(junction);
+
     for (const slot of slots) {
       const lens = slot.red.clone().applyMatrix4(world);
       heads.push({
@@ -246,20 +281,25 @@ export const linkSignals = (
       });
     }
   }
+
   if (heads.length === 0) {
     return null;
   }
+
   // Only junctions with a visible signal keep their phases.
   for (const junction of net.junctions) {
     if (junction?.signal && !used.has(junction.id)) {
       junction.signal = false;
     }
   }
+
   // Hide the baked always-red lenses; the overlay draws the live one.
   const zero = new Matrix4().makeScale(0, 0, 0);
+
   for (let i = 0; i < redMesh.count; i += 1) {
     redMesh.setMatrixAt(i, zero);
   }
+
   redMesh.instanceMatrix.needsUpdate = true;
 
   const count = Math.min(heads.length, MAX_HEADS);
@@ -278,12 +318,15 @@ export const linkSignals = (
 
   const update: SignalLamps["update"] = (state) => {
     let changed = false;
+
     for (let i = 0; i < count; i += 1) {
       const head = heads[i];
       const light = state(head.junction, head.group);
+
       if (lights[i] === light) {
         continue;
       }
+
       lights[i] = light;
       changed = true;
       const centre = head.slot[light];
@@ -294,12 +337,15 @@ export const linkSignals = (
       mesh.setMatrixAt(i, out);
       mesh.setColorAt(i, LIGHT_COLOR[light]);
     }
+
     if (changed) {
       mesh.instanceMatrix.needsUpdate = true;
+
       if (mesh.instanceColor) {
         mesh.instanceColor.needsUpdate = true;
       }
     }
   };
+
   return { heads, mesh, update };
 };

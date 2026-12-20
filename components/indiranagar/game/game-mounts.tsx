@@ -44,14 +44,18 @@ export const GameProvider = ({
   children,
 }: GameProviderProps) => {
   const world = maybeWorld ?? null;
+
   const [cache] = useState(
     () => new Map<CollisionWorld | null, GameContextValue["interactables"]>()
   );
+
   let interactables = cache.get(world);
+
   if (!interactables) {
     interactables = buildInteractables(manifest, world);
     cache.set(world, interactables);
   }
+
   const value: GameContextValue = {
     explore,
     interactables,
@@ -59,6 +63,7 @@ export const GameProvider = ({
     playing,
     world,
   };
+
   return <GameContext value={value}>{children}</GameContext>;
 };
 
@@ -76,11 +81,14 @@ export const GameCanvasLayer = () => {
     if (!DEV_HOOKS) {
       return;
     }
+
     window.__game = gameStore;
+
     return () => {
       window.__game = undefined;
     };
   }, []);
+
   return (
     <>
       <WindSystem />
@@ -94,9 +102,11 @@ export const GameCanvasLayer = () => {
 /** DOM overlays; mounted by IndiranagarMap above the canvas. */
 export const GameOverlayLayer = () => {
   const { playing } = useGameContext();
+
   if (!playing) {
     return null;
   }
+
   return (
     <>
       <GameHud />

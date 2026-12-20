@@ -40,6 +40,7 @@ const REGION_LABEL: Record<JobRegion, string> = {
 };
 
 const ALL = "all";
+
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
@@ -57,6 +58,7 @@ const sessionCache = new Map<JobCompanyId, JobsResponse>();
 const useJobs = (company: JobCompanyId, attempt: number): LoadState => {
   const [state, setState] = useState<LoadState>(() => {
     const cached = sessionCache.get(company);
+
     return cached ? { data: cached, kind: "ready" } : { kind: "loading" };
   });
 
@@ -64,16 +66,20 @@ const useJobs = (company: JobCompanyId, attempt: number): LoadState => {
     if (attempt === 0 && sessionCache.has(company)) {
       return;
     }
+
     const controller = new AbortController();
     setState({ kind: "loading" });
+
     const run = async () => {
       try {
         const response = await fetch(`/api/jobs/${company}`, {
           signal: controller.signal,
         });
+
         if (!response.ok) {
           throw new Error("listings unavailable");
         }
+
         const data = jobsResponseSchema.parse(await response.json());
         sessionCache.set(company, data);
         setState({ data, kind: "ready" });
@@ -83,7 +89,9 @@ const useJobs = (company: JobCompanyId, attempt: number): LoadState => {
         }
       }
     };
+
     run();
+
     return () => controller.abort();
   }, [company, attempt]);
 
@@ -108,7 +116,9 @@ const formatPosted = (iso: string | undefined): string | null => {
   if (!iso) {
     return null;
   }
+
   const date = new Date(iso);
+
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 };
 
@@ -123,14 +133,17 @@ const JobRow = ({
   const updated = formatPosted(job.updatedAt);
   const meta = [job.team, job.type].filter((part) => part !== NOT_LISTED);
   const place = job.location === NOT_LISTED ? [] : [job.location];
+
   if (posted) {
     place.push(`posted ${posted}`);
   } else if (updated) {
     place.push(`updated ${updated}`);
   }
+
   if (job.remote) {
     place.push("remote");
   }
+
   const content = (
     <>
       <span className="min-w-0">
@@ -159,6 +172,7 @@ const JobRow = ({
       )}
     </>
   );
+
   return (
     <li>
       {archived ? (
@@ -198,6 +212,7 @@ const Filters = ({
 }) => {
   const teamId = useId();
   const regionId = useId();
+
   return (
     <div
       className={`grid gap-3 ${teams.length > 0 ? "grid-cols-1 min-[30rem]:grid-cols-2" : "grid-cols-1"}`}
@@ -264,14 +279,17 @@ const CareersLink = ({ href, name }: { href: string; name: string }) => (
 
 const groupByRegion = (jobs: readonly Job[]) => {
   const groups: { region: JobRegion; jobs: Job[] }[] = [];
+
   for (const job of jobs) {
     const last = groups.at(-1);
+
     if (last?.region === job.region) {
       last.jobs.push(job);
     } else {
       groups.push({ jobs: [job], region: job.region });
     }
   }
+
   return groups;
 };
 
@@ -280,10 +298,12 @@ const countBy = <Key extends string>(
   keyOf: (job: Job) => Key
 ): Map<Key, number> => {
   const counts = new Map<Key, number>();
+
   for (const job of jobs) {
     const key = keyOf(job);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+
   return counts;
 };
 
@@ -319,14 +339,18 @@ const Listings = ({ data }: { data: JobsResponse }) => {
   const { recent, archived } = useMemo(() => {
     const old: Job[] = [];
     const fresh: Job[] = [];
+
     for (const job of data.jobs) {
       (isArchivedJob(job) ? old : fresh).push(job);
     }
+
     return { archived: old, recent: fresh };
   }, [data.jobs]);
+
   // These are offices in Bengaluru, so start there when they have roles.
   const hasBengaluru = recent.some((job) => job.region === "bengaluru");
   const [team, setTeam] = useState(ALL);
+
   const [region, setRegion] = useState<string>(
     hasBengaluru ? "bengaluru" : ALL
   );
@@ -336,26 +360,33 @@ const Listings = ({ data }: { data: JobsResponse }) => {
     const inRegion = recent.filter(
       (job) => region === ALL || job.region === region
     );
+
     const counts = countBy(inRegion, (job) => job.team);
     counts.delete(NOT_LISTED);
+
     return [...counts]
       .map(([name, count]) => ({ count, name }))
       .toSorted((x, y) => x.name.localeCompare(y.name));
   }, [recent, region]);
+
   const regions = useMemo(() => {
     const inTeam = recent.filter((job) => team === ALL || job.team === team);
     const counts = countBy(inTeam, (job) => job.region);
     const present: { region: JobRegion; count: number }[] = [];
+
     for (const value of REGIONS) {
       const count = counts.get(value);
+
       if (count) {
         present.push({ count, region: value });
       }
     }
+
     return present;
   }, [recent, team]);
 
   const activeTeam = teams.some((entry) => entry.name === team) ? team : ALL;
+
   const visible = recent.filter(
     (job) =>
       (activeTeam === ALL || job.team === activeTeam) &&
@@ -436,18 +467,23 @@ const statusText = (data: JobsResponse): string => {
   if (data.status === "no-feed") {
     return "Live listings unavailable here";
   }
+
   const current = data.jobs.filter((job) => !isArchivedJob(job)).length;
   const noun = current === 1 ? "opening" : "openings";
   const when = formatPosted(data.fetchedAt) ?? "";
+
   if (data.status === "historical") {
     return `Historical listings · 0 current openings · via ${data.source}`;
   }
+
   if (data.stale) {
     return `Possibly outdated · ${current} ${noun} · via ${data.source}`;
   }
+
   if (data.status === "live") {
     return `Live · ${current} ${noun} · via ${data.source}`;
   }
+
   return `Saved copy from ${when} · ${current} ${noun} · via ${data.source}`;
 };
 
@@ -465,8 +501,10 @@ const Header = ({
   titleId: string;
 }) => {
   const logo = LOGOS[company];
+
   const isLive =
     state.kind === "ready" && state.data.status === "live" && !state.data.stale;
+
   return (
     <header className="flex flex-col gap-3 min-[30rem]:flex-row min-[30rem]:items-center min-[30rem]:gap-4">
       <div
@@ -605,12 +643,15 @@ export const JobBoard = () => {
   if (!(interactionOpen && interaction?.kind === "office")) {
     return null;
   }
+
   if (!isJobCompanyId(interaction.id)) {
     return <AutoClose key={interaction.id} />;
   }
+
   const office = interactables.find(
     (item) => item.kind === "office" && item.id === interaction.id
   );
+
   return (
     <BoardBody
       company={interaction.id}

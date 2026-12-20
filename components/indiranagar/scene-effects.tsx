@@ -36,9 +36,11 @@ const TILT_BLUR = 0.12;
 const TILT_TAPER = 0.6;
 const TILT_START_FRACTION = 0.5;
 const TILT_FULL_FRACTION = 0.9;
+
 /** TiltShift2's default tap count. */
 const TILT_SAMPLES = 10;
 const TILT_IDLE_BLUR = 1e-4;
+
 // Taps while the blur is idle. Not 1 (or 2): TiltShift2 weights its taps by
 // a per-pixel random offset, and with fewer than three the weights can sum
 // to zero, which turns random pixels into NaN / white specks. Three taps
@@ -49,9 +51,11 @@ const VIGNETTE_OFFSET = 0.35;
 const VIGNETTE_DARKNESS = 0.4;
 const AO_RADIUS = 2.5;
 const AO_DISTANCE_FALLOFF = 1;
+
 // Realistic Map: tight, dark contact occlusion where walls meet the ground
 // and under canopies, like the soft occlusion of an aerial photograph.
 const REAL_AO_RADIUS = 4;
+
 // From the high aerial a few metres of occlusion is a pixel or two, so the
 // radius grows with the orbit distance (metres of radius per metre away).
 const REAL_AO_RADIUS_PER_DISTANCE = 0.006;
@@ -59,10 +63,12 @@ const REAL_AO_RADIUS_MAX = 8;
 const REAL_AO_DISTANCE_FALLOFF = 0.8;
 const REAL_AO_INTENSITY = 2;
 const REAL_AO_COLOR = "#16130f";
+
 // Crisp, never painterly: an edge-aware unsharp mask in the resolve.
 const REAL_SHARPEN = 0.4;
 const REAL_EXPOSURE = 0.78;
 const REAL_VIGNETTE_DARKNESS = 0.22;
+
 // In the Ghibli style AO is only a faint cool contact tint.
 const GHIBLI_AO_INTENSITY = 0.8;
 const GHIBLI_AO_COLOR = "#2a2d5c";
@@ -72,9 +78,11 @@ const GHIBLI_AO_COLOR = "#2a2d5c";
 const PAINTERLY_RADIUS = 4;
 const PAINTERLY_START_FRACTION = 0.18;
 const PAINTERLY_FULL_FRACTION = 0.55;
+
 // Ink lines do the opposite: present up close, gone before the overview.
 const INK_FULL_FRACTION = 0.08;
 const INK_END_FRACTION = 0.25;
+
 // At eye level ink fades out with distance (metres from the eye), so dense
 // far facades do not shimmer while walking.
 const INK_EXPLORE_FADE_NEAR = 25;
@@ -105,6 +113,7 @@ const TAA_RESTORE_PRIORITY = 2;
 const useOwnedEffect = <T extends Effect>(create: () => T): T => {
   const [effect] = useState(create);
   useEffect(() => () => effect.dispose(), [effect]);
+
   return effect;
 };
 
@@ -121,9 +130,11 @@ const MiniatureTiltShift = ({ bounds }: { bounds: ManifestBounds }) => {
 
   useFrame(() => {
     const effect = effectRef.current;
+
     if (!(controls && effect)) {
       return;
     }
+
     effect.blur =
       TILT_BLUR *
       MathUtils.smoothstep(
@@ -157,6 +168,7 @@ const PainterlyFilter = ({ bounds }: { bounds: ManifestBounds }) => {
     if (!controls) {
       return;
     }
+
     effect.setPixelScale(gl.getPixelRatio());
     effect.setStrength(
       MathUtils.smoothstep(
@@ -178,15 +190,19 @@ const InkLines = ({ bounds }: { bounds: ManifestBounds }) => {
 
   useFrame(({ gl, camera }) => {
     const focus = viewFocus(camera);
+
     if (!focus) {
       return;
     }
+
     effect.setPixelScale(gl.getPixelRatio());
+
     if (focus.explore) {
       effect.setDistanceFade(INK_EXPLORE_FADE_NEAR, INK_EXPLORE_FADE_FAR);
     } else {
       effect.setDistanceFade();
     }
+
     effect.setStrength(
       1 -
         MathUtils.smoothstep(
@@ -202,11 +218,13 @@ const InkLines = ({ bounds }: { bounds: ManifestBounds }) => {
 
 const GhibliGrade = () => {
   const effect = useOwnedEffect(createGhibliGrade);
+
   return <primitive dispose={null} object={effect} />;
 };
 
 const RealisticGrade = () => {
   const effect = useOwnedEffect(createRealisticGrade);
+
   return <primitive dispose={null} object={effect} />;
 };
 
@@ -218,6 +236,7 @@ const TemporalStability = () => {
   useEffect(() => {
     const created = new TemporalAAPass(camera);
     setPass(created);
+
     return () => {
       created.restore();
       created.dispose();
@@ -266,16 +285,20 @@ const AmbientOcclusion = ({
   useFrame(({ camera }) => {
     const pass = ref.current;
     const focus = radiusPerDistance > 0 ? viewFocus(camera) : null;
+
     if (!(pass && focus) || focus.explore) {
       return;
     }
+
     const wanted = MathUtils.clamp(
       focus.distance * radiusPerDistance,
       radius,
       REAL_AO_RADIUS_MAX
     );
+
     // Quantised so the configuration proxy is not touched every frame.
     const stepped = Math.round(wanted * 2) / 2;
+
     if (pass.configuration.aoRadius !== stepped) {
       pass.configuration.aoRadius = stepped;
     }
@@ -284,14 +307,17 @@ const AmbientOcclusion = ({
   // same values again is a no-op inside N8AO's configuration proxy.
   useLayoutEffect(() => {
     const pass = ref.current;
+
     if (!pass) {
       return;
     }
+
     // Not in N8AO's typings: stops the per-frame scene traversal that would
     // switch transparency mode back on.
     Object.assign(pass, { autoDetectTransparency: false });
     pass.configuration.transparencyAware = false;
   });
+
   return (
     <N8AO
       aoRadius={radius}
@@ -320,9 +346,11 @@ const FinalResolve = ({
   const [effect] = useState(
     () => new ResolveEffect({ exposure, fxaa, sharpen, tone })
   );
+
   useEffect(() => () => effect.dispose(), [effect]);
   useEffect(() => effect.setSharpen(sharpen), [effect, sharpen]);
   useEffect(() => effect.setExposure(exposure), [effect, exposure]);
+
   return <primitive dispose={null} object={effect} />;
 };
 

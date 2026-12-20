@@ -17,12 +17,17 @@ import type { QualityId } from "./graphics-settings";
 
 const SOFTWARE_RENDERER =
   /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|lavapipe/iu;
+
 const MOBILE_GPU = /mali|adreno|powervr|videocore|immortalis|xclipse/iu;
+
 const INTEL_INTEGRATED =
   /intel.*(?:hd graphics|uhd|iris|xe graphics|graphics [0-9]+|gma)/iu;
+
 const INTEL_ARC = /intel.*arc/iu;
+
 const AMD_INTEGRATED =
   /radeon(?!.*(?:rx|pro|vii)).*graphics|vega [0-9]+\b|radeon r[0-9]/iu;
+
 const APPLE_GPU = /apple/iu;
 const MOBILE_UA = /android|iphone|ipad|ipod|mobile/iu;
 const MEMORY_LOW_GB = 2;
@@ -60,18 +65,21 @@ interface Cap {
 /** Memory and CPU threads each cap the preset; fewer means lower. */
 const resourceCaps = (memory: number | null, cores: number | null): Cap[] => {
   const caps: Cap[] = [];
+
   if (memory !== null && memory <= MEMORY_MID_GB) {
     caps.push({
       quality: memory <= MEMORY_LOW_GB ? "low" : "medium",
       reason: `${memory} GB memory`,
     });
   }
+
   if (cores !== null && cores <= CORES_MID) {
     caps.push({
       quality: cores <= CORES_LOW ? "low" : "medium",
       reason: `${cores} CPU threads`,
     });
   }
+
   return caps;
 };
 
@@ -89,11 +97,13 @@ const isRoomy = (memory: number | null, cores: number | null) =>
 export const classifyDevice = (signals: DeviceSignals): DeviceVerdict => {
   const { renderer, memory, cores, mobile } = signals;
   const software = SOFTWARE_RENDERER.test(renderer);
+
   const integrated =
     !INTEL_ARC.test(renderer) &&
     (INTEL_INTEGRATED.test(renderer) ||
       AMD_INTEGRATED.test(renderer) ||
       MOBILE_GPU.test(renderer));
+
   const caps: Cap[] = [];
 
   if (software) {
@@ -104,20 +114,26 @@ export const classifyDevice = (signals: DeviceSignals): DeviceVerdict => {
       reason: "integrated graphics",
     });
   }
+
   if (mobile) {
     const strong =
       (cores ?? 0) >= CORES_STRONG && (memory ?? 0) >= MOBILE_STRONG_MEMORY_GB;
+
     caps.push({ quality: strong ? "medium" : "low", reason: "mobile device" });
   }
+
   caps.push(...resourceCaps(memory, cores));
+
   if (APPLE_GPU.test(renderer) && caps.length === 0) {
     caps.push({ quality: "high", reason: "Apple GPU" });
   }
 
   let quality: QualityId = "high";
+
   for (const cap of caps) {
     quality = lower(quality, cap.quality);
   }
+
   return {
     integrated,
     quality,
@@ -131,14 +147,19 @@ const readRenderer = (): string => {
   try {
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+
     if (!gl) {
       return "";
     }
+
     const info = gl.getExtension("WEBGL_debug_renderer_info");
+
     const renderer = String(
       gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
     );
+
     gl.getExtension("WEBGL_lose_context")?.loseContext();
+
     return renderer;
   } catch {
     return "";
@@ -148,6 +169,7 @@ const readRenderer = (): string => {
 export const readDeviceSignals = (): DeviceSignals => {
   const nav: Navigator & { deviceMemory?: number } = navigator;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
+
   return {
     cores: nav.hardwareConcurrency > 0 ? nav.hardwareConcurrency : null,
     memory: nav.deviceMemory ?? null,
@@ -163,6 +185,7 @@ let pendingMessage: string | null = null;
 export const takeDetectionMessage = (): string | null => {
   const message = pendingMessage;
   pendingMessage = null;
+
   return message;
 };
 
@@ -177,12 +200,16 @@ export const runStaticDetection = (): void => {
   if (ran || getGraphics().decided) {
     return;
   }
+
   ran = true;
   const verdict = classifyDevice(readDeviceSignals());
+
   const note = verdict.reasons.length
     ? `Auto-detected from ${verdict.reasons.join(", ")}.`
     : "Auto-detected from this device.";
+
   applyDetected(verdict.quality, note);
+
   if (verdict.quality !== "high") {
     pendingMessage = `Graphics set to ${QUALITY_LABELS[verdict.quality]} for this device. Change it in the pause menu.`;
   }

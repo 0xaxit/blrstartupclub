@@ -43,6 +43,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const Card = ({ info }: { info: HotspotInfo }) => {
   const titleId = useId();
+
   return (
     <GameDialog
       className="text-background m-auto max-h-[min(90dvh,44rem)] w-[min(94vw,30rem)] overflow-hidden rounded-3xl border-0 bg-transparent p-0 shadow-2xl"
@@ -175,10 +176,13 @@ const Card = ({ info }: { info: HotspotInfo }) => {
 // { kind: "hotspot" } once interactionOpen is true.
 export const HotspotCard = () => {
   const { interaction, interactionOpen } = useGameState();
+
   if (!(interactionOpen && interaction?.kind === "hotspot")) {
     return null;
   }
+
   const info = lookup(interaction.id);
+
   return info ? (
     <Card info={info} key={interaction.id} />
   ) : (

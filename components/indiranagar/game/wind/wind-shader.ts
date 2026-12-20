@@ -25,14 +25,19 @@ import type {
 
 /** Integrated wind clock: advances faster in stronger wind, never jumps. */
 export const windTime = new Uniform(0);
+
 /** Unit direction the wind blows toward (x, z). */
 export const windDirection = new Uniform(new Vector2(0.8, -0.6));
+
 /** 0..1 steady strength. */
 export const windStrength = new Uniform(0.3);
+
 /** 0..1 gust on top. */
 export const windGust = new Uniform(0);
+
 /** Centre (x, z) of the swaying area: the player in Explore. */
 export const windFocus = new Uniform(new Vector2(0, 0));
+
 /** (full-effect radius, zero-effect radius) m around the focus. */
 export const windCullRange = new Uniform(new Vector2(1e6, 1e6 + 1));
 
@@ -55,6 +60,7 @@ const FAMILY_TREE = 1;
 const FAMILY_BUSH = 2;
 const FAMILY_CLOTH = 3;
 const FAMILY_DAPPLE = 4;
+
 const KIND_RESPONSE: Record<
   WindKind,
   readonly [number, number, number, number]
@@ -101,11 +107,13 @@ export const windKindFor = (materialName: string): WindKind | null => {
   if (NO_WIND.test(materialName)) {
     return null;
   }
+
   for (const [pattern, kind] of WIND_RULES) {
     if (pattern.test(materialName)) {
       return kind;
     }
   }
+
   return null;
 };
 
@@ -293,6 +301,7 @@ const TREE_KINDS = new Set<WindKind>([
   "canopy",
   "palm",
 ]);
+
 const HANGING_KINDS = new Set<WindKind>(["cloth", "awning"]);
 const BUSH_CELL = 1.6;
 const CLOTH_CELL = 1.2;
@@ -310,18 +319,23 @@ const cellLevers = (
 ): Float32Array => {
   const { count } = position;
   const extreme = new Map<string, number>();
+
   for (let i = 0; i < count; i += 1) {
     const key = cellKey(
       Math.floor(position.getX(i) / cell),
       Math.floor(position.getZ(i) / cell)
     );
+
     const y = position.getY(i);
     const current = extreme.get(key);
+
     if (current === undefined || (hanging ? y > current : y < current)) {
       extreme.set(key, y);
     }
   }
+
   const levers = new Float32Array(count);
+
   for (let i = 0; i < count; i += 1) {
     const y = position.getY(i);
     // Position relative to cell centres.
@@ -333,19 +347,23 @@ const cellLevers = (
     const fz = gz - z0;
     let sum = 0;
     let weight = 0;
+
     for (let corner = 0; corner < 4; corner += 1) {
       const dx = corner % 2;
       const dz = Math.floor(corner / 2);
       const w = (dx ? fx : 1 - fx) * (dz ? fz : 1 - fz);
       const found = extreme.get(cellKey(x0 + dx, z0 + dz));
+
       if (found !== undefined && w > 0) {
         sum += found * w;
         weight += w;
       }
     }
+
     const anchor = weight > 0 ? sum / weight : y;
     levers[i] = Math.max(0, hanging ? anchor - y : y - anchor);
   }
+
   return levers;
 };
 
@@ -353,28 +371,37 @@ const leversFor = (geometry: BufferGeometry, kind: WindKind) => {
   if (!geometry.hasAttribute("position")) {
     return null;
   }
+
   const position: PositionAttribute = geometry.getAttribute("position");
   const { count } = position;
+
   if (kind === "dapple") {
     return new Float32Array(count).fill(1);
   }
+
   if (TREE_KINDS.has(kind)) {
     // Trees are modelled with their origin at the foot of the trunk.
     // Crown cards modelled below the origin (tree_leaf_cards reaches
     // -1.4 m) are lifted so they bend with their neighbours.
     let minY = 0;
+
     if (kind === "canopy") {
       for (let i = 0; i < count; i += 1) {
         minY = Math.min(minY, position.getY(i));
       }
     }
+
     const levers = new Float32Array(count);
+
     for (let i = 0; i < count; i += 1) {
       levers[i] = Math.max(0, position.getY(i) - minY);
     }
+
     return levers;
   }
+
   const hanging = HANGING_KINDS.has(kind);
+
   return cellLevers(position, hanging ? CLOTH_CELL : BUSH_CELL, hanging);
 };
 
@@ -384,8 +411,10 @@ export const ensureWindLevers = (geometry: BufferGeometry, kind: WindKind) => {
   if (leveredGeometries.has(geometry)) {
     return;
   }
+
   leveredGeometries.add(geometry);
   const levers = leversFor(geometry, kind);
+
   if (levers) {
     geometry.setAttribute("windLever", new BufferAttribute(levers, 1));
   }
@@ -400,6 +429,7 @@ export const patchWindMaterial = (material: Material, kind: WindKind) => {
   if (patchedMaterials.has(material)) {
     return;
   }
+
   patchedMaterials.add(material);
   const previous = material.onBeforeCompile.bind(material);
   const previousKey = material.customProgramCacheKey.bind(material);
@@ -409,6 +439,7 @@ export const patchWindMaterial = (material: Material, kind: WindKind) => {
     previous(shader, renderer);
     injectWind(shader, uniforms);
   };
+
   // Every kind shares one program; the response uniform differs per material.
   material.customProgramCacheKey = () => `${previousKey()}|wind`;
   material.needsUpdate = true;
@@ -422,15 +453,18 @@ const depthMaterials = new WeakMap<Material, MeshDepthMaterial>();
 
 const windDepthMaterial = (material: Material, kind: WindKind) => {
   const cached = depthMaterials.get(material);
+
   if (cached) {
     return cached;
   }
+
   const depth = new MeshDepthMaterial();
   depth.name = `${material.name}~wind-depth`;
   const uniforms = makeUniforms(kind, material.name);
   depth.onBeforeCompile = (shader) => injectWind(shader, uniforms);
   depth.customProgramCacheKey = () => "wind-depth";
   depthMaterials.set(material, depth);
+
   return depth;
 };
 
@@ -438,6 +472,7 @@ const windKindOfMesh = (mesh: Mesh): WindKind | null => {
   const material = Array.isArray(mesh.material)
     ? mesh.material[0]
     : mesh.material;
+
   return material ? windKindFor(material.name) : null;
 };
 
@@ -449,18 +484,25 @@ export const applyWind = (mesh: Mesh) => {
   if (!windShaderEnabled()) {
     return;
   }
+
   const kind = windKindOfMesh(mesh);
+
   if (!kind) {
     return;
   }
+
   ensureWindLevers(mesh.geometry, kind);
+
   const materials = Array.isArray(mesh.material)
     ? mesh.material
     : [mesh.material];
+
   for (const material of materials) {
     patchWindMaterial(material, kind);
   }
+
   const [first] = materials;
+
   if (first && mesh.castShadow !== false) {
     mesh.customDepthMaterial = windDepthMaterial(first, kind);
   }

@@ -27,25 +27,31 @@ interface SpeechBubbleProps {
 
 export const SpeechBubble = ({ bubble, sim }: SpeechBubbleProps) => {
   const group = useRef<Group>(null);
+
   // Start where the vehicle is, so the first frame never shows the bubble at the origin.
   const [initial] = useState<[number, number, number]>(() => {
     const vehicle = sim.vehicles.find(({ id }) => id === bubble.vehicle);
+
     return vehicle
       ? [vehicle.x, vehicle.y + vehicle.height + BUBBLE_LIFT, vehicle.z]
       : [0, -1000, 0];
   });
+
   useFrame(() => {
     const node = group.current;
     const vehicle = sim.vehicles.find(({ id }) => id === bubble.vehicle);
+
     if (!(node && vehicle)) {
       return;
     }
+
     node.position.set(
       vehicle.x,
       vehicle.y + vehicle.height + BUBBLE_LIFT,
       vehicle.z
     );
   });
+
   return (
     <group position={initial} ref={group}>
       <Html center pointerEvents="none" zIndexRange={[40, 30]}>

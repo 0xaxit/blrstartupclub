@@ -51,6 +51,7 @@ export const showSubtitle = (
 
 export const clearSubtitle = () => {
   window.clearTimeout(timer);
+
   if (current) {
     current = null;
     emit();
@@ -59,8 +60,10 @@ export const clearSubtitle = () => {
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
+
   return () => listeners.delete(listener);
 };
+
 const snapshot = () => current;
 
 export const useSubtitle = (): Subtitle | null =>

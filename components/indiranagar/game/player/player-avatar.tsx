@@ -33,8 +33,10 @@ import type { CharacterAnimation } from "../game-store";
 const BLOB_SIZE = 1.1;
 const SHADOW_TEXTURE_PX = 128;
 const BLOB_OPACITY = 0.5;
+
 // Shadow tint: near-black, a touch cool like the map's lavender shade.
 const SHADOW_COLOR = "#120e16";
+
 // Foot contacts: an ellipse (width x length, m) under each ankle, nudged
 // toward the toes (-z is forward in the body's frame).
 const FOOT_BONES = ["foot_l", "foot_r"] as const;
@@ -42,12 +44,15 @@ const FOOT_WIDTH = 0.3;
 const FOOT_LENGTH = 0.46;
 const FOOT_FORWARD = 0.06;
 const FOOT_OPACITY = 0.78;
+
 // Ankle heights (m above the feet) over which the contact fades out.
 const FOOT_PLANTED = 0.17;
 const FOOT_LIFTED = 0.38;
 const FOOT_LIFT = 0.01;
+
 // Re-render the model at most when speed crosses a half m/s step.
 const SPEED_STEP = 0.5;
+
 // The drawn street sits a few cm above the collision ground (paving bevels,
 // tree pits, kerbs), which hid the old blob entirely. The decals draw in the
 // opaque pass after the street (render order) but before the character
@@ -56,6 +61,7 @@ const SPEED_STEP = 0.5;
 // still never draw over the feet.
 const DECAL_RENDER_ORDER = 1;
 const DECAL_DEPTH_PULL = 0.25;
+
 const DECAL_VERTEX = `#include <project_vertex>
 {
   vec4 pulledClip = projectionMatrix * vec4( mvPosition.xyz * max( 0.0, 1.0 - ${DECAL_DEPTH_PULL.toFixed(3)} / length( mvPosition.xyz ) ), 1.0 );
@@ -65,6 +71,7 @@ const DECAL_VERTEX = `#include <project_vertex>
 // Radial alpha falloffs [radius 0..1, alpha]: the blob is a soft ambient
 // pool, the foot contact a dense core that shows around the sole.
 type Falloff = readonly (readonly [number, number])[];
+
 const BLOB_FALLOFF: Falloff = [
   [0, 1],
   [0.35, 0.78],
@@ -72,6 +79,7 @@ const BLOB_FALLOFF: Falloff = [
   [0.85, 0.06],
   [1, 0],
 ];
+
 const FOOT_FALLOFF: Falloff = [
   [0, 1],
   [0.45, 0.92],
@@ -84,15 +92,19 @@ const createShadowTexture = (falloff: Falloff): CanvasTexture => {
   canvas.width = SHADOW_TEXTURE_PX;
   canvas.height = SHADOW_TEXTURE_PX;
   const ctx = canvas.getContext("2d");
+
   if (ctx) {
     const half = SHADOW_TEXTURE_PX / 2;
     const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
+
     for (const [radius, alpha] of falloff) {
       gradient.addColorStop(radius, `rgba(255, 255, 255, ${alpha})`);
     }
+
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, SHADOW_TEXTURE_PX, SHADOW_TEXTURE_PX);
   }
+
   return new CanvasTexture(canvas);
 };
 
@@ -115,35 +127,44 @@ const createDecalMaterial = (
     opacity,
     toneMapped: false,
   });
+
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <project_vertex>",
       DECAL_VERTEX
     );
   };
+
   material.customProgramCacheKey = () => "player-contact-decal";
+
   return material;
 };
 
 const findFeet = (root: Object3D): Bone[] => {
   const feet: Bone[] = [];
+
   for (const name of FOOT_BONES) {
     const bone = root.getObjectByName(name);
+
     if (bone instanceof Bone) {
       feet.push(bone);
     }
   }
+
   return feet;
 };
 
 const isAttached = (object: Object3D, root: Object3D): boolean => {
   let node: Object3D | null = object;
+
   while (node) {
     if (node === root) {
       return true;
     }
+
     node = node.parent;
   }
+
   return false;
 };
 
@@ -154,15 +175,18 @@ const FootContacts = ({ bodyRef }: { bodyRef: RefObject<Group | null> }) => {
   const contacts = useRef<(Mesh | null)[]>([]);
   const feet = useRef<Bone[]>([]);
   const [texture] = useState(() => createShadowTexture(FOOT_FALLOFF));
+
   const [materials] = useState(() =>
     FOOT_BONES.map(() => createDecalMaterial(texture, 0))
   );
+
   const [geometry] = useState(() => new PlaneGeometry(FOOT_WIDTH, FOOT_LENGTH));
 
   useEffect(
     () => () => {
       geometry.dispose();
       texture.dispose();
+
       for (const material of materials) {
         material.dispose();
       }
@@ -172,29 +196,38 @@ const FootContacts = ({ bodyRef }: { bodyRef: RefObject<Group | null> }) => {
 
   useFrame(() => {
     const body = bodyRef.current;
+
     if (!body) {
       return;
     }
+
     if (
       feet.current.length !== FOOT_BONES.length ||
       !feet.current.every((bone) => isAttached(bone, body))
     ) {
       feet.current = findFeet(body);
     }
+
     const planted = gameStore.player.grounded;
+
     for (const [index, mesh] of contacts.current.entries()) {
       const bone = feet.current[index];
       const material = materials[index];
+
       if (!(mesh && material)) {
         continue;
       }
+
       if (!(bone && planted)) {
         mesh.visible = false;
         continue;
       }
+
       body.worldToLocal(bone.getWorldPosition(footPoint));
+
       const contact =
         1 - MathUtils.smoothstep(footPoint.y, FOOT_PLANTED, FOOT_LIFTED);
+
       mesh.visible = contact > 0.01;
       mesh.position.set(footPoint.x, FOOT_LIFT, footPoint.z - FOOT_FORWARD);
       material.opacity = FOOT_OPACITY * contact;
@@ -284,12 +317,15 @@ export const PlayerAvatar = ({
 }: PlayerAvatarProps) => {
   const { characterId } = useGameState();
   const [texture] = useState(() => createShadowTexture(BLOB_FALLOFF));
+
   const [blobGeometry] = useState(
     () => new PlaneGeometry(BLOB_SIZE, BLOB_SIZE)
   );
+
   const [blobMaterial] = useState(() =>
     createDecalMaterial(texture, BLOB_OPACITY)
   );
+
   const [motion, setMotion] = useState<Motion>({
     animation: "idle",
     speed: 0,
@@ -307,6 +343,7 @@ export const PlayerAvatar = ({
   useFrame(() => {
     const { animation, speed } = gameStore.player;
     const bucket = Math.round(speed / SPEED_STEP) * SPEED_STEP;
+
     if (animation !== motion.animation || bucket !== motion.speed) {
       setMotion({ animation, speed: bucket });
     }

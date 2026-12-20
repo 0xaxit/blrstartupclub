@@ -11,6 +11,7 @@ export const useModelQueue = () => {
   const [loadedIds, setLoadedIds] = useState<ReadonlySet<string>>(
     () => new Set()
   );
+
   const modelQueue = useRef<string[]>([]);
   const mountedModels = useRef(new Set<string>());
   const lastModelStart = useRef(0);
@@ -23,11 +24,13 @@ export const useModelQueue = () => {
     const timer = window.setInterval(() => {
       const now = performance.now();
       const loading = useProgress.getState().active;
+
       if (loading) {
         loadingSince.current ||= now;
       } else {
         loadingSince.current = 0;
       }
+
       if (
         modelQueue.current.length === 0 ||
         now - lastModelStart.current < MODEL_START_GAP_MS ||
@@ -35,14 +38,18 @@ export const useModelQueue = () => {
       ) {
         return;
       }
+
       const id = modelQueue.current.shift();
+
       if (!id || mountedModels.current.has(id)) {
         return;
       }
+
       mountedModels.current.add(id);
       lastModelStart.current = now;
       setLoadedIds((current) => new Set(current).add(id));
     }, MODEL_QUEUE_INTERVAL_MS);
+
     return () => window.clearInterval(timer);
   }, []);
 
@@ -50,15 +57,19 @@ export const useModelQueue = () => {
     if (mountedModels.current.has(id)) {
       return;
     }
+
     const queue = modelQueue.current;
     const previous = queue.indexOf(id);
+
     if (previous !== -1) {
       if (urgent && previous > 0) {
         queue.splice(previous, 1);
         queue.unshift(id);
       }
+
       return;
     }
+
     if (urgent) {
       queue.unshift(id);
     } else {

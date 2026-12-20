@@ -18,9 +18,11 @@ import { DEV_HOOKS } from "../dev-hooks";
 // `profile` and `range` and decide for themselves what to do with them.
 
 export const QUALITY_IDS = ["low", "medium", "high", "ultra"] as const;
+
 export type QualityId = (typeof QUALITY_IDS)[number];
 
 export const DISTANCE_IDS = ["near", "medium", "far", "max"] as const;
+
 export type DistanceId = (typeof DISTANCE_IDS)[number];
 
 export interface QualityProfile {
@@ -238,7 +240,9 @@ const tuneProfile = (
   if (tuning.dpr === null && tuning.shed === 0) {
     return base;
   }
+
   const shed = SHED_LEVELS[tuning.shed] ?? SHED_LEVELS[0];
+
   return {
     ...base,
     characterStep: Math.max(base.characterStep, shed.characterStep),
@@ -253,6 +257,7 @@ const tuneProfile = (
 export const presetDpr = (quality: QualityId): number => {
   const device = globalThis.devicePixelRatio || 1;
   const [min, max] = QUALITY_PROFILES[quality].dpr;
+
   return Math.min(Math.max(device, min), max);
 };
 
@@ -350,21 +355,27 @@ interface Stored {
 const readStored = (): Stored | null => {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+
     if (!raw) {
       return null;
     }
+
     const parsed: unknown = JSON.parse(raw);
+
     if (typeof parsed !== "object" || parsed === null) {
       return null;
     }
+
     const { quality, distance, source } = parsed as {
       quality?: string;
       distance?: string;
       source?: string;
     };
+
     if (!(isQuality(quality) && isDistance(distance))) {
       return null;
     }
+
     return {
       distance,
       quality,
@@ -410,6 +421,7 @@ const partsOf = (snapshot: GraphicsSnapshot): SnapshotParts => ({
 });
 
 let current: GraphicsSnapshot | null = null;
+
 /**
  * The preset the player (or detection) chose, which is what gets stored. A
  * safety step-down changes the live preset for this session only.
@@ -422,6 +434,7 @@ const initial = (): GraphicsSnapshot => {
   const stored = readStored();
   const quality = stored?.quality ?? FALLBACK_QUALITY;
   chosen = quality;
+
   return build({
     decided: stored !== null,
     distance: stored?.distance ?? DEFAULT_DISTANCE[quality],
@@ -435,12 +448,14 @@ const initial = (): GraphicsSnapshot => {
 
 export const getGraphics = (): GraphicsSnapshot => {
   current ??= initial();
+
   return current;
 };
 
 const update = (changes: Partial<SnapshotParts>, persist: boolean): void => {
   const next = build({ ...partsOf(getGraphics()), ...changes });
   current = next;
+
   if (persist) {
     writeStored({
       distance: next.distance,
@@ -448,6 +463,7 @@ const update = (changes: Partial<SnapshotParts>, persist: boolean): void => {
       source: next.source === "user" ? "user" : "detected",
     });
   }
+
   for (const listener of listeners) {
     listener();
   }
@@ -455,6 +471,7 @@ const update = (changes: Partial<SnapshotParts>, persist: boolean): void => {
 
 export const subscribeGraphics = (listener: () => void): (() => void) => {
   listeners.add(listener);
+
   return () => {
     listeners.delete(listener);
   };
@@ -463,9 +480,11 @@ export const subscribeGraphics = (listener: () => void): (() => void) => {
 /** The player picks a preset; its render distance comes with it. */
 export const setQuality = (quality: QualityId): void => {
   const prev = getGraphics();
+
   if (quality === prev.quality) {
     return;
   }
+
   chosen = quality;
   update(
     {
@@ -484,6 +503,7 @@ export const setDistance = (distance: DistanceId): void => {
   if (distance === getGraphics().distance) {
     return;
   }
+
   update({ decided: true, distance, source: "user" }, true);
 };
 
@@ -508,6 +528,7 @@ export const markDecided = (): void => {
   if (getGraphics().decided) {
     return;
   }
+
   update({ decided: true }, true);
 };
 
@@ -520,6 +541,7 @@ export const dismissGraphicsToast = (id: number): void => {
   if (getGraphics().toast?.id !== id) {
     return;
   }
+
   update({ toast: null }, false);
 };
 
@@ -529,6 +551,7 @@ export const dismissGraphicsToast = (id: number): void => {
  */
 export const setGraphicsTuning = (tuning: Partial<GraphicsTuning>): void => {
   const prev = getGraphics().tuning;
+
   const next: GraphicsTuning = {
     dpr: tuning.dpr === undefined ? prev.dpr : tuning.dpr,
     shed: Math.min(
@@ -536,9 +559,11 @@ export const setGraphicsTuning = (tuning: Partial<GraphicsTuning>): void => {
       SHED_LEVELS.length - 1
     ),
   };
+
   if (next.dpr === prev.dpr && next.shed === prev.shed) {
     return;
   }
+
   update({ tuning: next }, false);
 };
 
@@ -552,24 +577,32 @@ export const setGraphicsTuning = (tuning: Partial<GraphicsTuning>): void => {
 export const stepGraphicsDown = (): boolean => {
   const prev = getGraphics();
   const qualityIndex = QUALITY_IDS.indexOf(prev.quality);
+
   if (qualityIndex > 0) {
     const quality = QUALITY_IDS[qualityIndex - 1];
     const floor = DEFAULT_DISTANCE[quality];
+
     const distance =
       DISTANCE_IDS.indexOf(prev.distance) > DISTANCE_IDS.indexOf(floor)
         ? floor
         : prev.distance;
+
     update({ distance, quality, source: "safety", tuning: NO_TUNING }, false);
+
     return true;
   }
+
   const distanceIndex = DISTANCE_IDS.indexOf(prev.distance);
+
   if (distanceIndex > 0) {
     update(
       { distance: DISTANCE_IDS[distanceIndex - 1], source: "safety" },
       false
     );
+
     return true;
   }
+
   return false;
 };
 
@@ -609,6 +642,7 @@ export const exposeGraphicsForTests = (): (() => void) => {
   if (!DEV_HOOKS) {
     return () => null;
   }
+
   window.__graphics = {
     get: getGraphics,
     governor: () => governorReport,
@@ -617,6 +651,7 @@ export const exposeGraphicsForTests = (): (() => void) => {
     stepDown: stepGraphicsDown,
     tune: setGraphicsTuning,
   };
+
   return () => {
     window.__graphics = undefined;
   };

@@ -11,14 +11,17 @@ import type { Landmark } from "./manifest";
 export const COLLIDERS_URL = assetUrl("/indiranagar/colliders.json");
 
 const DECIMETRE = 0.1;
+
 // Grid cell for the broad phase, metres. Houses are ~10–20 m across.
 const GRID_CELL = 16;
 const GRID_KEY_STRIDE = 4096;
 const GRID_KEY_OFFSET = 2048;
 const RESOLVE_ITERATIONS = 4;
+
 // Obstacles whose top is within this of the feet can be stood over (never
 // happens for walls, but keeps a jump over a low stair block possible).
 const TOP_CLEARANCE = 0.05;
+
 // Teleport candidates: distances out from the entrance (metres) and turns
 // off the front axis (radians). The furthest spot with a clear view of the
 // entrance wins, with a penalty for looking at the facade too obliquely.
@@ -27,12 +30,14 @@ const TELEPORT_TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9];
 const TELEPORT_BEST_DISTANCE = 18;
 const TELEPORT_TURN_PENALTY = 6;
 const SIGHT_STEP = 0.5;
+
 // Start the sight line just outside the plot so it doesn't hit the office.
 const SIGHT_ENTRANCE_OFFSET = 1;
 const SPAWN_CLEARANCE = 0.8;
 const EYE_HEIGHT = 1.7;
 const SIGN_LOOK_HEIGHT = 9;
 const MAX_SPAWN_PITCH = 0.38;
+
 // colliders.json landmark "spawn": [x, z] decimetres, then yaw and pitch in radians.
 const SPAWN_FIELDS = 4;
 
@@ -102,14 +107,17 @@ const numberArray = (value: unknown): number[] => {
   if (!(Array.isArray(value) && value.every((n) => typeof n === "number"))) {
     throw new TypeError("colliders: expected an array of numbers");
   }
+
   return value;
 };
 
 const arrays = (record: UnknownRecord, key: string): number[][] => {
   const value = record[key];
+
   if (!Array.isArray(value)) {
     return [];
   }
+
   return value.map(numberArray);
 };
 
@@ -121,16 +129,19 @@ const polygonOf = (pts: Float32Array, top: number, solid = true): Polygon2 => {
   let maxX = -Infinity;
   let minZ = Infinity;
   let maxZ = -Infinity;
+
   for (let i = 0; i < pts.length; i += 2) {
     minX = Math.min(minX, pts[i]);
     maxX = Math.max(maxX, pts[i]);
     minZ = Math.min(minZ, pts[i + 1]);
     maxZ = Math.max(maxZ, pts[i + 1]);
   }
+
   return { maxX, maxZ, minX, minZ, pts, solid, top };
 };
 
 const cellOf = (v: number) => Math.floor(v / GRID_CELL);
+
 const gridKey = (ix: number, iz: number) =>
   (ix + GRID_KEY_OFFSET) * GRID_KEY_STRIDE + (iz + GRID_KEY_OFFSET);
 
@@ -146,6 +157,7 @@ const addToGrid = (
     for (let iz = cellOf(minZ); iz <= cellOf(maxZ); iz += 1) {
       const key = gridKey(ix, iz);
       const bucket = grid.get(key);
+
       if (bucket) {
         bucket.push(index);
       } else {
@@ -159,7 +171,9 @@ const readSpawn = (value: unknown): Pose | undefined => {
   if (!Array.isArray(value) || value.length !== SPAWN_FIELDS) {
     return undefined;
   }
+
   const [x, z, yaw, pitch] = numberArray(value);
+
   return { pitch, x: x * DECIMETRE, yaw, z: z * DECIMETRE };
 };
 
@@ -167,15 +181,20 @@ const parseLandmark = (value: unknown): LandmarkPlot => {
   if (!isRecord(value) || typeof value.id !== "string") {
     throw new TypeError("colliders: bad landmark");
   }
+
   const [fx, fz] = numberArray(value.front);
   const [ex, ez] = numberArray(value.entrance);
+
   const num = (key: string) => {
     const n = value[key];
+
     if (typeof n !== "number") {
       throw new TypeError(`colliders: landmark "${key}" must be a number`);
     }
+
     return n;
   };
+
   return {
     entrance: [ex * DECIMETRE, ez * DECIMETRE],
     front: [fx, fz],
@@ -194,11 +213,14 @@ export const parseColliders = (data: unknown): CollisionWorld => {
   if (!isRecord(data)) {
     throw new TypeError("colliders: root must be an object");
   }
+
   const [minX, minZ, maxX, maxZ] = numberArray(data.bounds).map(
     (v) => v * DECIMETRE
   );
+
   const polygons: Polygon2[] = [];
   const buildings: Float32Array[] = [];
+
   for (const key of ["buildings", "temples", "stairs"]) {
     for (const [height, ...ring] of arrays(data, key)) {
       const pts = metres(ring);
@@ -206,19 +228,24 @@ export const parseColliders = (data: unknown): CollisionWorld => {
       buildings.push(pts);
     }
   }
+
   const water = arrays(data, "water").map(metres);
+
   for (const pts of water) {
     polygons.push(polygonOf(pts, Infinity, false));
   }
+
   const landmarks = Array.isArray(data.landmarks)
     ? data.landmarks.map(parseLandmark)
     : [];
+
   // Plots stop the walker at any height, but the follow camera tests the
   // office GLBs themselves: a plot's low forecourt plinth must not squash
   // the spring arm right where the E prompt lives.
   for (const plot of landmarks) {
     polygons.push(polygonOf(plot.pts, Infinity, false));
   }
+
   const circles = arrays(data, "pillars").map(([x, z, r]) => ({
     r: r * DECIMETRE,
     x: x * DECIMETRE,
@@ -226,10 +253,13 @@ export const parseColliders = (data: unknown): CollisionWorld => {
   }));
 
   const grid = new Map<number, number[]>();
+
   for (const [index, poly] of polygons.entries()) {
     addToGrid(grid, index, poly.minX, poly.maxX, poly.minZ, poly.maxZ);
   }
+
   const circleGrid = new Map<number, number[]>();
+
   for (const [index, { x, z, r }] of circles.entries()) {
     addToGrid(circleGrid, index, x - r, x + r, z - r, z + r);
   }
@@ -259,9 +289,11 @@ export const parseColliders = (data: unknown): CollisionWorld => {
 const loadColliders = async (): Promise<CollisionWorld | null> => {
   try {
     const response = await fetch(COLLIDERS_URL);
+
     if (!response.ok) {
       return null;
     }
+
     return parseColliders(await response.json());
   } catch {
     return null;
@@ -273,6 +305,7 @@ let collidersRequest: Promise<CollisionWorld | null> | null = null;
 /** One request per page load; resolves to null when the file is missing. */
 export const requestColliders = (): Promise<CollisionWorld | null> => {
   collidersRequest ??= loadColliders();
+
   return collidersRequest;
 };
 
@@ -281,17 +314,21 @@ export const requestColliders = (): Promise<CollisionWorld | null> => {
 const pointInPolygon = (pts: Float32Array, x: number, z: number): boolean => {
   let inside = false;
   const n = pts.length;
+
   for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
     const xi = pts[i];
     const zi = pts[i + 1];
     const xj = pts[j];
     const zj = pts[j + 1];
+
     const crosses =
       zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi;
+
     if (crosses) {
       inside = !inside;
     }
   }
+
   return inside;
 };
 
@@ -301,19 +338,23 @@ const closest = { d2: 0, x: 0, z: 0 };
 const closestOnOutline = (pts: Float32Array, x: number, z: number) => {
   closest.d2 = Infinity;
   const n = pts.length;
+
   for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
     const ax = pts[j];
     const az = pts[j + 1];
     const ex = pts[i] - ax;
     const ez = pts[i + 1] - az;
     const len2 = ex * ex + ez * ez;
+
     const t =
       len2 > 0
         ? Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / len2))
         : 0;
+
     const px = ax + ex * t;
     const pz = az + ez * t;
     const d2 = (x - px) ** 2 + (z - pz) ** 2;
+
     if (d2 < closest.d2) {
       closest.d2 = d2;
       closest.x = px;
@@ -336,23 +377,29 @@ const forEachNearbyPolygon = (
 ) => {
   world.stampId += 1;
   const { stampId, stamp, grid, polygons } = world;
+
   for (let ix = cellOf(x - radius); ix <= cellOf(x + radius); ix += 1) {
     for (let iz = cellOf(z - radius); iz <= cellOf(z + radius); iz += 1) {
       const bucket = grid.get(gridKey(ix, iz));
+
       if (!bucket) {
         continue;
       }
+
       for (const index of bucket) {
         if (stamp[index] === stampId) {
           continue;
         }
+
         stamp[index] = stampId;
         const poly = polygons[index];
+
         const overlaps =
           x + radius >= poly.minX &&
           x - radius <= poly.maxX &&
           z + radius >= poly.minZ &&
           z - radius <= poly.maxZ;
+
         if (overlaps) {
           visit(poly);
         }
@@ -373,16 +420,20 @@ const pushOutOfPolygons = (
     if (feetY > poly.top - TOP_CLEARANCE || (solidOnly && !poly.solid)) {
       return;
     }
+
     const inside = pointInPolygon(poly.pts, p.x, p.z);
     closestOnOutline(poly.pts, p.x, p.z);
     const d = Math.sqrt(closest.d2);
+
     if (!inside && d >= radius) {
       return;
     }
+
     // Outward direction: away from the outline when outside, towards it when inside.
     let nx = inside ? closest.x - p.x : p.x - closest.x;
     let nz = inside ? closest.z - p.z : p.z - closest.z;
     const len = Math.hypot(nx, nz);
+
     if (len < 1e-6) {
       nx = 1;
       nz = 0;
@@ -390,10 +441,12 @@ const pushOutOfPolygons = (
       nx /= len;
       nz /= len;
     }
+
     p.x = closest.x + nx * radius;
     p.z = closest.z + nz * radius;
     moved = true;
   });
+
   return moved;
 };
 
@@ -403,6 +456,7 @@ const pushOutOfCircles = (
   radius: number
 ): boolean => {
   let moved = false;
+
   for (let ix = cellOf(p.x - radius); ix <= cellOf(p.x + radius); ix += 1) {
     for (let iz = cellOf(p.z - radius); iz <= cellOf(p.z + radius); iz += 1) {
       for (const index of world.circleGrid.get(gridKey(ix, iz)) ?? []) {
@@ -411,9 +465,11 @@ const pushOutOfCircles = (
         const dz = p.z - c.z;
         const d = Math.hypot(dx, dz);
         const min = c.r + radius;
+
         if (d >= min) {
           continue;
         }
+
         const [nx, nz] = d > 1e-6 ? [dx / d, dz / d] : [1, 0];
         p.x = c.x + nx * min;
         p.z = c.z + nz * min;
@@ -421,6 +477,7 @@ const pushOutOfCircles = (
       }
     }
   }
+
   return moved;
 };
 
@@ -438,10 +495,12 @@ export const resolveCollisions = (
   for (let iteration = 0; iteration < RESOLVE_ITERATIONS; iteration += 1) {
     const hitPolygon = pushOutOfPolygons(world, p, radius, feetY);
     const hitCircle = pushOutOfCircles(world, p, radius);
+
     if (!(hitPolygon || hitCircle)) {
       break;
     }
   }
+
   const { minX, maxX, minZ, maxZ } = world.bounds;
   p.x = Math.min(maxX - radius, Math.max(minX + radius, p.x));
   p.z = Math.min(maxZ - radius, Math.max(minZ + radius, p.z));
@@ -481,6 +540,7 @@ const blocksCamera = (
       blocked = true;
     }
   });
+
   return blocked;
 };
 
@@ -497,18 +557,22 @@ export const clearFraction = (
 ): number => {
   const length = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
   const steps = Math.max(1, Math.ceil(length / step));
+
   for (let i = 1; i <= steps; i += 1) {
     const t = i / steps;
+
     const blocked = blocksCamera(
       world,
       a.x + (b.x - a.x) * t,
       a.y + (b.y - a.y) * t,
       a.z + (b.z - a.z) * t
     );
+
     if (blocked) {
       return (i - 1) / steps;
     }
   }
+
   return 1;
 };
 
@@ -519,6 +583,7 @@ export const isSpotFree = (
   clearance: number
 ): boolean => {
   const { minX, maxX, minZ, maxZ } = world.bounds;
+
   if (
     x < minX + clearance ||
     x > maxX - clearance ||
@@ -527,8 +592,10 @@ export const isSpotFree = (
   ) {
     return false;
   }
+
   const probe = { x, z };
   resolveCollisions(world, probe, clearance, 0);
+
   return Math.hypot(probe.x - x, probe.z - z) < 1e-3;
 };
 
@@ -554,6 +621,7 @@ const insideSolid = (world: CollisionWorld, x: number, z: number): boolean => {
       inside = true;
     }
   });
+
   return inside;
 };
 
@@ -566,12 +634,15 @@ const hasLineOfSight = (
   bz: number
 ): boolean => {
   const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / SIGHT_STEP);
+
   for (let step = 1; step < steps; step += 1) {
     const t = step / steps;
+
     if (insideSolid(world, ax + (bx - ax) * t, az + (bz - az) * t)) {
       return false;
     }
   }
+
   return true;
 };
 
@@ -586,9 +657,11 @@ export const teleportPose = (
   world: CollisionWorld | null
 ): Pose => {
   const plot = world?.landmarks.find(({ id }) => id === landmark.id);
+
   if (plot?.spawn) {
     return { ...plot.spawn };
   }
+
   const [ex, ez] = plot?.entrance ?? [landmark.x, landmark.z];
   const front = plot?.front ?? landmark.view ?? [0, 1];
   const view = landmark.view ?? front;
@@ -597,8 +670,10 @@ export const teleportPose = (
   const bz = front[1] * 0.6 + view[1] * 0.4;
   const blen = Math.hypot(bx, bz) || 1;
   const base: [number, number] = [bx / blen, bz / blen];
+
   const pose = (x: number, z: number): Pose => {
     const distance = Math.hypot(ex - x, ez - z);
+
     return {
       pitch: Math.min(
         MAX_SPAWN_PITCH,
@@ -609,25 +684,32 @@ export const teleportPose = (
       z,
     };
   };
+
   const fallback = pose(
     ex + base[0] * TELEPORT_BEST_DISTANCE,
     ez + base[1] * TELEPORT_BEST_DISTANCE
   );
+
   if (!world) {
     return fallback;
   }
+
   const sx = ex + front[0] * SIGHT_ENTRANCE_OFFSET;
   const sz = ez + front[1] * SIGHT_ENTRANCE_OFFSET;
   let best: { score: number; x: number; z: number } | null = null;
+
   for (const distance of TELEPORT_DISTANCES) {
     for (const turn of TELEPORT_TURNS) {
       const [dx, dz] = rotate(base, turn);
       const x = ex + dx * distance;
       const z = ez + dz * distance;
+
       const score =
         Math.min(distance, TELEPORT_BEST_DISTANCE) -
         Math.abs(turn) * TELEPORT_TURN_PENALTY;
+
       const worthTesting = !best || score > best.score;
+
       if (
         worthTesting &&
         isSpotFree(world, x, z, SPAWN_CLEARANCE) &&
@@ -637,6 +719,7 @@ export const teleportPose = (
       }
     }
   }
+
   return best ? pose(best.x, best.z) : fallback;
 };
 
@@ -649,5 +732,6 @@ export const entranceDistance = (
 ): number => {
   const plot = world?.landmarks.find(({ id }) => id === landmark.id);
   const [ex, ez] = plot?.entrance ?? [landmark.x, landmark.z];
+
   return Math.hypot(x - ex, z - ez);
 };

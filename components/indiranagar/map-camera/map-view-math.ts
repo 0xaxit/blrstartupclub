@@ -44,15 +44,20 @@ export interface LensConfig {
 
 /** Polar angle (from straight down) at the closest zoom: ~44 deg below horizon. */
 export const POLAR_CLOSE = 0.8;
+
 /** Polar angle at the widest zoom: ~55 deg below horizon, like the aerial art. */
 export const POLAR_FAR = 0.6;
+
 /** Street-level-ish: a few buildings fill the screen, facade logos are legible. */
 export const MIN_DISTANCE = 100;
+
 /** Never search past this; the footprint test is what really limits zoom-out. */
 const DISTANCE_SEARCH_MAX = 6000;
 const DISTANCE_SEARCH_STEPS = 28;
+
 /** Keep the visible ground this far inside the manifest bounds (clip edge, fog). */
 export const EDGE_INSET = 6;
+
 /**
  * With the outskirts ring exported the clamp widens past the plate by up to
  * this much per side, keeping OUTSKIRTS_SPARE metres of built ring beyond the
@@ -60,10 +65,12 @@ export const EDGE_INSET = 6;
  */
 const OUTSKIRTS_WIDEN_MAX = 300;
 const OUTSKIRTS_SPARE = 80;
+
 /** Rubber-band zone at the edges, as a fraction of the orbit distance. */
 const RUBBER_PER_DISTANCE = 0.07;
 const RUBBER_MIN = 3;
 const RUBBER_MAX = 45;
+
 /** Rays steeper than this never reach the ground (y-component of the ray). */
 const MIN_RAY_DROP = 1e-3;
 
@@ -74,7 +81,11 @@ const DEG_TO_RAD = Math.PI / 180;
 const widenBy = (plate: number, ring: number, sign: 1 | -1): number =>
   plate +
   sign *
-    MathUtils.clamp(sign * (ring - plate) - OUTSKIRTS_SPARE, 0, OUTSKIRTS_WIDEN_MAX);
+    MathUtils.clamp(
+      sign * (ring - plate) - OUTSKIRTS_SPARE,
+      0,
+      OUTSKIRTS_WIDEN_MAX
+    );
 
 /**
  * The ground the Map camera may show: the plate, or the plate widened into
@@ -101,11 +112,13 @@ export const polarForDistance = (
   maxDistance: number
 ): number => {
   const far = Math.max(maxDistance, MIN_DISTANCE * 1.01);
+
   const t = MathUtils.clamp(
     Math.log(distance / MIN_DISTANCE) / Math.log(far / MIN_DISTANCE),
     0,
     1
   );
+
   return MathUtils.lerp(POLAR_CLOSE, POLAR_FAR, t);
 };
 
@@ -172,6 +185,7 @@ export const poseFor = (
   out.uz = -ca * cp;
   out.tanV = Math.tan((lens.fov * DEG_TO_RAD) / 2);
   out.tanH = out.tanV * lens.aspect;
+
   return out;
 };
 
@@ -187,12 +201,15 @@ export const groundAtNdc = (
   const dx = pose.fx + pose.rx * sx + pose.ux * sy;
   const dy = pose.fy + pose.uy * sy;
   const dz = pose.fz + pose.rz * sx + pose.uz * sy;
+
   if (dy > -MIN_RAY_DROP) {
     return false;
   }
+
   const t = -pose.py / dy;
   out.x = pose.px + dx * t;
   out.z = pose.pz + dz * t;
+
   return true;
 };
 
@@ -207,6 +224,7 @@ const CORNERS = [
 
 const scratchPose = createPose();
 const scratchPoint: GroundPoint = { x: 0, z: 0 };
+
 const scratchView: MapView = {
   azimuth: 0,
   distance: 0,
@@ -241,19 +259,23 @@ export const hardRange = (
   let maxOx = Number.NEGATIVE_INFINITY;
   let minOz = Number.POSITIVE_INFINITY;
   let maxOz = Number.NEGATIVE_INFINITY;
+
   for (const [nx, ny] of CORNERS) {
     if (!groundAtNdc(pose, nx, ny, scratchPoint)) {
       return false;
     }
+
     minOx = Math.min(minOx, scratchPoint.x);
     maxOx = Math.max(maxOx, scratchPoint.x);
     minOz = Math.min(minOz, scratchPoint.z);
     maxOz = Math.max(maxOz, scratchPoint.z);
   }
+
   out.x.min = bounds.minX + EDGE_INSET - minOx;
   out.x.max = bounds.maxX - EDGE_INSET - maxOx;
   out.z.min = bounds.minZ + EDGE_INSET - minOz;
   out.z.max = bounds.maxZ - EDGE_INSET - maxOz;
+
   return true;
 };
 
@@ -274,7 +296,9 @@ const fitsWithRubber = (
   if (!hardRange(bounds, distance, polar, azimuth, lens, searchRange)) {
     return false;
   }
+
   const slack = 2 * rubberBand(distance);
+
   return (
     searchRange.x.max - searchRange.x.min >= slack &&
     searchRange.z.max - searchRange.z.min >= slack
@@ -294,17 +318,21 @@ export const maxDistanceFor = (
 ): number => {
   let low = MIN_DISTANCE;
   let high = DISTANCE_SEARCH_MAX;
+
   if (!fitsWithRubber(bounds, low, POLAR_FAR, azimuth, lens)) {
     return MIN_DISTANCE;
   }
+
   for (let step = 0; step < DISTANCE_SEARCH_STEPS; step += 1) {
     const mid = (low + high) / 2;
+
     if (fitsWithRubber(bounds, mid, POLAR_FAR, azimuth, lens)) {
       low = mid;
     } else {
       high = mid;
     }
   }
+
   return low;
 };
 
@@ -329,15 +357,19 @@ export const rubberAxis = (
 ): number => {
   const softMin = range.min + band;
   const softMax = range.max - band;
+
   if (softMin > softMax) {
     return centreOf(range);
   }
+
   if (raw < softMin) {
     return softMin - band * (1 - Math.exp(-(softMin - raw) / band));
   }
+
   if (raw > softMax) {
     return softMax + band * (1 - Math.exp(-(raw - softMax) / band));
   }
+
   return raw;
 };
 
@@ -349,9 +381,11 @@ export const softAxis = (
 ): number => {
   const softMin = range.min + band;
   const softMax = range.max - band;
+
   if (softMin > softMax) {
     return centreOf(range);
   }
+
   return MathUtils.clamp(value, softMin, softMax);
 };
 
@@ -359,10 +393,12 @@ export const softAxis = (
 export const angleDelta = (from: number, to: number): number => {
   const full = Math.PI * 2;
   let delta = (to - from) % full;
+
   if (delta > Math.PI) {
     delta -= full;
   } else if (delta < -Math.PI) {
     delta += full;
   }
+
   return delta;
 };
