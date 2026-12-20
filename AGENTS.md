@@ -127,7 +127,7 @@ Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -144,3 +144,11 @@ These apply to all work on the Bengaluru / Indiranagar 3D map (Blender + three.j
 1. **Logos must be correct.** Every office or shop sign uses the official logo, fetched from the internet (brand-asset repos, company websites). Do not approximate a brand with generic text. If an official asset or font is unavailable or commercially licensed, say so and name the stand-in.
 2. **Heavy work runs on the Linux box `m071`** via `ssh m071`: Blender builds, Cycles renders, GLB exports, OSM processing and asset downloads. It has an RTX 3090 and 60 GB RAM; Blender is at `~/opt/blender`.
 3. **Parallelise with subagents.** Split the map into independent modules (one landmark or prop set each) and build them concurrently, then integrate.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
