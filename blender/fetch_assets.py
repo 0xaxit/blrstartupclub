@@ -27,6 +27,7 @@ MODELS = [
     "shrub_03",
     "shrub_02",
     "jacaranda_tree",
+    "cement_bag",
 ]
 
 # texture id -> maps to fetch (Poly Haven map keys)
