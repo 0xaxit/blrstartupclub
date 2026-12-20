@@ -283,8 +283,10 @@ export const attributionText = (assets: AssetEntry[], pageUrl: string) => {
   ];
 
   for (const [id, info] of Object.entries(LICENCES)) {
+    const label = info.label === info.short ? "" : ` (${info.label})`;
+
     lines.push(
-      `  ${info.short}: ${info.label}. ${info.summary}${info.url ? ` ${info.url}` : ""}`
+      `  ${info.short}${label}: ${info.summary}${info.url ? ` ${info.url}` : ""}`
     );
 
     if (id === "trademark") {
