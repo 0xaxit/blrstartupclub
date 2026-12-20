@@ -27,7 +27,15 @@ export const metadata: Metadata = {
   title: "Assets — Indiranagar in 3D",
 };
 
+// Read only while the page is prerendered at build time, so these reads must
+// not pull the project into the server bundle's file trace.
 const ROOT = process.cwd();
+
+// Turbopack reads its ignore marker only inside the call.
+const projectPath = (...parts: string[]) =>
+  // oxlint-disable-next-line eslint/no-inline-comments
+  path.join(/* turbopackIgnore: true */ ROOT, ...parts);
+
 const LOGO_FOLDERS = ["indiranagar/logos", "indiranagar/jobs"];
 const LICENCE_FILES = ["LICENSE-ASSETS.md", "TRADEMARKS.md"];
 
@@ -49,7 +57,7 @@ const entry = (
 const readLogos = async () => {
   const folders = await Promise.all(
     LOGO_FOLDERS.map(async (folder) => {
-      const names = await readdir(path.join(ROOT, "public", folder));
+      const names = await readdir(projectPath("public", folder));
 
       return Promise.all(
         names
@@ -57,7 +65,7 @@ const readLogos = async () => {
           .toSorted()
           .map(async (name) => {
             const assetPath = `${folder}/${name}`;
-            const info = await stat(path.join(ROOT, "public", assetPath));
+            const info = await stat(projectPath("public", assetPath));
 
             return entry(assetPath, info.size, "site");
           })
@@ -72,7 +80,7 @@ const readLicenceFiles = () =>
   Promise.all(
     LICENCE_FILES.map(async (name) => ({
       name,
-      text: await readFile(path.join(ROOT, name), "utf-8"),
+      text: await readFile(projectPath(name), "utf-8"),
     }))
   );
 
