@@ -488,7 +488,7 @@ export const AssetBrowser = ({
     <>
       <section
         aria-label="Filter assets"
-        className="bg-chip sticky top-0 z-10 -mx-4 flex flex-col gap-3 px-4 py-3 shadow-sm backdrop-blur sm:mx-0 sm:rounded-2xl"
+        className="bg-background/95 ring-foreground/10 sticky top-0 z-10 -mx-4 flex flex-col gap-3 px-4 py-3 shadow-sm ring-1 backdrop-blur sm:mx-0 sm:rounded-2xl"
       >
         <div className="flex flex-wrap items-center gap-3">
           <label className="sr-only" htmlFor="asset-search">
@@ -498,7 +498,7 @@ export const AssetBrowser = ({
             className={`bg-background/70 ring-foreground/10 min-w-0 flex-1 basis-56 rounded-full px-4 py-2 text-sm ring-1 ${focusRing}`}
             id="asset-search"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name, folder or licence"
+            placeholder="Search files or licences"
             type="search"
             value={query}
           />
