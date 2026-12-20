@@ -3,10 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 
-import type { Landmark } from "./manifest";
-
 interface RenderDialogProps {
-  landmark: Landmark;
+  landmark: { name: string };
   src: string;
   onClose: () => void;
 }

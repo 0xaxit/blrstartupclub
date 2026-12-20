@@ -2,7 +2,7 @@
 // Publishes the large runtime assets to Cloudflare R2, or pulls them back for
 // local development.
 //
-//   node scripts/upload-assets.mjs [--bucket NAME] [--version v1]   upload public/ assets
+//   node scripts/upload-assets.mjs [--bucket NAME] [--version v2]   upload public/ assets
 //   node scripts/upload-assets.mjs --pull [--base URL]              download into public/
 //
 // Upload uses `npx wrangler r2 object put` (run `npx wrangler login` first)
@@ -25,7 +25,7 @@ const LOCK = path.join(ROOT, "scripts", "assets.lock.json");
 // Served from R2: everything under these public/ folders.
 const ASSET_DIRS = ["indiranagar", "real"];
 // Small brand logos for the job board stay in public/ and in git.
-const KEEP_LOCAL = ["indiranagar/jobs/"];
+const KEEP_LOCAL = ["indiranagar/jobs/", "indiranagar/logos/"];
 
 const CONTENT_TYPES = {
   ".glb": "model/gltf-binary",
@@ -73,7 +73,7 @@ const upload = async () => {
     "--bucket",
     process.env.R2_BUCKET ?? "blrstartupclub-assets"
   );
-  const version = flag("--version", "v1");
+  const version = flag("--version", "v2");
   const files = [];
   for (const asset of await listAssets()) {
     const absolute = path.join(PUBLIC_DIR, asset);

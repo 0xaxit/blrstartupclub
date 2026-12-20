@@ -35,10 +35,14 @@ import random
 import bpy
 from mathutils import Vector
 
+from pathlib import Path
+
 from kit import parts
+from landmarks import _hero
 from props import people_vehicles as pv
 
 FOOTPRINT = (22.0, 22.0)
+HERO_SIGNS = Path(__file__).resolve().parent.parent / "signs" / "paperandpie"
 
 # ------------------------------------------------------------ layout ---
 PLOT_FRONT = -FOOTPRINT[1] / 2
@@ -779,13 +783,54 @@ def _second_floor(kit, rng):
 
 
 def _roof(kit):
+    _hero.materials(kit)
     z = ROOF_TOP
-    for i, x in enumerate((-7.5, -6.4, -5.3, 4.0)):
-        parts.ac_unit(x, 8.5, z, size=0.9, seed=i)
-    parts.sintex(6.8, 7.8, z)
-    kit.box("paperandpie_white", -2.0, 5.0, z, 1.5, 9.8, z + 2.5)  # stair headroom
-    kit.box("concrete", -2.1, 4.9, z + 2.5, 1.6, 9.9, z + 2.62)
-    parts.grey_tank(-0.3, 7.4, z + 2.62, r=0.6, h=1.0)
+    olive = _hero.paint(kit, "pp_olive", "#5B6B2E")
+    cream = _hero.paint(kit, "pp_cream", "#F2E9D2")
+    deep = _hero.paint(kit, "pp_deep", "#46531F")
+    _hero.wrap_band(kit, XL, Y2 - 0.6, XR, YB, ROOF_TOP, PARAPET_TOP, olive, proud=0.1)  # olive crown
+    # utilities on the narrow strip between the pavilion and the roof panel
+    for i, y in enumerate((-5.4, -4.3, -3.2)):
+        parts.ac_unit(-2.9, y, z, size=0.9, seed=i)
+    parts.sintex(-3.0, 8.4, z)
+    kit.box("hero_brick", -7.6, 6.3, z, -4.9, 9.6, z + 2.4)  # stair headroom in brick
+    kit.box(cream, -7.7, 6.2, z + 2.4, -4.8, 9.7, z + 2.55)
+
+    # glass orangery pavilion on the far half: brick plinth, olive frame, scalloped cream cornice
+    ax0, ax1, ay0, ay1 = -7.4, -3.7, -5.2, 5.0
+    kit.box("hero_brick", ax0, ay0, z, ax1, ay1, z + 0.9)
+    kit.box("hero_glass_dark", ax0 + 0.05, ay0 + 0.05, z + 0.9, ax1 - 0.05, ay1 - 0.05, z + 3.6)
+    n = 6
+    for k in range(n + 1):
+        y = ay0 + (ay1 - ay0) * k / n
+        kit.box(olive, ax0 - 0.08, y - 0.1, z + 0.9, ax1 + 0.08, y + 0.1, z + 3.6)
+    for x in (ax0, (ax0 + ax1) / 2, ax1):
+        kit.box(olive, x - 0.1, ay0 - 0.05, z + 0.9, x + 0.1, ay1 + 0.05, z + 3.6)
+    kit.box(olive, ax0 - 0.3, ay0 - 0.3, z + 3.6, ax1 + 0.3, ay1 + 0.3, z + 3.95)
+    ns = 12
+    for k in range(ns):
+        y = ay0 - 0.3 + (ay1 - ay0 + 0.6) * (k + 0.5) / ns
+        kit.cyl(cream if k % 2 else olive, ax1 + 0.3, y, z + 3.5, 0.42, 0.45, segs=10, axis="X")
+    kit.box(deep, ax0 - 0.1, ay0, z + 3.95, ax1 + 0.1, ay1, z + 4.3)
+    kit.box(cream, ax0 + 0.6, ay0 + 0.6, z + 4.3, ax1 - 0.6, ay1 - 0.6, z + 4.4)
+    _hero.planter_box(kit, ax1 + 0.1, ay0, ax1 + 0.9, ay1, z, h=0.5, mat=olive, seed=3)
+
+    # striped cafe awning over the camera-side (+x) crown face, with a brick band below it
+    kit.box("hero_brick", XR, Y2 - 0.6, F2, XR + 0.08, YB, ROOF - 1.4)
+    ny = 16
+    for k in range(ny):
+        y = Y2 - 0.6 + (YB - Y2 + 0.6) * (k + 0.5) / ny
+        w = (YB - Y2 + 0.6) / ny - 0.02
+        kit.segment(cream if k % 2 else olive, (XR, y, ROOF - 0.3), (XR + 1.7, y, ROOF - 1.35), w, 0.07)
+    kit.box(cream, XR + 1.62, Y2 - 0.6, ROOF - 1.45, XR + 1.74, YB, ROOF - 1.15)
+
+    # roof: the full lockup ONCE, white on olive inside a thick cream border
+    kit.box(cream, -2.0, -6.2, z + 0.02, 7.9, 9.8, z + 0.08)
+    kit.box(olive, -1.1, -5.3, z + 0.08, 7.0, 8.9, z + 0.12)
+    _hero.roof_logo(kit, HERO_SIGNS / "hero_logo_white.png", 2.95, 1.8, 7.0, 13.6, z + 0.12)
+    # far-edge board: the emblem alone, big, standing above the pavilion
+    _hero.roof_sign(kit, HERO_SIGNS / "hero_emblem_white.png", -7.9, 0.0, z, 6.4, legs=4.2,
+                    panel=olive, frame=deep, pad=0.5, tilt_deg=20.0)
 
 
 # ------------------------------------------------------------- planting ---

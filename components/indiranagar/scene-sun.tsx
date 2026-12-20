@@ -12,23 +12,43 @@ import { mapFrame, useViewFocus } from "./scene-view";
 import type { ViewFocus } from "./scene-view";
 import { toonSunRadiance } from "./toon-materials";
 
-// Late-morning Bengaluru: warm white sun ~45 deg up from the south-west, so
-// the camera-facing (south) walls are lit and shadows fall up-right,
-// parallel to the Purple Line, like plate B.
-const SUN_COLOR = "#fff0da";
-const SUN_INTENSITY = 3.1;
-const SUN_BEARING = MathUtils.degToRad(235);
-const SUN_ELEVATION = MathUtils.degToRad(45);
-const SUN_DIRECTION = new Vector3(
-  Math.sin(SUN_BEARING) * Math.cos(SUN_ELEVATION),
-  Math.sin(SUN_ELEVATION),
-  -Math.cos(SUN_BEARING) * Math.cos(SUN_ELEVATION)
-);
+// Realistic (Map default): a warm, low golden-hour key against the cool sky
+// fill in indiranagar-scene.tsx, with crisp PCF edges like a sharp aerial.
+const SUN_COLOR = "#ffe4c2";
+const SUN_INTENSITY = 4.5;
+const SUN_SHADOW_RADIUS = 1.2;
+const GHIBLI_SHADOW_RADIUS = 1;
+
+interface SunBasis {
+  direction: Vector3;
+  /** The shadow camera's screen axes (it looks down -direction, world up). */
+  axisX: Vector3;
+  axisY: Vector3;
+}
+
+const sunBasis = (bearingDeg: number, elevationDeg: number): SunBasis => {
+  const bearing = MathUtils.degToRad(bearingDeg);
+  const elevation = MathUtils.degToRad(elevationDeg);
+  const direction = new Vector3(
+    Math.sin(bearing) * Math.cos(elevation),
+    Math.sin(elevation),
+    -Math.cos(bearing) * Math.cos(elevation)
+  );
+  const axisX = new Vector3(0, 1, 0).cross(direction).normalize();
+  const axisY = direction.clone().cross(axisX).normalize();
+  return { axisX, axisY, direction };
+};
+
+// Ghibli / Explore: late-morning sun ~45 deg up from the south-west, so the
+// south walls are lit and shadows fall parallel to the Purple Line.
+const GHIBLI_SUN = sunBasis(235, 45);
+// Realistic Map: the Map camera looks north-east, so a sun from the
+// west-north-west lights the camera's left, rakes the facing walls and throws
+// long-ish shadows toward the lower right, like the reference aerial.
+const REAL_SUN = sunBasis(292, 31);
 const SUN_DISTANCE_PER_SPAN = 1.5;
-// The shadow camera looks down -SUN_DIRECTION with world up, so its screen
-// axes are fixed; texel snapping happens along these, not along world X/Z.
-const SHADOW_AXIS_X = new Vector3(0, 1, 0).cross(SUN_DIRECTION).normalize();
-const SHADOW_AXIS_Y = SUN_DIRECTION.clone().cross(SHADOW_AXIS_X).normalize();
+// The shadow camera's screen axes are fixed per sun; texel snapping happens
+// along them (SunBasis), not along world X/Z.
 // The shadow frustum follows the orbit target and tracks the visible ground,
 // capped at the whole plate, so texels stay small at every zoom.
 const SHADOW_EXTENT_PER_METRE = 0.45;
@@ -103,6 +123,7 @@ interface ShadowPlacement {
   /** A move or clock tick is waiting for the cadence to allow a redraw. */
   pending: boolean;
   placed: boolean;
+  sun: SunBasis | null;
 }
 
 // Re-centres the frustum onto whole shadow texels in the light's image plane
@@ -111,14 +132,15 @@ interface ShadowPlacement {
 // changed size. Returns true when the placement changed and the map must be
 // redrawn.
 const recentre = (
+  sun: SunBasis,
   placement: ShadowPlacement,
   focus: Vector3,
   extent: number,
   mapSize: number,
   recenterFraction: number
 ): boolean => {
-  const fx = focus.dot(SHADOW_AXIS_X);
-  const fy = focus.dot(SHADOW_AXIS_Y);
+  const fx = focus.dot(sun.axisX);
+  const fy = focus.dot(sun.axisY);
   const reach = extent * recenterFraction;
   const resized = placement.extent !== extent || placement.mapSize !== mapSize;
   const drifted =
@@ -140,6 +162,7 @@ const recentre = (
 // the bias) never shift as the focus slides over ground at different
 // distances from the sun.
 const placeShadowCamera = (
+  sun: SunBasis,
   x: number,
   y: number,
   sunDepth: number,
@@ -148,10 +171,10 @@ const placeShadowCamera = (
 ) => {
   position
     .set(0, 0, 0)
-    .addScaledVector(SHADOW_AXIS_X, x)
-    .addScaledVector(SHADOW_AXIS_Y, y)
-    .addScaledVector(SUN_DIRECTION, sunDepth);
-  target.copy(position).addScaledVector(SUN_DIRECTION, -1);
+    .addScaledVector(sun.axisX, x)
+    .addScaledVector(sun.axisY, y)
+    .addScaledVector(sun.direction, sunDepth);
+  target.copy(position).addScaledVector(sun.direction, -1);
 };
 
 export const Sun = ({
@@ -170,6 +193,7 @@ export const Sun = ({
     mapSize: 0,
     pending: false,
     placed: false,
+    sun: null,
     x: 0,
     y: 0,
   });
@@ -184,7 +208,8 @@ export const Sun = ({
     };
   });
   // The light sits sunDistance up-sun of the map centre's depth plane.
-  const sunDepth = center.dot(SUN_DIRECTION) + sunDistance;
+  const sun = mapStyle === "ghibli" ? GHIBLI_SUN : REAL_SUN;
+  const sunDepth = center.dot(sun.direction) + sunDistance;
 
   useFrame(({ camera, clock }) => {
     const light = lightRef.current;
@@ -217,7 +242,13 @@ export const Sun = ({
       shadowCamera.bottom = -extent;
       shadowCamera.updateProjectionMatrix();
     }
+    // A style switch swaps the sun: force a re-placement.
+    if (placement.sun !== sun) {
+      placement.sun = sun;
+      placement.placed = false;
+    }
     const moved = recentre(
+      sun,
       placement,
       focus.target,
       extent,
@@ -226,6 +257,7 @@ export const Sun = ({
     );
     if (moved) {
       placeShadowCamera(
+        sun,
         placement.x,
         placement.y,
         sunDepth,
@@ -265,6 +297,9 @@ export const Sun = ({
       shadow-camera-near={1}
       shadow-mapSize={[initialShadowMap, initialShadowMap]}
       shadow-normalBias={0.05}
+      shadow-radius={
+        mapStyle === "ghibli" ? GHIBLI_SHADOW_RADIUS : SUN_SHADOW_RADIUS
+      }
     />
   );
 };

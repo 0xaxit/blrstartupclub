@@ -109,7 +109,9 @@ LANDMARKS = [  # id, original plate px spot (kept as "point"), footprint at 1x (
     {"id": "araku", "px": (600, 480), "fp": (16.0, 22.0), "kind": "hotspot"},
 ]
 HOTSPOT_SCALE = 1.8
-HOTSPOT_SCALES = {"paperandpie": 1.5, "mtr": 1.5, "toit": 1.4, "araku": 1.4}  # tightest frontage: smaller so both east-side cafes fit
+HOTSPOT_SCALES = {"rameshwaram": 1.9, "paperandpie": 1.8, "mtr": 1.6, "toit": 1.4, "araku": 1.4}
+# Largest set that still fits (2026-10-08 search): 2.0+ on the east side leaves Paper & Pie no spot, and
+# the west frontage is depth-limited by 6th Main (Toit fails above 1.4 even with NUDGE_MAX 14).
 LANDMARK_PAD = 3.0
 # Hero offices are built at LANDMARK_SCALE x their module footprint (district.py LANDMARK_SCALE).
 LANDMARK_SCALE = 3.0

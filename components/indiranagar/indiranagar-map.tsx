@@ -1,7 +1,6 @@
 "use client";
 
-import { useProgress } from "@react-three/drei";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { buildAvenueRoute } from "./explore-avenue";
 import { requestColliders } from "./explore-colliders";
@@ -24,50 +23,13 @@ import type { Manifest } from "./manifest";
 import { MapNotice } from "./map-notice";
 import { DEFAULT_MAP_STYLE } from "./map-style";
 import type { MapStyle } from "./map-style";
-import { RenderDialog } from "./render-dialog";
-import { StyleControls } from "./style-controls";
+import { buildMapItems } from "./map-ui/map-items";
+import { MapOverlay } from "./map-ui/map-overlay";
+import { TopBar } from "./map-ui/top-bar";
+import type { ViewMode } from "./map-ui/top-bar";
+import { useEscapeToClose } from "./map-ui/use-escape-to-close";
+import { useModelQueue } from "./map-ui/use-model-queue";
 import { useManifest } from "./use-manifest";
-
-type ViewMode = "map" | "explore";
-
-const MODEL_QUEUE_INTERVAL_MS = 250;
-const MODEL_START_GAP_MS = 800;
-const MODEL_LOAD_PATIENCE_MS = 8000;
-
-const MODES: { id: ViewMode; label: string }[] = [
-  { id: "map", label: "Map" },
-  { id: "explore", label: "Explore" },
-];
-
-const ModeToggle = ({
-  mode,
-  onChange,
-}: {
-  mode: ViewMode;
-  onChange: (mode: ViewMode) => void;
-}) => (
-  <div
-    aria-label="View mode"
-    className="bg-chip absolute top-3 right-3 z-30 flex gap-1 rounded-full p-1 shadow-sm backdrop-blur sm:top-6 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
-    role="group"
-  >
-    {MODES.map(({ id, label }) => (
-      <button
-        aria-pressed={mode === id}
-        className={`focus-visible:ring-ochre rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-          mode === id
-            ? "bg-foreground text-background"
-            : "text-foreground hover:bg-chip-hover"
-        }`}
-        key={id}
-        onClick={() => onChange(id)}
-        type="button"
-      >
-        {label}
-      </button>
-    ))}
-  </div>
-);
 
 const isCoarsePointer = () => window.matchMedia("(pointer: coarse)").matches;
 
@@ -118,67 +80,12 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
   // undefined until colliders.json has been asked for and settled.
   const [world, setWorld] = useState<CollisionWorld | null | undefined>();
   const { phase } = useExploreState(exploreStore);
+  const items = useMemo(() => buildMapItems(manifest), [manifest]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<LandmarkView>("live");
   const [mapStyle, setMapStyle] = useState<MapStyle>(DEFAULT_MAP_STYLE);
   const [painterly, setPainterly] = useState(true);
-  const [loadedIds, setLoadedIds] = useState<ReadonlySet<string>>(
-    () => new Set()
-  );
-  const modelQueue = useRef<string[]>([]);
-  const mountedModels = useRef(new Set<string>());
-  const lastModelStart = useRef(0);
-  const loadingSince = useRef(0);
-
-  // React can receive focus, hover and camera-proximity requests in the same
-  // frame. Mount one GLB at a time so its parse and scene preparation get a
-  // chance to finish before the next starts.
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      const loading = useProgress.getState().active;
-      if (loading) {
-        loadingSince.current ||= now;
-      } else {
-        loadingSince.current = 0;
-      }
-      if (
-        modelQueue.current.length === 0 ||
-        now - lastModelStart.current < MODEL_START_GAP_MS ||
-        (loading && now - loadingSince.current < MODEL_LOAD_PATIENCE_MS)
-      ) {
-        return;
-      }
-      const id = modelQueue.current.shift();
-      if (!id || mountedModels.current.has(id)) {
-        return;
-      }
-      mountedModels.current.add(id);
-      lastModelStart.current = now;
-      setLoadedIds((current) => new Set(current).add(id));
-    }, MODEL_QUEUE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const requestLandmark = useCallback((id: string, urgent = false) => {
-    if (mountedModels.current.has(id)) {
-      return;
-    }
-    const queue = modelQueue.current;
-    const previous = queue.indexOf(id);
-    if (previous !== -1) {
-      if (urgent && previous > 0) {
-        queue.splice(previous, 1);
-        queue.unshift(id);
-      }
-      return;
-    }
-    if (urgent) {
-      queue.unshift(id);
-    } else {
-      queue.push(id);
-    }
-  }, []);
+  const { loadedIds, requestLandmark } = useModelQueue();
 
   const selectLandmark = (id: string) => {
     requestLandmark(id, true);
@@ -242,27 +149,25 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
     exploreStore.play();
   };
 
+  const visitInExplore = async (id: string) => {
+    requestLandmark(id, true);
+    setSelectedId(id);
+    setView("live");
+    await enterExplore();
+    // Spawns at the entrance (offices: in front of the door); applied once the
+    // player has mounted.
+    exploreStore.teleport(id);
+  };
+
   const exploring = mode === "explore";
   const exploreReady = exploring && world !== undefined;
   const showPanel = !exploring || !(exploreStore.touch || phase === "playing");
   const exploreConfig = exploreReady
     ? { spawnId: selectedId, store: exploreStore, world: world ?? null }
     : null;
-  const hintClass = exploring ? "" : "sm:block";
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      // The render dialog handles its own Escape.
-      if (event.key === "Escape" && view === "live") {
-        setSelectedId(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view]);
+  useEscapeToClose(view === "live", () => setSelectedId(null));
 
-  const selected =
-    manifest.landmarks.find(({ id }) => id === selectedId) ?? null;
-  const renderSrc = selected?.render;
+  const selected = items.find(({ id }) => id === selectedId) ?? null;
 
   return (
     <GameProvider
@@ -281,25 +186,28 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
         painterly={painterly}
         selectedId={selectedId}
       />
-      <ModeToggle mode={mode} onChange={changeMode} />
+      <TopBar mode={mode} onChange={changeMode} />
       {exploring ? null : (
-        <StyleControls
+        <MapOverlay
+          onClose={showOverview}
           onPainterlyChange={setPainterly}
           onStyleChange={setMapStyle}
+          onVisit={visitInExplore}
+          onViewChange={setView}
           mapStyle={mapStyle}
           painterly={painterly}
+          placeholder={manifest.placeholder === true}
+          selected={selected}
+          view={view}
         />
       )}
       {showPanel ? (
         <LandmarkPanel
           exploring={exploring}
-          landmarks={manifest.landmarks}
-          onOverview={showOverview}
+          items={items}
           onPreload={requestLandmark}
           onSelect={exploring ? teleportFromPanel : selectLandmark}
-          onViewChange={setView}
-          selected={exploring ? null : selected}
-          view={view}
+          selectedId={exploring ? null : selectedId}
         />
       ) : null}
       {exploring ? (
@@ -313,23 +221,6 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
       ) : null}
       <GameOverlayLayer />
       <GraphicsToast />
-      <p
-        className={`text-muted pointer-events-none absolute bottom-6 left-6 z-20 hidden max-w-sm text-xs leading-5 ${hintClass}`}
-      >
-        Drag to pan · right-drag to orbit · scroll to zoom
-        {manifest.placeholder ? (
-          <span className="block">
-            Placeholder massing — the Blender export lands here soon.
-          </span>
-        ) : null}
-      </p>
-      {selected && renderSrc && view === "render" ? (
-        <RenderDialog
-          landmark={selected}
-          onClose={() => setView("live")}
-          src={renderSrc}
-        />
-      ) : null}
     </GameProvider>
   );
 };

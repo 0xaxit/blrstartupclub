@@ -15,6 +15,8 @@ from mathutils import Matrix, Vector
 
 from kit import parts
 
+from landmarks import _hero
+
 FOOTPRINT = (12.0, 10.5)
 
 # plan
@@ -250,9 +252,38 @@ def display_cube(kit, cx, cy, base_h, size, case_mat, balls, rng):
     suitcase(kit, case_mat, cx, cy + 0.05, case_z, 0.46, 0.27, 0.6, rot=rng.uniform(-12, 12), ribs=4)
 
 
+def crown(kit):
+    """Big black sign band standing on the grey volume's -x roof edge with the official white wordmark."""
+    y0, y1 = Y0 - 0.25 - 0.06, Y1 + 0.04
+    z0, z1 = GTOP - 0.12, GTOP + 3.2
+    xo = X0 - 0.12
+    kit.box("hero_paint_black", xo, y0, z0, X0 + 0.45, y1, z1)
+    kit.box("hero_coping", xo - 0.04, y0 - 0.04, z1, X0 + 0.49, y1 + 0.04, z1 + 0.08)
+    kit.box("hero_coping", xo - 0.04, y0 - 0.04, z0 + 0.35, xo, y1 + 0.04, z0 + 0.43)
+    # mullion-like uprights on the band
+    for yy in (y0 + 0.3, y1 - 0.3):
+        kit.box("hero_mullion_dark", xo - 0.05, yy - 0.08, z0 + 0.43, xo, yy + 0.08, z1)
+    kit.box("mokobara_yellow", xo - 0.06, y0, z0 + 0.8, xo, y1, z0 + 1.15)
+    kit.box("mokobara_yellow", xo - 0.06, y0, z1 - 0.7, xo, y1, z1 - 0.4)
+    kit.box("hero_paint_white", xo - 0.06, y0, z0 + 1.45, xo, y1, z0 + 2.15)
+    # brand bands + piers on the grey camera face
+    kit.box("hero_paint_black", X0 - 0.1, y0, 3.62, X0, y1, 4.25)
+    kit.box("hero_paint_white", X0 - 0.12, y0, 3.55, X0, y1, 3.62)
+    for yy in (y0, Y0 + 3.95, y1):
+        kit.box("hero_paint_black", X0 - 0.1, yy - 0.2, FLOOR, X0, yy + 0.2, 3.62)
+
+
+def roof_branding(kit):
+    """Dark wordmark on a white painted panel on the near half of the louvre roof."""
+    kit.box("hero_paint_white", -2.85, -3.9, ROOF, 1.05, 4.55, ROOF + 0.08)
+    _hero.roof_logo(kit, kit.sign("hero_logo_white.png", "mokobara"), -0.9, 0.325, 3.3, 7.7, ROOF + 0.08,
+                    panel="hero_paint_black", pad=0.45, panel_h=0.06)
+
+
 # -------------------------------------------------------------- build ---
 def build(kit):
     _materials(kit)
+    _hero.materials(kit)
     rng = random.Random(1126)
     box = kit.box
 
@@ -349,9 +380,31 @@ def build(kit):
     box("mokobara_clad", GX1, Y1 - 0.2, ROOF, X1 + OVER, Y1, ROOF + 0.3)
     for i, (ax, ay) in enumerate(((X0 + 0.3, Y1 - 1.3), (X0 + 1.3, Y1 - 1.3), (X0 + 0.3, Y1 - 2.4))):
         parts.ac_unit(ax, ay, GTOP + 0.06, size=0.82, seed=i)
-    parts.grey_tank(3.6, 2.9, ROOF, r=0.62, h=1.25)
-    suitcase(kit, "mokobara_yellow", 1.4, 0.4, ROOF, 2.3, 1.3, 3.1, rot=0, ribs=7, handle=0.85, segs=4,
+    parts.grey_tank(5.0, 4.0, ROOF, r=0.55, h=1.1)
+    # plinth + giant cabin case, broad face turned to the Map camera side (-x)
+    box("mokobara_louvre", 2.4, -3.8, ROOF, 5.7, 4.0, ROOF + 0.45)
+    cx, cy, cw, cd, ch = 4.1, 0.1, 6.0, 2.8, 6.8
+    zb = ROOF + 0.45 + 0.75
+    suitcase(kit, "mokobara_yellow", cx, cy, zb, cw, cd, ch, rot=-90, ribs=0, handle=2.4, segs=4, wheels=False,
              trim="paint_black")
+    fx = cx - cd / 2
+    for k in (-2.6, -1.75, -0.9, 0.9, 1.75, 2.6):  # raised vertical shell ribs
+        box("mokobara_yellow", fx - 0.16, cy + k - 0.17, zb + 0.35, fx, cy + k + 0.17, zb + ch - 0.35)
+        box("paint_black", fx - 0.17, cy + k - 0.03, zb + 0.35, fx - 0.15, cy + k + 0.03, zb + ch - 0.35)
+    for zz in (zb + 0.25, zb + ch - 0.45):  # top / bottom bands
+        box("paint_black", fx - 0.18, cy - cw / 2 + 0.2, zz, fx, cy + cw / 2 - 0.2, zz + 0.2)
+    for sy in (-1, 1):  # chunky spinner wheels
+        for sx in (-1, 1):
+            wx, wy = cx + sx * (cd / 2 - 0.5), cy + sy * (cw / 2 - 0.55)
+            box("paint_black", wx - 0.4, wy - 0.4, zb - 0.3, wx + 0.4, wy + 0.4, zb + 0.05)
+            kit.cyl("rubber", wx, wy - 0.3, zb - 0.55, 0.42, 0.6, segs=14, axis="Y")
+    _hero.facade_logo(kit, kit.sign("hero_logo_dark.png", "mokobara"), (fx - 0.2, cy + 2.4), (fx - 0.2, cy - 2.4),
+                      (-1, 0, 0), zb + ch * 0.55, 4.8, 1.2, offset=0.0, emission=0.0)
+    box("paint_black", cx - 0.6, cy - cw / 2 - 0.3, zb + ch * 0.42, cx + 0.6, cy - cw / 2, zb + ch * 0.46)
+    box("paint_black", cx - 0.6, cy - cw / 2 - 0.3, zb + ch * 0.62, cx + 0.6, cy - cw / 2, zb + ch * 0.66)
+    box("paint_black", cx - 0.6, cy - cw / 2 - 0.3, zb + ch * 0.42, cx - 0.5, cy - cw / 2, zb + ch * 0.66)
+    crown(kit)
+    roof_branding(kit)
 
     # window display: astronaut on a stack of cases, three glass cubes
     stack_x, stack_y = -1.7, Y0 + 0.85

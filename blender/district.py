@@ -1014,7 +1014,7 @@ def build_ground(world):
     with kit.layer("district"):
         # earth block under the tile, a subtle edge like the devfolio diorama
         minx, miny, maxx, maxy = world.rect.bounds
-        kit.box("earth", minx, miny, -8.0, maxx, maxy, DRAIN_Z - 0.4)  # below sunken lakes/drains
+        kit.box("earth", minx, miny, outskirts_earth_floor(-8.0), maxx, maxy, DRAIN_Z - 0.4)  # below sunken lakes/drains [outskirts: thin]
         taken = unary_union([asphalt, path_geom, footpath, park_union, lake_geom, shore, channel, coping, av_cut])
         ground = world.rect.difference(taken)
         # no bare dirt: a pale sidewalk strip along every street, paved compounds around
@@ -1047,12 +1047,11 @@ def build_ground(world):
                 acc_box("broken_paver", x, y, rng.uniform(0, 3.14), s, s * rng.uniform(0.8, 1.6), FOOT_Z - 0.1, FOOT_Z + 0.004, bottom=False)
                 target -= 1
         # lakes: sunken water, muddy banks and shore
-        deep = lake_geom.buffer(-14.0)
-        mid = lake_geom.buffer(-5.0)
+        deep, mid = outskirts_lake_bands(lake_geom)  # [outskirts] = buffer(-14), buffer(-5) unless the ring is on
         flat_fill("water", deep, LAKE_Z)
         flat_fill("water_mid", mid.difference(deep), LAKE_Z)
         flat_fill("water_shallow", lake_geom.difference(mid), LAKE_Z)
-        prism_sides("sand_shore", lake_geom, LAKE_Z - 0.1, 0.0, inward=True)
+        outskirts_lake_banks(lake_geom)  # [outskirts] prism_sides("sand_shore", ...) minus the plate-edge seam
         flat_fill("sand_shore", shore, 0.0)
         # open storm drains: concrete channels with murky water
         flat_fill("drain_water", channel, DRAIN_Z)
@@ -2695,6 +2694,7 @@ def build_street_life(world, bidx):
                     tree(px, py, rng.uniform(7.5, 9.5), "pink", z=FOOT_Z)
                     pinks += 1
         counts["pink_tree"] = pinks
+        outskirts_street_life(world, bidx, avoid, counts)  # [outskirts/canopy] seam cleanup + denser tree rows/groves
 
         # ---- metro pillars under construction on one road away from the Purple Line
         con = module("props.construction")
@@ -3882,6 +3882,257 @@ def render_critic(out_dir):
     return results
 
 
+# =============================================== outskirts + canopy ===
+# [outskirts] Owned by the outskirts work (props/outskirts.py, props/canopy.py). Everything here is
+# flag-guarded by environment variables so the rest of the build is untouched when they are off:
+#   OUTSKIRTS=0|1|auto   city ring beyond the plate edge -> outskirts.glb (eager layer). auto (default):
+#                        on for full builds, off for --crop builds (set OUTSKIRTS=1 to force it on a crop).
+#   OUTSKIRTS_CROP=x0,y0,x1,y1   build only this part of the ring (fast iteration), no apron unless
+#                        OUTSKIRTS_APRON=1.
+#   CANOPY_DENSE=0|1     extra street rows / groves of the plate's own trees (default 1).
+# Hooks: build_ground (earth block floor, lake bands), build_street_life (densify_canopy), main
+# (build_outskirts, export_outskirts, outskirts_manifest).
+CANOPY_DENSE = os.environ.get("CANOPY_DENSE", "1") != "0"
+CANOPY_MAX_EXTRA = 1600  # cap on trees added to the plate (props layer; each <= 2.9k tris, LODs in lods.glb)
+CANOPY_GAP = 5.5  # no new tree this close to another tree
+
+
+def outskirts_on():
+    flag = os.environ.get("OUTSKIRTS", "auto")
+    return flag == "1" or (flag == "auto" and CROP is None)
+
+
+def outskirts_earth_floor(default):
+    """The earth block under the plate was a diorama plinth; with the ring around it, keep it a thin
+    under-floor below the sunken lakes and drains (its sides sit under the ring's ground)."""
+    return DRAIN_Z - 0.7 if outskirts_on() else default
+
+
+def outskirts_lake_bands(lake_geom):
+    """Depth bands from the unclipped lakes (props/outskirts.extend_lakes), so deep water carries on
+    across the plate edge instead of a shallow stripe along the seam."""
+    if not outskirts_on() or lake_geom.is_empty:
+        return lake_geom.buffer(-14.0), lake_geom.buffer(-5.0)
+    from props import outskirts as osk
+
+    full = unary_union(osk.extend_lakes(DATA, outskirts_extent()))
+    return full.buffer(-14.0).intersection(lake_geom), full.buffer(-5.0).intersection(lake_geom)
+
+
+def outskirts_lake_banks(lake_geom):
+    """Sandy lake banks; with the ring on, no bank wall along the plate edge where the lake carries on."""
+    if not outskirts_on():
+        prism_sides("sand_shore", lake_geom, LAKE_Z - 0.1, 0.0, inward=True)
+        return
+    edge = outskirts_extent().exterior.buffer(0.05)
+    for ring in rings_of(lake_geom):
+        for a, b in zip(ring, ring[1:]):
+            if math.dist(a, b) < 1e-3 or contains_xy(edge, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2):
+                continue
+            ACC.face("sand_shore", [(b[0], b[1], LAKE_Z - 0.1), (a[0], a[1], LAKE_Z - 0.1), (a[0], a[1], 0.0), (b[0], b[1], 0.0)])
+
+
+def outskirts_extent():
+    ext = DATA["extent"]
+    return sbox(ext["xmin"], ext["ymin"], ext["xmax"], ext["ymax"])
+
+
+def build_outskirts(world, work):
+    """props/outskirts.py: the city ring beyond the plate edge, layer "outskirts"."""
+    if not outskirts_on():
+        return
+    from types import SimpleNamespace
+
+    from props import canopy
+    from props import outskirts as osk
+
+    t0 = time.time()
+    canopy.materials(kit, work)
+    canopy.register(SOURCES)
+    clip = None
+    if os.environ.get("OUTSKIRTS_CROP"):
+        clip = sbox(*(float(v) for v in os.environ["OUTSKIRTS_CROP"].split(",")))
+    ctx = SimpleNamespace(
+        data=DATA, extent=outskirts_extent(), clip=clip, clip_apron=os.environ.get("OUTSKIRTS_APRON") == "1",
+        face=lambda mat, pts, uvs=None: ACC.face(mat, pts, uvs), fill=flat_fill, walls=prism_sides, box=acc_box,
+        facade=facade_band, put=put, log=log, work=work,
+        palette=[(n, w) for n, _, w in PALETTE], styles=FACADE_STYLES, roofs=ROOFS,
+        foot_w=lambda cls: FOOT_W.get(cls, 0.0), path_classes=PATH_CLASSES, big=BIG, marked=MARKED,
+        z={"road": ROAD_Z, "sidewalk": SIDEWALK_Z, "foot": FOOT_Z, "mark": MARK_Z, "lake": LAKE_Z, "park": PARK_Z},
+        floor_h=FLOOR_H, parapet_h=PARAPET_H, bay_w=BAY_W, tile_bays=FACADE_TILE_BAYS, tile_h=FACADE_TILE_H,
+        deck=(DECK_Z0, DECK_Z1), pillar_step=PILLAR_STEP,
+    )
+    with kit.layer("outskirts"):
+        try:
+            stats = osk.build(kit, ctx)
+        except Exception:  # the ring is dressing: never let it stop the district
+            log(f"outskirts failed:\n{traceback.format_exc()}")
+            return
+    log(f"outskirts {stats} in {time.time() - t0:.1f}s")
+
+
+OUTSKIRTS_TEX_MAX = 512
+
+
+def export_outskirts(out_dir, infos):
+    """Write outskirts.glb (after every other layer: textures are capped in place). Returns eager ids."""
+    if not outskirts_on() or not view_layer_objs(["outskirts"]):
+        return []
+    strip_bevels(["outskirts"])
+    slim_materials(["outskirts"], max_px=OUTSKIRTS_TEX_MAX)
+    infos["outskirts"] = export_layers(out_dir / "outskirts.glb", ["outskirts"])
+    return ["outskirts"]
+
+
+def outskirts_manifest(manifest):
+    """Ring extent for the map camera / fog (three.js frame), next to the plate bounds."""
+    if "outskirts" not in [layer["id"] for layer in manifest["layers"]]:
+        return
+    from props import outskirts as osk
+
+    minx, miny, maxx, maxy = outskirts_extent().buffer(osk.RING_W, join_style="mitre").bounds
+    manifest["outskirts"] = {"minX": round(minx, 1), "maxX": round(maxx, 1), "minZ": round(-maxy, 1),
+                             "maxZ": round(-miny, 1), "apron": osk.APRON_W}
+    for layer in manifest["layers"]:
+        if layer["id"] == "outskirts":
+            layer["clip"] = False  # lies outside the plate bounds: the viewer must not clip it
+
+
+SEAM_CLEAR = 6.0  # lake dressing (reeds, debris, hyacinth) this close to the plate edge would line the seam
+
+
+def outskirts_street_life(world, bidx, avoid, counts):
+    outskirts_seam_cleanup(world)
+    densify_canopy(world, bidx, avoid, counts)
+
+
+def outskirts_seam_cleanup(world):
+    """With the ring on, the lake carries on past the plate edge: drop the reeds, debris and hyacinth
+    mats that build_street_life strung along that edge (it is not a shore any more)."""
+    if not outskirts_on() or world.lakes.is_empty:
+        return
+    edge = outskirts_extent().exterior.buffer(SEAM_CLEAR)
+    zone = edge.intersection(world.lakes.buffer(3.0))
+    if zone.is_empty:
+        return
+    shapely.prepare(zone)
+    dropped = 0
+    for key in ("reeds", "debris"):
+        keep = [(lay, m) for lay, m in PLACED.get(key, ()) if not contains_xy(zone, m.translation.x, m.translation.y)]
+        dropped += len(PLACED.get(key, ())) - len(keep)
+        if key in PLACED:
+            PLACED[key] = keep
+    for (lay, mat), (verts, faces, loops) in list(ACC.data.items()):
+        if mat != "hyacinth":
+            continue
+        nv, nf, nl, pos = [], [], [], 0
+        for f in faces:
+            uv = loops[pos:pos + len(f)]
+            pos += len(f)
+            cx = sum(verts[i][0] for i in f) / len(f)
+            cy = sum(verts[i][1] for i in f) / len(f)
+            if contains_xy(zone, cx, cy):
+                dropped += 1
+                continue
+            base = len(nv)
+            nv += [verts[i] for i in f]
+            nf.append(tuple(range(base, base + len(f))))
+            nl += uv
+        ACC.data[(lay, mat)] = (nv, nf, nl)
+    log(f"outskirts seam cleanup: dropped {dropped} reeds/debris/hyacinth pieces along the plate edge")
+
+
+def densify_canopy(world, bidx, avoid, counts):
+    """Lusher plate: tree rows on the major roads (which had none), the missing side of side streets,
+    and extra groves in yards and parks, through the existing tree() instancing (props layer, LODs)."""
+    if not CANOPY_DENSE:
+        return
+    from props import canopy
+
+    t0 = time.time()
+    crng = random.Random(2611)
+    have = defaultdict(list)
+    for key, placed in PLACED.items():
+        if key.startswith("tree_") and not key.startswith("tree_shrub") and not key.startswith("tree_bougain"):
+            for _, m in placed:
+                x, y = m.translation.x, m.translation.y
+                have[(int(x // 10), int(y // 10))].append((x, y))
+
+    def roomy(x, y, gap=CANOPY_GAP):
+        gx, gy = int(x // 10), int(y // 10)
+        return not any((px - x) ** 2 + (py - y) ** 2 < gap * gap for i in (-1, 0, 1) for k in (-1, 0, 1)
+                       for px, py in have.get((gx + i, gy + k), ()))
+
+    added = defaultdict(int)
+
+    def plant(x, y, species, z, label, gap=CANOPY_GAP):
+        if sum(added.values()) >= CANOPY_MAX_EXTRA or not roomy(x, y, gap):
+            return
+        if contains_xy(world.asphalt_geom, x, y) or contains_xy(world.lakes, x, y) or contains_xy(avoid, x, y):
+            return
+        if not free_spot(world, bidx, x, y, 0.6) or on_avenue(x, y):
+            return
+        if any(contains_xy(zone, x, y) for zone in LANDMARK_CLEAR):
+            return  # tree() would refuse it too: landmark plots and their sightlines stay clear
+        tree(x, y, canopy.height(species, crng), canopy.PLATE_KIND[species], z=z)
+        have[(int(x // 10), int(y // 10))].append((x, y))
+        added[label] += 1
+
+    # 1. major roads: a rain-tree / gulmohar / tabebuia run on both footpaths
+    walkable = unary_union([world.footpath, world.ground]) if not world.footpath.is_empty else world.ground
+    shapely.prepare(walkable)
+    for r in world.big:
+        if r.get("avenue"):
+            continue
+        run = canopy.road_species(crng)
+        off = r["w"] / 2 + foot_w(r) * 0.55
+        for x, y, _ in canopy.row_points(r["line"], off, 11.0, crng):
+            if contains_xy(world.footpath, x, y):
+                plant(x, y, canopy.street_pick(run, crng), FOOT_Z, "major_row")
+    # 2. side streets: both kerbs, ~12 m
+    for r in world.asphalt:
+        if r["cls"] not in SIDE_STREETS or r.get("avenue"):
+            continue
+        run = canopy.road_species(crng)
+        for x, y, _ in canopy.row_points(r["line"], r["w"] / 2 + 0.9, 12.0, crng):
+            if contains_xy(walkable, x, y):
+                plant(x, y, canopy.street_pick(run, crng), SIDEWALK_Z, "side_row")
+    # 3. park groves, off the park paths
+    paths = []
+    for mat in ("park_path", "sand"):
+        bm = kit.BMS.get(("district", mat))
+        if bm is not None:
+            paths += [Polygon([(v.co.x, v.co.y) for v in f.verts]).buffer(0) for f in bm.faces if len(f.verts) >= 3]
+    path_geom = unary_union(paths).buffer(1.6) if paths else Polygon()
+    for poly in get_parts(world.park_union):
+        if poly.geom_type != "Polygon" or poly.area < 400:
+            continue
+        lawn = poly.buffer(-4.0).difference(path_geom)
+        minx, miny, maxx, maxy = lawn.bounds if not lawn.is_empty else (0, 0, 0, 0)
+        target, tries = int(lawn.area / 120), 0
+        while target > 0 and tries < target * 10:
+            tries += 1
+            x, y = crng.uniform(minx, maxx), crng.uniform(miny, maxy)
+            if contains_xy(lawn, x, y):
+                before = added["park_grove"]
+                plant(x, y, canopy.pick(crng, canopy.YARD_MIX), PARK_Z, "park_grove", gap=4.8)
+                target -= added["park_grove"] - before or 0.25
+    # 4. yard groves in the open ground left between plots
+    g = world.ground
+    minx, miny, maxx, maxy = g.bounds
+    target, tries = int(g.area / 520), 0
+    while target > 0 and tries < target * 8 and sum(added.values()) < CANOPY_MAX_EXTRA:
+        tries += 1
+        x, y = crng.uniform(minx, maxx), crng.uniform(miny, maxy)
+        if contains_xy(g, x, y) and free_spot(world, bidx, x, y, 1.6):
+            before = added["yard_grove"]
+            plant(x, y, canopy.pick(crng, canopy.YARD_MIX), 0.0, "yard_grove")
+            target -= added["yard_grove"] - before
+    for k, v in added.items():
+        counts[f"canopy_{k}"] = v
+    log(f"densify_canopy {dict(added)} in {time.time() - t0:.1f}s")
+
+
 # ================================================================= main ===
 def landmark_entry(lm, spawns):
     return {
@@ -3969,6 +4220,7 @@ def main():
     build_street_life(world, bidx)
     dress_avenue_life(world)
     build_avenue_extras(world)
+    build_outskirts(world, work)  # [outskirts] city ring beyond the plate edge (OUTSKIRTS)
     if ARGS.web:
         web_dapple(work)  # baked sun flecks under the avenue crowns (web shadow maps are too coarse)
     if AV and "info" in AV:
@@ -3993,6 +4245,7 @@ def main():
         slim_materials(["props"])  # last: shared materials/images are modified in place
         infos["props"] = export_layers(out_dir / "props.glb", ["props"])
         eager = ["district", "props"] + (["avenue"] if has_avenue else [])
+        eager += export_outskirts(out_dir, infos)  # [outskirts] outskirts.glb, after the shared textures are done
         sizes = {k: infos[k]["mb"] for k in eager}
         log(f"eager GLBs {sum(sizes.values()):.2f} MB {sizes}")
         minx, miny, maxx, maxy = world.rect.bounds
@@ -4026,6 +4279,7 @@ def main():
                             for o in AV["offices"] if not o["hotspot"]],
             }
             (out_dir / "avenue_colliders.json").write_text(json.dumps(avenue_colliders(world), separators=(",", ":")))
+        outskirts_manifest(manifest)  # [outskirts] ring bounds; its layer is not clipped to the plate
         (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
         (work / "export_stats.json").write_text(json.dumps(infos, indent=2))
         log(f"wrote manifest + {len(infos)} GLBs")

@@ -4,8 +4,8 @@ import { GraphicsMenu } from "./graphics/graphics-menu";
 import type { MapStyle } from "./map-style";
 
 const STYLES: { id: MapStyle; label: string }[] = [
-  { id: "ghibli", label: "Ghibli" },
   { id: "realistic", label: "Realistic" },
+  { id: "ghibli", label: "Ghibli" },
 ];
 
 interface StyleControlsProps {

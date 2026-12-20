@@ -2,103 +2,86 @@
 
 import { useState } from "react";
 
-import type { Landmark } from "./manifest";
+import { LogoChip } from "./map-ui/logo-chip";
+import type { MapItem, MapItemKind } from "./map-ui/map-items";
+import { setHover } from "./map-ui/map-store";
 
 export type LandmarkView = "live" | "render";
 
-const VIEWS: { id: LandmarkView; label: string }[] = [
-  { id: "live", label: "Live 3D" },
-  { id: "render", label: "Cycles render" },
-];
-
 const LIST_ID = "landmark-list";
 
+const GROUPS: { kind: MapItemKind; label: string }[] = [
+  { kind: "office", label: "Offices" },
+  { kind: "hotspot", label: "Food spots" },
+];
+
 interface LandmarkPanelProps {
-  landmarks: Landmark[];
-  selected: Landmark | null;
-  view: LandmarkView;
+  items: MapItem[];
+  selectedId: string | null;
   onSelect: (id: string) => void;
-  onOverview: () => void;
   onPreload: (id: string) => void;
-  onViewChange: (view: LandmarkView) => void;
   /** Explore mode: rows teleport the walker instead of flying the camera. */
   exploring?: boolean;
 }
 
-const SelectedLandmark = ({
-  landmark,
-  view,
-  onOverview,
-  onViewChange,
+const Row = ({
+  item,
+  selected,
+  exploring,
+  onPick,
+  onPreload,
 }: {
-  landmark: Landmark;
-  view: LandmarkView;
-  onOverview: () => void;
-  onViewChange: (view: LandmarkView) => void;
+  item: MapItem;
+  selected: boolean;
+  exploring: boolean;
+  onPick: (id: string) => void;
+  onPreload: (id: string) => void;
 }) => (
-  <section
-    aria-live="polite"
-    className="border-chip-hover border-b px-4 pt-4 pb-4"
-  >
-    <p className="text-ochre text-xs font-semibold tracking-widest uppercase">
-      Landmark
-    </p>
-    <h2 className="mt-1 text-2xl font-black tracking-tight">{landmark.name}</h2>
-    {landmark.tagline ? (
-      <p className="text-muted mt-1.5 text-sm leading-6">{landmark.tagline}</p>
-    ) : null}
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      <div
-        aria-label="Landmark view"
-        className="bg-background flex gap-1 rounded-full p-1"
-        role="group"
-      >
-        {VIEWS.map(({ id, label }) => {
-          const unavailable = id === "render" && !landmark.render;
-          return (
-            <button
-              aria-pressed={view === id}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                view === id
-                  ? "bg-foreground text-background"
-                  : "text-foreground hover:bg-chip-hover"
-              }`}
-              disabled={unavailable}
-              key={id}
-              onClick={() => onViewChange(id)}
-              title={unavailable ? "No Cycles render yet" : undefined}
-              type="button"
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <button
-        className="text-muted hover:text-foreground ml-auto rounded-full px-2 py-1.5 text-xs font-medium underline-offset-4 hover:underline"
-        onClick={onOverview}
-        type="button"
-      >
-        Back to map
-      </button>
-    </div>
-  </section>
+  <li>
+    <button
+      aria-current={selected ? "true" : undefined}
+      className={`focus-visible:ring-ochre flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+        selected ? "bg-foreground text-background" : "hover:bg-chip-hover"
+      }`}
+      onBlur={() => setHover(null)}
+      onClick={() => onPick(item.id)}
+      onFocus={() => {
+        onPreload(item.id);
+        setHover(item.id);
+      }}
+      onPointerEnter={() => {
+        onPreload(item.id);
+        setHover(item.id);
+      }}
+      onPointerLeave={() => setHover(null)}
+      type="button"
+    >
+      <LogoChip item={item} size="sm" />
+      <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
+      {exploring ? (
+        <span
+          aria-hidden="true"
+          className={`text-xs ${selected ? "text-background/70" : "text-muted"}`}
+        >
+          Teleport
+        </span>
+      ) : null}
+    </button>
+  </li>
 );
 
 export const LandmarkPanel = ({
-  landmarks,
-  selected,
-  view,
+  items,
+  selectedId,
   onSelect,
-  onOverview,
   onPreload,
-  onViewChange,
   exploring = false,
 }: LandmarkPanelProps) => {
-  // Collapsed by default on phones so the map stays visible; always open on sm+.
+  // Collapsed by default on phones so the map stays visible; open on sm+.
   const [expanded, setExpanded] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(true);
 
-  const select = (id: string) => {
+  const pick = (id: string) => {
     onSelect(id);
     setExpanded(false);
   };
@@ -106,71 +89,63 @@ export const LandmarkPanel = ({
   return (
     <aside
       aria-label="Landmarks"
-      className={`bg-chip absolute inset-x-3 bottom-3 max-h-[70dvh] ${exploring ? "z-[45]" : "z-30"} overflow-y-auto rounded-2xl shadow-sm backdrop-blur sm:inset-x-auto sm:top-6 sm:right-6 sm:bottom-auto sm:w-80`}
+      className={`bg-chip absolute inset-x-3 bottom-3 max-h-[70dvh] ${exploring ? "z-[45]" : "z-[32]"} overflow-y-auto rounded-2xl shadow-sm backdrop-blur sm:inset-x-auto sm:top-6 sm:right-6 sm:bottom-auto sm:max-h-[calc(100dvh-3rem)] sm:w-60`}
     >
-      {selected ? (
-        <SelectedLandmark
-          landmark={selected}
-          onOverview={onOverview}
-          onViewChange={onViewChange}
-          view={view}
-        />
-      ) : null}
       <button
         aria-controls={LIST_ID}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold sm:hidden"
+        className="focus-visible:ring-ochre flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none sm:hidden"
         onClick={() => setExpanded((open) => !open)}
         type="button"
       >
-        <span>Landmarks · {landmarks.length}</span>
+        <span>
+          {exploring ? "Teleport to" : "Landmarks"} · {items.length}
+        </span>
         <span aria-hidden="true" className="text-muted">
           {expanded ? "−" : "+"}
         </span>
       </button>
-      <div className={expanded ? "block" : "hidden sm:block"} id={LIST_ID}>
-        <h2 className="text-muted hidden px-4 pt-4 text-xs font-medium tracking-widest uppercase sm:block">
-          {exploring ? "Teleport to" : "Landmarks"} · {landmarks.length}
-        </h2>
-        <ol className="flex flex-col gap-0.5 p-2">
-          {landmarks.map(({ id, name }, index) => {
-            const isSelected = selected?.id === id;
-            return (
-              <li key={id}>
-                <button
-                  aria-current={isSelected ? "true" : undefined}
-                  className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors ${
-                    isSelected
-                      ? "bg-foreground text-background"
-                      : "hover:bg-chip-hover"
-                  }`}
-                  onClick={() => select(id)}
-                  onFocus={() => onPreload(id)}
-                  onPointerEnter={() => onPreload(id)}
-                  type="button"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`w-5 text-right font-mono text-xs tabular-nums ${
-                      isSelected ? "text-ochre" : "text-muted"
-                    }`}
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="font-medium">{name}</span>
-                  {exploring ? (
-                    <span
-                      aria-hidden="true"
-                      className="text-muted ml-auto text-xs"
-                    >
-                      Teleport
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+      <button
+        aria-controls={LIST_ID}
+        aria-expanded={desktopOpen}
+        className="text-muted hover:text-foreground focus-visible:ring-ochre hidden w-full items-center justify-between rounded-2xl px-4 py-3 text-xs font-medium tracking-widest uppercase focus-visible:ring-2 focus-visible:outline-none sm:flex"
+        onClick={() => setDesktopOpen((open) => !open)}
+        type="button"
+      >
+        <span>
+          {exploring ? "Teleport to" : "Landmarks"} · {items.length}
+        </span>
+        <span aria-hidden="true">{desktopOpen ? "−" : "+"}</span>
+      </button>
+      <div
+        className={`${expanded ? "block" : "hidden"} ${desktopOpen ? "sm:block" : "sm:hidden"} px-2 pb-2`}
+        id={LIST_ID}
+      >
+        {GROUPS.map(({ kind, label }) => {
+          const group = items.filter((item) => item.kind === kind);
+          if (group.length === 0) {
+            return null;
+          }
+          return (
+            <section key={kind}>
+              <h2 className="text-muted px-2 pt-2 pb-1 text-xs font-semibold tracking-widest uppercase">
+                {label} · {group.length}
+              </h2>
+              <ol className="flex flex-col gap-0.5">
+                {group.map((item) => (
+                  <Row
+                    exploring={exploring}
+                    item={item}
+                    key={item.id}
+                    onPick={pick}
+                    onPreload={onPreload}
+                    selected={item.id === selectedId}
+                  />
+                ))}
+              </ol>
+            </section>
+          );
+        })}
       </div>
     </aside>
   );

@@ -1183,10 +1183,11 @@ export const ExplorePlayer = ({
   // Office / hotspot GLBs near the player; the scene loads them anyway.
   const [nearbyUrls, setNearbyUrls] = useState("");
   const obstacleSources = useMemo((): ObstacleSource[] => {
-    // The district's meshes are already in the ground BVH.
+    // The district's meshes are already in the ground BVH; unclipped layers
+    // (the outskirts ring) lie beyond anywhere the player can walk.
     const sources: ObstacleSource[] = [];
-    for (const { url } of manifest.layers) {
-      if (url !== districtUrl) {
+    for (const { url, clip } of manifest.layers) {
+      if (url !== districtUrl && clip) {
         sources.push({ url });
       }
     }

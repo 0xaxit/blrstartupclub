@@ -17,6 +17,7 @@ import { Uniform } from "three";
 const RESOLVE_FRAGMENT = `
 #include <tonemapping_pars_fragment>
 uniform float sharpenAmount;
+uniform float resolveExposure;
 
 #define FXAA_EDGE_THRESHOLD 0.125
 #define FXAA_EDGE_THRESHOLD_MIN 0.0312
@@ -25,7 +26,7 @@ uniform float sharpenAmount;
 #define FXAA_SPAN_MAX 8.0
 
 vec3 resolveTone( const in vec3 c ) {
-  return RESOLVE_TONE( max( c, 0.0 ) );
+  return RESOLVE_TONE( max( c * resolveExposure, 0.0 ) );
 }
 
 vec3 resolveTap( const in vec2 uv ) {
@@ -51,6 +52,16 @@ void mainImage( const in vec4 inputColor, const in vec2 uv, out vec4 outputColor
   float lumaMin = min( lumaM, min( min( lumaNW, lumaNE ), min( lumaSW, lumaSE ) ) );
   float lumaMax = max( lumaM, max( max( lumaNW, lumaNE ), max( lumaSW, lumaSE ) ) );
   float range = lumaMax - lumaMin;
+
+#ifdef RESOLVE_SHARPEN_ONLY
+  // MSAA already anti-aliased the frame: sharpen everywhere, backing off as
+  // local contrast rises (CAS-style) so hard edges never ring or halo.
+  vec3 tentAll = 0.25 * ( rgbNW + rgbNE + rgbSW + rgbSE );
+  float adaptAll = 1.0 - smoothstep( 0.04, 0.32, range );
+  vec3 sharpAll = rgbM + sharpenAmount * ( 0.35 + 0.65 * adaptAll ) * ( rgbM - tentAll );
+  outputColor = vec4( clamp( sharpAll, 0.0, 1.0 ), inputColor.a );
+  return;
+#endif
 
   if ( range < max( FXAA_EDGE_THRESHOLD_MIN, lumaMax * FXAA_EDGE_THRESHOLD ) ) {
     // Flat area: the four corner taps average to a 3x3 tent, so M - tent is
@@ -91,18 +102,42 @@ interface ResolveOptions {
   tone?: ResolveTone;
   /** Unsharp amount on flat areas, 0 (off) to about 0.5. */
   sharpen?: number;
+  /**
+   * False when the frame is already multisampled: skip FXAA and sharpen the
+   * whole frame (edge-aware) instead of only its flat areas.
+   */
+  fxaa?: boolean;
+  /** Linear exposure applied before the tone curve. */
+  exposure?: number;
 }
 
 export class ResolveEffect extends Effect {
-  constructor({ tone = "neutral", sharpen = 0 }: ResolveOptions = {}) {
+  constructor({
+    tone = "neutral",
+    sharpen = 0,
+    fxaa = true,
+    exposure = 1,
+  }: ResolveOptions = {}) {
+    const defines = new Map([["RESOLVE_TONE(texel)", TONE_FUNCTIONS[tone]]]);
+    if (!fxaa) {
+      defines.set("RESOLVE_SHARPEN_ONLY", "");
+    }
     super("ResolveEffect", RESOLVE_FRAGMENT, {
       attributes: EffectAttribute.CONVOLUTION,
       blendFunction: BlendFunction.SRC,
-      defines: new Map([["RESOLVE_TONE(texel)", TONE_FUNCTIONS[tone]]]),
+      defines,
       uniforms: new Map<string, Uniform>([
         ["sharpenAmount", new Uniform(sharpen)],
+        ["resolveExposure", new Uniform(exposure)],
       ]),
     });
+  }
+
+  setExposure(value: number) {
+    const uniform = this.uniforms.get("resolveExposure");
+    if (uniform) {
+      uniform.value = value;
+    }
   }
 
   setSharpen(value: number) {

@@ -39,6 +39,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 
+from landmarks import _hero
 from props import avenue_dressing as ad
 from props import people_vehicles as pv
 
@@ -111,6 +112,7 @@ def _tex(kit, name, png, tile, rough=0.9, emission=0.0):
 
 
 def _materials(kit):
+    kit.flat("mtr_red_rim", "#B90A27", rough=0.6)
     _tex(kit, "mtr_plaster", "tex_plaster.png", 3.0)
     _tex(kit, "mtr_brick", "tex_brick.png", 1.2, rough=0.85)
     _tex(kit, "mtr_pavers", "tex_pavers.png", 1.2)
@@ -356,6 +358,8 @@ def build(kit, variant=None):
     _fascia_sign(kit, rng)
     _block(kit)
     _roof(kit)
+    _hero_roof(kit)
+    _tile_roof(kit)
     _street_life(kit)
     _trees(kit)
     pv.bake(kit, layers=[kit.current_layer()])
@@ -650,7 +654,9 @@ def _block(kit):
     box("mtr_brick", x0, y1 - 0.2, ROOF_Z, x1, y1, PARAPET_Z)
     box("mtr_brick", x0, y0, ROOF_Z, x0 + 0.2, y1, PARAPET_Z)
     box("mtr_brick", x1 - 0.2, y0, ROOF_Z, x1, y1, PARAPET_Z)
-    box("mtr_band", x0 - 0.04, y0 - 0.04, PARAPET_Z, x1 + 0.04, y1 + 0.04, PARAPET_Z + 0.07)
+    for ca, cb in (((x0 - 0.04, y0 - 0.04), (x1 + 0.04, y0 + 0.24)), ((x0 - 0.04, y1 - 0.24), (x1 + 0.04, y1 + 0.04)),
+                   ((x0 - 0.04, y0 - 0.04), (x0 + 0.24, y1 + 0.04)), ((x1 - 0.24, y0 - 0.04), (x1 + 0.04, y1 + 0.04))):
+        box("mtr_red_rim", ca[0], ca[1], PARAPET_Z, cb[0], cb[1], PARAPET_Z + 0.2)  # coping ring (roof stays open)
     # first floor: lit dining window on the right; second floor: dark recessed ribbon window
     for (xa, xb, za, zb), mat in (((2.6, x1 - 0.35, 4.0, 5.9), "mtr_window_lit"),
                                   ((3.0, x1 - 0.35, 7.4, 9.5), "mtr_window_dark")):
@@ -705,12 +711,8 @@ def _roof(kit):
 
     x0, x1 = MX
     y0, y1 = MY
-    kit.flat("mtr_roof", "#8F8A80", rough=0.95)
+    kit.flat("mtr_roof", "#A8302A", rough=0.9)  # heritage red roof
     kit.box("mtr_roof", x0 + 0.2, y0 + 0.2, ROOF_Z - 0.02, x1 - 0.2, y1 - 0.2, ROOF_Z + 0.04)
-    parts.sintex(x1 - 1.4, y1 - 1.6, ROOF_Z + 0.04)
-    parts.sintex(x1 - 2.8, y1 - 1.6, ROOF_Z + 0.04)
-    for i, x in enumerate((1.0, 2.1)):
-        parts.ac_unit(x, y1 - 1.0, ROOF_Z + 0.04, seed=i)
     # faded red rooftop board behind the front parapet
     bx0, bx1 = 0.2, 4.9
     for x in (bx0 + 0.3, (bx0 + bx1) / 2, bx1 - 0.3):
@@ -746,9 +748,57 @@ def _street_life(kit):
 
 def _trees(kit):
     # the coconut palm that grows up through the dining hall
-    with kit.at(PALM_AT[0], PALM_AT[1], 30):
-        ad.palm(kit, seed=2, height=15.5)
+    with kit.at(-5.8, 10.5, 30):
+        ad.palm(kit, seed=2, height=9.5)
     # areca palms on the left, rising behind the black end of the fascia
-    for x, y, seed, height in ((-5.5, -6.5, 4, 10.5), (-5.2, -2.0, 7, 12.5), (-2.6, 9.8, 10, 13.0)):
+    for x, y, seed, height in ((-2.6, 9.8, 10, 9.0),):
         with kit.at(x, y, seed * 40):
             ad.palm(kit, seed=seed, height=height)
+
+
+def _tile_roof(kit):
+    """Mangalore-tile pitched roof over the dining hall (heritage silhouette from the air)."""
+    kit.flat("mtr_tile", "#B4492A", rough=0.8)
+    kit.flat("mtr_tile_dark", "#8A3320", rough=0.85)
+    x0, y0, x1, y1 = HALL
+    z0 = HALL_Z + 0.25
+    xe0, xe1 = x0 - 0.35, x1 + 0.1
+    xr = (xe0 + xe1) / 2
+    zr = z0 + 1.75
+    ya, yb = y0 - 0.2, y1 + 0.2
+    _prism_y(kit, "mtr_tile", [(xe0, z0), (xe1, z0), (xr, zr)], ya, yb)
+    rib = 0.07
+    n = 9
+    for i in range(n):
+        t = (i + 0.5) / n
+        for xa, xb in ((xe0, xr), (xe1, xr)):
+            px, pz = xa + (xb - xa) * t, z0 + (zr - z0) * t
+            sgn = 1 if xb > xa else -1
+            _prism_y(kit, "mtr_tile_dark",
+                     [(px, pz + rib), (px + sgn * 0.12, pz + rib + 0.1 * (zr - z0) / abs(xb - xa)),
+                      (px + sgn * 0.12, pz - 0.02), (px, pz - 0.02)] if sgn > 0 else
+                     [(px, pz + rib), (px, pz - 0.02), (px + sgn * 0.12, pz - 0.02),
+                      (px + sgn * 0.12, pz + rib + 0.1 * (zr - z0) / abs(xb - xa))], ya + 0.05, yb - 0.05)
+    kit.box("mtr_tile_dark", xr - 0.15, ya, zr - 0.05, xr + 0.15, yb, zr + 0.14)  # ridge cap
+
+
+def _hero_roof(kit):
+    """Map-view branding: tall leaning cream board with the monogram, tiled pavilion, red/cream roof."""
+    _hero.materials(kit)
+    kit.flat("mtr_cream_panel", "#F6EEDC", rough=0.7)
+    x0, x1 = MX
+    y0, y1 = MY
+    zr = ROOF_Z + 0.04
+    # cream stripe borders on the red roof
+    kit.box("mtr_cream_panel", x0 + 0.2, y0 + 0.2, zr, x1 - 0.2, y0 + 0.7, zr + 0.03)
+    kit.box("mtr_cream_panel", x0 + 0.2, y0 + 0.2, zr, x0 + 0.7, y1 - 0.2, zr + 0.03)
+    # tiled pavilion on the far-left (screen) end of the roof
+    kit.box("mtr_cream_panel", 0.4, 3.2, zr, 4.8, 8.4, zr + 2.4)
+    for yy in (3.2, 8.4 - 0.25):
+        kit.box("mtr_red_rim", 0.4, yy, zr + 2.0, 4.8, yy + 0.25, zr + 2.4)
+    z0 = zr + 2.4
+    _prism_y(kit, "mtr_tile", [(0.0, z0), (5.2, z0), (2.6, z0 + 2.2)], 2.9, 8.7)
+    kit.box("mtr_tile_dark", 2.45, 2.9, z0 + 2.15, 2.75, 8.7, z0 + 2.35)
+    # tall leaning board with the official monogram, thick red border
+    _hero.roof_sign(kit, SIGNS_DIR / "hero_board.png", 1.6, -2.6, zr, 6.4, 7.1,
+                    facing=Vector((-1, 0, 0)), panel="mtr_red_rim", legs=0.8, tilt_deg=28.0, pad=0.2)

@@ -20,6 +20,8 @@ from mathutils import Matrix
 
 from kit import parts
 
+from landmarks import _hero
+
 FOOTPRINT = (11.5, 10.0)
 
 # Building extents (before the plot recentring in build()).
@@ -232,7 +234,7 @@ def _coral_volume(kit):
     coral = "chumbak_coral"
     # pink ikat band wrapping the ground-floor head
     box("chumbak_pink", XL - 0.06, YF - 0.06, F1, XM, YB, BAND)
-    _paint(kit, "ikat_pink_long", (XL - 0.065, YB, F1), (XL - 0.065, YF - 0.06, F1), BAND - F1)
+    pass  # simplified: solid colour block
     _paint(kit, "ikat_pink_short", (XL - 0.06, YF - 0.065, F1), (XM, YF - 0.065, F1), BAND - F1)
     # coral mass, with a recessed dark window strip on the side between floors
     strip0, strip1 = 7.0, 7.55
@@ -245,11 +247,10 @@ def _coral_volume(kit):
         box("chumbak_door_frame", XL + 0.17, y - 0.03, strip0, XL + 0.2, y + 0.03, strip1)
     # mustard peacock panel (proud) on floor 1, coral peacocks painted on floor 2
     box("chumbak_mustard", XL - 0.1, YF + 0.1, BAND + 0.1, XL, YB - 0.1, strip0 - 0.08)
-    _paint(kit, "peacock_mustard", (XL - 0.105, YB - 0.15, BAND + 0.14), (XL - 0.105, YF + 0.15, BAND + 0.14),
-           strip0 - 0.12 - BAND - 0.14)
-    _paint(kit, "peacock_coral", (XL - 0.005, YB - 0.15, strip1 + 0.15), (XL - 0.005, YF + 0.15, strip1 + 0.15), 2.75)
+    pass  # simplified: solid colour block
+    pass  # simplified: solid colour block
     # triangle frieze at the top of both visible faces
-    _paint(kit, "frieze", (XL - 0.005, YB, CORAL_TOP - 0.4), (XL - 0.005, YF, CORAL_TOP - 0.4), 0.32)
+    pass  # simplified: solid colour block
     _paint(kit, "frieze", (XL, YF - 0.005, CORAL_TOP - 0.4), (XM, YF - 0.005, CORAL_TOP - 0.4), 0.32)
     # tall slit window on the coral front
     sx0, sx1 = -2.75, -2.25
@@ -364,18 +365,35 @@ def _planters(kit):
 
 # ----------------------------------------------------------------- roof ---
 def _roof(kit):
-    # AC condensers on the coral roof
-    for i, (ax, ay) in enumerate(((-4.25, -3.7), (-3.15, -3.7), (-4.25, -2.55), (-3.15, -2.55))):
-        parts.ac_unit(ax, ay, CORAL_TOP + 0.04, size=0.95, seed=i)
-        kit.cyl("steel", ax + 0.3, ay + 0.95, CORAL_TOP + 0.04, 0.03, 0.9, segs=6)
-    # mustard stair-headroom box with a grey tank
-    hx0, hx1, hy0, hy1, htop = 0.2, 2.8, 0.4, YB - 0.1, 12.3
-    kit.box("chumbak_mustard", hx0, hy0, TEAL_TOP, hx1, hy1, htop)
-    kit.box("chumbak_roof", hx0 - 0.08, hy0 - 0.08, htop, hx1 + 0.08, hy1 + 0.08, htop + 0.12)
-    kit.box("chumbak_door_frame", 1.75, hy0 - 0.03, TEAL_TOP + 0.05, 2.5, hy0 + 0.05, TEAL_TOP + 2.1)
-    kit.box("chumbak_dark_glass", 0.6, hy0 - 0.02, 11.2, 1.3, hy0 + 0.05, 11.7)
-    kit.box("chumbak_tank", 0.9, 1.4, htop + 0.12, 2.2, 2.5, htop + 0.3)
-    parts.grey_tank(1.55, 1.95, htop + 0.3, r=0.5, h=0.85)
+    box = kit.box
+    _hero.materials(kit)
+    img_navy = kit.sign("hero_logo.png", "chumbak")
+    img_white = kit.sign("hero_logo_white.png", "chumbak")
+    coral = _hero.paint(kit, "chumbak_coral", PALETTE["coral"])
+    teal = _hero.paint(kit, "chumbak_teal", PALETTE["teal"])
+    mustard = _hero.paint(kit, "chumbak_mustard", PALETTE["mustard"])
+    pink = _hero.paint(kit, "chumbak_pink", PALETTE["pink"])
+    cy = (YF + YB) / 2
+    mustard_m = "hero_paint_chumbak_mustard"
+    # raise the mass: teal crown storey on the coral volume (camera side), the logo board stands on it
+    CZ = CORAL_TOP + 0.25
+    box(teal, XL, YF, CORAL_TOP, XL + 2.4, YB, CZ + 2.0)
+    box(mustard, XL - 0.1, YF - 0.1, CZ + 1.6, XL + 2.5, YB + 0.1, CZ + 2.1)
+    # PRIMARY (only logo): big white official logo on a teal board, leaning towards the camera
+    _hero.roof_sign(kit, img_white, XL + 1.7, cy, CZ + 2.1, 8.6, panel=teal, legs=0.2, tilt_deg=24.0, pad=0.45)
+    box("hero_paint_chumbak_coral", XM - 0.1, YF + 0.12, CORAL_TOP + 0.04, XL + 2.4, YB - 0.12, CORAL_TOP + 0.08)
+    # roof field: solid mustard panel with a thick coral border (no text)
+    box(coral, XM + 0.15, YT + 0.2, TEAL_TOP + 0.04, 3.4, YB - 0.15, TEAL_TOP + 0.1)
+    box(mustard, XM + 0.75, YT + 0.8, TEAL_TOP + 0.1, 2.8, YB - 0.75, TEAL_TOP + 0.14)
+    # far (screen-up) strip only: stair hut, tank, AC, owl, planter
+    hx0, hx1, hy0, hy1, htop = 3.55, 4.3, 0.4, YB - 0.1, 12.0
+    box("chumbak_mustard", hx0, hy0, TEAL_TOP, hx1, hy1, htop)
+    box("chumbak_roof", hx0 - 0.06, hy0 - 0.06, htop, hx1 + 0.06, hy1 + 0.06, htop + 0.1)
+    box("chumbak_door_frame", hx0 - 0.03, 1.2, TEAL_TOP + 0.05, hx0 + 0.05, 1.95, TEAL_TOP + 2.1)
+    parts.grey_tank(3.95, 1.65, htop + 0.1, r=0.4, h=0.7)
+    for i, ay in enumerate((-0.1, -1.0)):
+        parts.ac_unit(3.6, ay, TEAL_TOP + 0.04, size=0.7, seed=i)
+    _hero.planter_box(kit, 3.5, -2.3, 4.2, -1.5, TEAL_TOP + 0.04, h=0.4, mat="chumbak_coral", seed=3)
     # terrace railing along the front and right edges
     z = TEAL_TOP + 0.2
     parts.railing([(XM + 0.1, YT + 0.08), (XR - 0.08, YT + 0.08), (XR - 0.08, YB - 0.1)], z, height=0.95,

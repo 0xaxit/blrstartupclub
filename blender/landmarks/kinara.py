@@ -17,6 +17,8 @@ from mathutils import Matrix, Vector
 
 from kit import parts
 
+from landmarks import _hero
+
 FOOTPRINT = (14.4, 13.4)
 
 # building shell (glass line)
@@ -53,7 +55,7 @@ def _materials(kit):
     kit.flat("kinara_logo_red", "#CA202F", rough=0.28, coat=0.5)
     kit.flat("kinara_logo_grey", "#676868", rough=0.32, coat=0.4)
     kit.flat("kinara_white", "#EFEFEC", rough=0.45, bevel=True)
-    kit.flat("kinara_mullion", "#17181A", rough=0.38, metal=0.35, bevel=True)
+    kit.flat("hero_mullion_dark", "#17181A", rough=0.38, metal=0.35, bevel=True)
     kit.flat("kinara_glass", "#8A9AA0", rough=0.03, metal=0.8, coat=0.8)
     kit.flat("kinara_door_glass", "#6F8288", rough=0.03, metal=0.35, coat=0.8)
     kit.flat("kinara_ceiling", "#E9E6DF", rough=0.8)
@@ -69,6 +71,7 @@ def _materials(kit):
 
 def build(kit):
     _materials(kit)
+    _hero.materials(kit)
     _plinth(kit)
     _shell(kit)
     _mullions(kit)
@@ -77,6 +80,7 @@ def build(kit):
     _planters(kit)
     _roof(kit)
     _logo(kit)
+    _hero_signs(kit)
     _garland(kit, random.Random(44))
 
 
@@ -116,7 +120,7 @@ def _plinth(kit):
 def _shell(kit):
     box = kit.box
     # glass volume (reads as full-height glazing behind the mullions)
-    box("kinara_glass", X0, Y0, FLOOR, X1, Y1, FASCIA_Z[0])
+    box("hero_glass_dark", X0, Y0, FLOOR, X1, Y1, FASCIA_Z[0])
     # ceiling soffits just behind the glass so the floor plates read through
     box("kinara_ceiling", X0 + 0.05, Y0 + 0.05, BAND_Z[0] - 0.3, X1 - 0.05, Y1 - 0.05, BAND_Z[0])
     # white floor band
@@ -156,16 +160,16 @@ def _mullions(kit):
             for x in front_x:
                 if y_face == Y0 and DOOR_X[0] - 0.4 < x < DOOR_X[1] + 0.4 and za < 1.0:
                     continue
-                box("kinara_mullion", x - w, ya, za, x + w, yb, zb)
+                box("hero_mullion_dark", x - w, ya, za, x + w, yb, zb)
             for z in (za + 0.06, transom, zb - 0.06):
-                box("kinara_mullion", X0 - w, ya, z - 0.07, X1 + w, yb, z + 0.07)
+                box("hero_mullion_dark", X0 - w, ya, z - 0.07, X1 + w, yb, z + 0.07)
         # side faces
         for x_face, out in ((X0, -1), (X1, 1)):
             xa, xb = sorted((x_face, x_face + out * d))
             for y in side_y:
-                box("kinara_mullion", xa, y - w, za, xb, y + w, zb)
+                box("hero_mullion_dark", xa, y - w, za, xb, y + w, zb)
             for z in (za + 0.06, transom, zb - 0.06):
-                box("kinara_mullion", xa, Y0 - w, z - 0.07, xb, Y1 + w, z + 0.07)
+                box("hero_mullion_dark", xa, Y0 - w, z - 0.07, xb, Y1 + w, z + 0.07)
 
 
 # ----------------------------------------------------------- entrance ---
@@ -235,13 +239,10 @@ def _entrance(kit):
 
 # --------------------------------------------------------------- fins ---
 FINS = (
-    # (distance along the fin line, base width, height, lean, sideways offset, thickness)
-    (0.0, 0.75, 1.3, 0.0, 0.25, 0.28),
-    (0.55, 0.9, 5.6, 1.7, 0.0, 0.3),
-    (1.75, 0.75, 2.5, 0.8, 0.35, 0.28),
-    (2.45, 1.0, 7.8, 2.2, -0.1, 0.32),
-    (3.75, 0.8, 4.1, 1.35, 0.3, 0.3),
-    (4.75, 0.65, 1.6, 0.0, 0.05, 0.26),
+    (0.0, 0.8, 2.0, 0.8, 0.2, 0.28),
+    (0.7, 0.9, 3.6, 1.2, 0.0, 0.3),
+    (1.5, 0.8, 2.6, 0.9, 0.3, 0.28),
+    (2.3, 0.7, 1.2, 0.0, 0.05, 0.26),
 )
 FIN_LINE_START = (X0 - 0.5, Y0 - 1.0)
 FIN_LINE_DIR = (-0.12, 1.0)
@@ -282,37 +283,53 @@ def _planters(kit):
 
 
 # --------------------------------------------------------------- roof ---
+CROWN_H = 3.1
+
+
 def _roof(kit):
+    """Red setback crown storey on the far half of the roof, with the plant on its top."""
     z = ROOF_Z
-    # AC condensers, front-left of the roof
-    for i, (ax, ay) in enumerate(((X0 + 0.3, Y0 + 0.4), (X0 + 1.4, Y0 + 0.4),
-                                  (X0 + 2.5, Y0 + 0.4), (X0 + 0.3, Y0 + 1.5))):
-        parts.ac_unit(ax, ay, z, size=0.95, seed=i)
-    # refrigerant pipes from the condensers into the parapet
-    for i in range(3):
-        x = X0 + 0.55 + i * 1.1
-        _tube(kit, "black_metal", (x, Y0 + 0.4, z + 0.25), (x, Y0 + 0.05, z + 0.25), 0.03, segs=8)
-    # white stair headroom box with a grey tank and pipes
-    hx0, hx1, hy0, hy1 = -0.4, 3.0, 1.3, Y1 - 0.2
-    top = z + 2.3
-    kit.box("kinara_white", hx0, hy0, z, hx1, hy1, top)
-    kit.box("kinara_coping", hx0 - 0.06, hy0 - 0.06, top, hx1 + 0.06, hy1 + 0.06, top + 0.12)
-    kit.box("paint_black", hx1 - 1.2, hy0 - 0.03, z, hx1 - 0.3, hy0, z + 2.05)  # service door
-    kit.box("steel", hx1 - 0.42, hy0 - 0.07, z + 1.0, hx1 - 0.36, hy0 - 0.03, z + 1.12)
-    tx, ty = hx0 + 1.3, (hy0 + hy1) / 2 + 0.2
-    parts.grey_tank(tx, ty, top + 0.12, r=0.75, h=1.25)
-    # pipe: from tank side, over the edge and down the headroom box face
-    pipe = [(tx - 0.8, ty, top + 0.35), (hx0 - 0.12, ty, top + 0.35), (hx0 - 0.12, ty, z + 0.3),
-            (hx0 - 0.9, ty, z + 0.3)]
-    for a, b in zip(pipe, pipe[1:]):
-        _tube(kit, "tank_grey", a, b, 0.05, segs=10)
-    for p in pipe[1:3]:
-        kit.sphere("tank_grey", *p, 0.07, segs=10, rings=6)
-    _tube(kit, "tank_grey", (tx + 0.8, ty - 0.2, top + 0.3), (tx + 1.2, ty - 0.2, top + 0.3), 0.04, segs=8)
-    _tube(kit, "tank_grey", (tx + 1.2, ty - 0.2, top + 0.3), (tx + 1.2, ty - 0.2, top + 1.1), 0.04, segs=8)
-    # roof drain/vent stubs
-    for x, y in ((X1 - 0.6, Y1 - 0.6), (X1 - 0.6, Y0 + 0.6)):
-        kit.cyl("tank_grey", x, y, z, 0.06, 0.6, segs=10)
+    f = 1.0 if _hero.screen_up(kit).x >= 0 else -1.0
+
+    def xr(a, b):
+        return (a, b) if f > 0 else (-b, -a)
+
+    cx0, cx1 = xr(0.8, 4.7)
+    top = z + CROWN_H
+    kit.box("kinara_band", cx0, Y0 - 0.1, z, cx1, Y1 + 0.1, top)
+    # dark glazed ribbon on the camera-side wall, white coping
+    gx = cx0 - 0.03 if f > 0 else cx1 + 0.03
+    gx0, gx1 = (gx - 0.06, gx + 0.02) if f > 0 else (gx - 0.02, gx + 0.06)
+    kit.box("hero_glass_dark", min(gx0, gx1), Y0 + 0.5, z + 0.8, max(gx0, gx1), Y1 - 0.4, z + 2.2)
+    kit.box("kinara_white", cx0 - 0.1, Y0 - 0.2, top, cx1 + 0.1, Y1 + 0.2, top + 0.15)
+    pz = top + 0.15
+    sx0, sx1 = xr(1.2, 3.0)
+    _hero.solar_rows(kit, sx0, -3.6, sx1, 1.6, pz, panel_w=1.4, panel_d=0.7, gap=0.25)
+    tx = (cx0 + cx1) / 2 + (0.9 * f)
+    _hero.water_tanks(kit, [(tx, 3.1)], pz, r=0.5, h=0.9)
+    _hero.ac_bank(kit, tx - 0.4, -3.4, 1, 2, pz, size=0.8, gap=0.25)
+
+
+def _hero_signs(kit):
+    """One big white-on-red roof logo inside a thick white border; red crown on the camera fascia."""
+    kit.flat("kinara_band", "#A50D22", rough=0.45, coat=0.2)
+    img_w = kit.sign("hero_logo_white.png", "kinara")
+    f = FASCIA_OUT
+    a, b, n = _hero.camera_face(kit, X0 - f, Y0 - f, X1 + f, Y1 + f)
+    t = (Vector((*b, 0.0)) - Vector((*a, 0.0))).normalized()
+    centre = (Vector((*a, 0.0)) + Vector((*b, 0.0))) / 2
+    rot = t.to_track_quat("X", "Z").to_matrix().to_4x4()
+    length = (Vector((*b, 0.0)) - Vector((*a, 0.0))).length
+    zc = (FASCIA_Z[0] + FASCIA_Z[1]) / 2
+    kit.obox("kinara_band", Matrix.Translation(centre + n * 0.1 + Vector((0, 0, zc))) @ rot,
+             length + 0.1, 0.2, FASCIA_Z[1] - FASCIA_Z[0] + 0.2)
+    ux = _hero.screen_up(kit)
+    s = 1.0 if ux.x > 0 else -1.0
+    # white border slab, then red panel + official white logo
+    xa, xb = (-4.5, 0.6) if s > 0 else (-0.6, 4.5)
+    kit.box("hero_paint_white", xa, -3.8, ROOF_Z, xb, 4.4, ROOF_Z + 0.04)
+    _hero.roof_logo(kit, img_w, (xa + xb) / 2, 0.3, xb - xa - 0.5, 7.7, ROOF_Z + 0.04,
+                    panel="kinara_band", pad=0.25)
 
 
 # --------------------------------------------------------------- logo ---

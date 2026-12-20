@@ -41,7 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # browser automation artifacts
-.playwright-mcp/
+/.playwright-mcp/
 
 # python
 __pycache__/
@@ -50,4 +50,5 @@ __pycache__/
 # runtime assets served from Cloudflare R2 (scripts/upload-assets.mjs --pull)
 /public/indiranagar/*
 !/public/indiranagar/jobs/
+!/public/indiranagar/logos/
 /public/real/

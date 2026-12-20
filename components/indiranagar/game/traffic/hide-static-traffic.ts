@@ -34,10 +34,50 @@ const position = new Vector3();
 const zero = new Matrix4().makeScale(0, 0, 0);
 const box = new Box3();
 
+interface RoadBox {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+// Scanning every vehicle against every road polyline took ~0.35 s of main
+// thread when vehicles.glb landed. A padded bounding box per road rejects
+// almost all pairs, and the segment test stops at the first hit.
+const roadBoxes = new WeakMap<RoadLine, RoadBox>();
+
+const roadBox = (road: RoadLine): RoadBox => {
+  const cached = roadBoxes.get(road);
+  if (cached) {
+    return cached;
+  }
+  const pad = road.width / 2;
+  const next = {
+    maxX: Number.NEGATIVE_INFINITY,
+    maxZ: Number.NEGATIVE_INFINITY,
+    minX: Number.POSITIVE_INFINITY,
+    minZ: Number.POSITIVE_INFINITY,
+  };
+  for (let i = 0; i < road.pts.length; i += 2) {
+    next.minX = Math.min(next.minX, road.pts[i] - pad);
+    next.maxX = Math.max(next.maxX, road.pts[i] + pad);
+    next.minZ = Math.min(next.minZ, road.pts[i + 1] - pad);
+    next.maxZ = Math.max(next.maxZ, road.pts[i + 1] + pad);
+  }
+  roadBoxes.set(road, next);
+  return next;
+};
+
 const inRoad = (roads: RoadLine[], x: number, z: number, avenue: boolean) => {
   for (const road of roads) {
     const isAvenue = road.median > 0;
     if (avenue !== isAvenue) {
+      continue;
+    }
+    const bounds = roadBox(road);
+    const outside =
+      x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ;
+    if (outside) {
       continue;
     }
     const shoulder = avenue ? AVENUE_SHOULDER : STREET_SHOULDER;

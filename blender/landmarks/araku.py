@@ -28,6 +28,7 @@ import bpy
 from mathutils import Vector
 
 from kit import parts
+from landmarks import _hero
 from props import avenue_dressing as ad
 from props import people_vehicles as pv
 
@@ -826,14 +827,55 @@ def _shell(kit):
 
 
 def _roof(kit):
+    """Roof: one huge wordmark panel, a timber-and-glass pavilion for height, one planted strip, warm mass."""
+    _hero.materials(kit)
     z = ROOF_TOP
-    for i, x in enumerate((-6.2, -5.1, -4.0)):
-        parts.ac_unit(x, 8.8, z, size=0.9, seed=i)
-    kit.box("araku_white", 3.0, 5.0, z, 6.6, 9.9, z + 2.6)
-    kit.box("concrete", 2.9, 4.9, z + 2.6, 6.7, 10.0, z + 2.75)
-    parts.grey_tank(4.8, 7.4, z + 2.75, r=0.6, h=1.0)
-    parts.solar_panel(-3.0, 4.0, z)
-    parts.solar_panel(-1.0, 4.0, z)
+    logo_white = SIGN_DIR / "hero_logo_white.png"
+    cx = (YF + YB) / 2
+    brown = _hero.paint(kit, "coffee", "#5B3A26")
+    terra = _hero.paint(kit, "terracotta", "#B65A3A")
+    cream = _hero.paint(kit, "cream", "#F1E6D0")
+    # thick cream border, then the black panel with the white official wordmark (nothing overlaps it)
+    px = -0.8
+    w, h = _hero.fit(logo_white, 13.0 - 1.1, 5.0)
+    kit.box(cream, px - (h + 1.1) / 2 - 0.65, cx - (w + 1.1) / 2 - 0.65, z, px + (h + 1.1) / 2 + 0.65,
+            cx + (w + 1.1) / 2 + 0.65, z + 0.1)
+    _hero.roof_logo(kit, logo_white, px, cx, h + 1.1, w + 1.1, z + 0.08, panel="hero_paint_black", pad=0.55)
+    # coffee-brown crown wrapping the roof
+    _hero.wrap_band(kit, XL, YF, XR, YB, ROOF_TOP, BAND_TOP + 0.12, brown, proud=0.05)
+    # warm camera-side wall: terracotta cladding with a glazed upper band
+    side = _hero.camera_side(kit)
+    if side in {"-x", "+x"}:
+        sgn = -1.0 if side == "-x" else 1.0
+        xw = XL if side == "-x" else XR
+        x0, x1 = sorted((xw, xw + sgn * 0.14))
+        kit.box(terra, x0, YF, FFL + 3.2, x1, YB, ROOF_TOP)
+        kit.box(cream, x0 - (0.04 if sgn < 0 else 0), YF, FFL + 3.2, x1 + (0.04 if sgn > 0 else 0), YB, FFL + 3.4)
+        gx0, gx1 = sorted((xw + sgn * 0.14, xw + sgn * 0.2))
+        n_bay = 5
+        span = (YB - YF - 1.0) / n_bay
+        for i in range(n_bay):
+            y0 = YF + 0.5 + i * span + 0.15
+            kit.box("hero_glass_dark", gx0, y0, 5.1, gx1, y0 + span - 0.3, 8.2)
+            kit.box("hero_mullion_dark", gx0, y0 - 0.06, 5.1, gx1 + sgn * 0.03, y0 + 0.06, 8.2)
+        kit.box("hero_mullion_dark", gx0, YB - 0.65, 5.1, gx1 + sgn * 0.03, YB - 0.53, 8.2)
+    # pavilion on the far half: timber and glass upper storey, terracotta roof with cream fascia
+    pz0, pz1 = z, z + 3.3
+    qx0, qx1 = 3.4, 6.9
+    qy0, qy1 = YF + 0.6, YB - 0.6
+    kit.box(brown, qx0, qy0, pz0, qx1, qy1, pz0 + 0.8)
+    kit.box("hero_glass", qx0 + 0.05, qy0 + 0.3, pz0 + 0.8, qx1 - 0.3, qy1 - 0.3, pz1 - 0.2)
+    kit.box(brown, qx1 - 0.3, qy0, pz0 + 0.8, qx1, qy1, pz1 - 0.2)
+    n_pier = 7
+    for i in range(n_pier + 1):
+        y = qy0 + 0.15 + (qy1 - qy0 - 0.3) * i / n_pier
+        kit.box(brown, qx0 - 0.05, y - 0.12, pz0 + 0.8, qx0 + 0.15, y + 0.12, pz1)
+    kit.box(brown, qx0 - 0.1, qy0, pz1 - 0.2, qx1 + 0.1, qy1, pz1)
+    kit.box(terra, qx0 - 0.5, qy0 - 0.4, pz1, qx1 + 0.2, qy1 + 0.4, pz1 + 0.18)
+    kit.box(cream, qx0 - 0.55, qy0 - 0.45, pz1 - 0.12, qx0 - 0.45, qy1 + 0.45, pz1 + 0.18)  # cream front fascia
+    # one tidy planted strip along the camera edge, in front of the logo
+    kit.box(brown, -6.8, qy0, z, -5.6, qy1, z + 0.55)
+    _hero.planter_box(kit, -6.8, qy0, -5.6, qy1, z, h=0.55, mat=brown, seed=3, density=1.0)
 
 
 # ------------------------------------------------------------- planting ---

@@ -20,6 +20,7 @@
     "react-dom": "19.2.8",
     "three": "^0.186.1",
     "three-mesh-bvh": "^0.8.3",
+    "three-stdlib": "^2.36.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {

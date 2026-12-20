@@ -1,3 +1,4 @@
 export type MapStyle = "ghibli" | "realistic";
 
-export const DEFAULT_MAP_STYLE: MapStyle = "ghibli";
+// Map mode opens on the sunlit realistic aerial; Ghibli stays one tap away.
+export const DEFAULT_MAP_STYLE: MapStyle = "realistic";

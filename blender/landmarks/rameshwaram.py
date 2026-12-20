@@ -50,6 +50,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from kit import parts
+from landmarks import _hero
 
 FOOTPRINT = (24.0, 27.0)
 HX, HY = FOOTPRINT[0] / 2, FOOTPRINT[1] / 2
@@ -144,13 +145,13 @@ def _materials(kit):
     # street, as in the photos
     # louvred glass between the black rafters: grey glass catching the overcast sky, with the black
     # underlay reading through the gaps, so the canopy stays a dark band with pale lines (not white)
-    kit.flat("rameshwaram_poly", "#6F787E", rough=0.12, metal=0.25, coat=0.7)
+    kit.flat("rameshwaram_poly", "#E4CB93", rough=0.35, metal=0.2, coat=0.3)
     kit.flat("rameshwaram_white_beam", "#E6E9EA", rough=0.3, metal=0.3, bevel=True)
     kit.flat("rameshwaram_gold_dim", "#B58029", rough=0.3, metal=0.8, emission=("#FF9E30", 0.9))
     kit.flat("rameshwaram_black_stone", "#16161A", rough=0.25, coat=0.4, bevel=True)
     kit.flat("rameshwaram_plate", "#101012", rough=0.3, coat=0.5, bevel=True)
     kit.flat("rameshwaram_steel_black", "#1C1D20", rough=0.45, metal=0.6, bevel=True)
-    kit.flat("rameshwaram_roof", "#23262A", rough=0.4, metal=0.55)
+    kit.flat("rameshwaram_roof", "#7A1F24", rough=0.5, metal=0.1)
     kit.flat("rameshwaram_louvre", "#7E878E", rough=0.12, metal=0.4, coat=0.5)
     kit.flat("rameshwaram_trim", "#CDD1D4", rough=0.25, metal=0.9)
     kit.flat("rameshwaram_brass", "#B8862C", rough=0.3, metal=1.0)
@@ -165,6 +166,8 @@ def _materials(kit):
     kit.flat("rameshwaram_ceiling", "#1E1F21", rough=0.7)
     kit.flat("rameshwaram_iron", "#141416", rough=0.5, metal=0.5)
     kit.flat("rameshwaram_pot", "#8E8A82", rough=0.9, bevel=True)
+    kit.flat("rameshwaram_maroon", "#7A1F24", rough=0.55, bevel=True)
+    kit.flat("rameshwaram_cream_stone", "#EBD9AE", rough=0.6, bevel=True)
     kit.flat("rameshwaram_red_carpet", "#B3202A", rough=0.95)
 
 
@@ -293,13 +296,13 @@ def _ground(kit):
 
 # -------------------------------------------------------------- tower ---
 def _parapet(kit, x0, x1, y0, y1, top):
-    """Stepped two-tier cap: a deep black fascia band with a wide overhang, a recessed stone tier,
-    then a second, narrower black coping on top."""
+    """Stepped two-tier cap in warm maroon / gold / cream (so the crown reads against the pale city)."""
     box = kit.box
-    box("rameshwaram_steel_black", x0 - 0.15, y0 - 0.15, top - 1.55, x1 + 0.15, y1 + 0.15, top - 1.3)
-    box("rameshwaram_steel_black", x0 - 0.6, y0 - 0.6, top - 0.95, x1 + 0.6, y1 + 0.6, top - 0.1)
-    box("rameshwaram_stone", x0 - 0.15, y0 - 0.15, top - 0.1, x1 + 0.15, y1 + 0.15, top + 0.5)
-    box("rameshwaram_steel_black", x0 - 0.38, y0 - 0.38, top + 0.5, x1 + 0.38, y1 + 0.38, top + 0.95)
+    box("rameshwaram_maroon", x0 - 0.15, y0 - 0.15, top - 1.55, x1 + 0.15, y1 + 0.15, top - 1.3)
+    box("rameshwaram_maroon", x0 - 0.6, y0 - 0.6, top - 0.95, x1 + 0.6, y1 + 0.6, top - 0.1)
+    box("rameshwaram_gold_dim", x0 - 0.62, y0 - 0.62, top - 0.1, x1 + 0.62, y1 + 0.62, top + 0.05)
+    box("rameshwaram_cream_stone", x0 - 0.15, y0 - 0.15, top + 0.05, x1 + 0.15, y1 + 0.15, top + 0.5)
+    box("rameshwaram_cream_stone", x0 - 0.38, y0 - 0.38, top + 0.5, x1 + 0.38, y1 + 0.38, top + 0.95)
 
 
 def _led_slots(kit, x0, x1, y_face, rows, skip, length=0.45):
@@ -403,7 +406,7 @@ def _canopy(kit):
     horizontal pale louvres between vertical black rafters, as in the photos); black posts from the
     hall roof and a separate white beam under the eave. The name band sits clear above the ridge."""
     seg = kit.segment
-    steel = "rameshwaram_steel_black"
+    steel = "rameshwaram_maroon"
     e, r, run = C_EAVE, C_RIDGE, HIP_RUN
     rise = r - e
     yr = CY0 + FRONT_RUN
@@ -583,7 +586,9 @@ def _right_block(kit):
     box = kit.box
     x0, x1, y0, y1, top = RB
     box("rameshwaram_wall", x0, y0, 0.0, x1, y1, top)
-    box("rameshwaram_steel_black", x0 - 0.05, y0 - 0.05, top, x1 + 0.05, y1, top + 0.12)
+    box("rameshwaram_maroon", x0 - 0.05, y0 - 0.05, top, x1 + 0.05, y1, top + 0.12)
+    box("rameshwaram_cream_stone", x0 + 0.3, y0 + 0.3, top + 0.12, x1 - 0.3, y1 - 0.3, top + 0.2)
+    box("rameshwaram_gold_dim", x0 - 0.05, y0 - 0.05, top + 0.12, x1 + 0.05, y0 + 0.3, top + 0.4)
     cx = (x0 + x1) / 2
     yf = y0
     # the kolam: a flat cut-out gold plate on four stand-off pins
@@ -767,13 +772,68 @@ def _tree_materials(kit):
     trees.materials(kit, work)
 
 
+ROOF_Z0 = T_TOP + 0.95  # top of the tower's black coping: the walkable roof
+MAROON = "hero_paint_maroon"
+CREAM_PAINT = "hero_paint_cream"
+
+
+def _crown(kit, cx, cy, z):
+    """Tall gopuram: nine tapering tiers (orange / cream / gold / maroon bays with pilasters and a little
+    barrel roof on each), a vaulted shikhara and three brass kalashas. Faces +x, on the far roof edge."""
+    mats = ("rameshwaram_marigold_orange_flat", "hero_paint_cream", "rameshwaram_gold_bright")
+    n_t = 9
+    for i in range(n_t):
+        w = 11.4 - i * 1.0
+        d = 1.9 - i * 0.12
+        h = 1.2
+        kit.box(mats[i % 3], cx - d / 2, cy - w / 2, z, cx + d / 2, cy + w / 2, z + h)
+        n = max(3, int(w / 1.0))
+        for k in range(n):  # recessed maroon bays with cream pilasters between
+            ny = cy - w / 2 + 0.5 + k * (w - 1.0) / (n - 1)
+            kit.box("rameshwaram_maroon", cx + d / 2, ny - 0.22, z + 0.2, cx + d / 2 + 0.06, ny + 0.22, z + h - 0.2)
+            kit.box("hero_paint_cream", cx + d / 2, ny + 0.3, z + 0.1, cx + d / 2 + 0.1, ny + 0.4, z + h - 0.1)
+        z += h
+        kit.box("rameshwaram_gold_bright", cx - d / 2 - 0.12, cy - w / 2 - 0.12, z, cx + d / 2 + 0.12,
+                cy + w / 2 + 0.12, z + 0.18)
+        # a small barrel-vault on top of the tier ledge
+        kit.cyl("rameshwaram_maroon", cx, cy + (w - 0.8) / 2, z + 0.18, 0.28, w - 0.8, segs=8, axis="Y")
+        z += 0.18
+    kit.box("rameshwaram_maroon", cx - 0.5, cy - 1.8, z, cx + 0.5, cy + 1.8, z + 0.5)
+    kit.cyl("rameshwaram_gold_bright", cx, cy + 1.8, z + 0.5, 0.55, 3.6, segs=10, axis="Y")
+    z += 1.05
+    for dy in (-1.5, 0.0, 1.5):  # big brass kalashas
+        kit.cyl("rameshwaram_gold_bright", cx, cy + dy, z, 0.32, 0.5, segs=8, r_top=0.2)
+        kit.cyl("rameshwaram_gold_bright", cx, cy + dy, z + 0.5, 0.1, 0.4, segs=6)
+        kit.cyl("rameshwaram_gold_bright", cx, cy + dy, z + 0.9, 0.2, 0.35, segs=8, r_top=0.0)
+
+
 def _roof_top(kit):
-    z = T_TOP + 0.55
-    for i, (x, y) in enumerate(((-4.5, 5.0), (-3.3, 5.0), (-2.1, 5.0), (3.0, 11.0), (4.2, 11.0))):
-        parts.ac_unit(x, y, z, size=0.95, seed=i)
-    parts.grey_tank(1.5, 9.0, z, r=0.9, h=1.4)
-    parts.sintex(3.4, 9.0, z)
-    kit.box("rameshwaram_stone", -2.0, 7.0, z, 0.5, 9.5, z + 2.4)  # stair headroom
+    z = ROOF_Z0
+    _hero.materials(kit)
+    _hero.paint(kit, "maroon", "#7A1F24")
+    _hero.paint(kit, "cream", "#F1E3C2")
+    kit.flat("rameshwaram_marigold_orange_flat", "#E8791E", rough=0.6)
+    kit.flat("rameshwaram_gold_bright", "#E8B03A", rough=0.35, metal=0.5, emission=("#F0A838", 0.5))
+    sign_dir = Path(__file__).resolve().parent.parent / "signs" / "rameshwaram"
+    # billboard: the wordmark ONLY (official name block), cream on maroon, leaning back to the camera
+    _hero.roof_sign(kit, sign_dir / "hero_wordmark_cream.png", 5.7, 6.75, z, 11.8, facing=Vector((1, 0, 0)),
+                    panel=MAROON, frame="rameshwaram_maroon", legs=0.3, tilt_deg=12.0, pad=0.45, emission=0.35)
+    # the official gold lotus-knot mark, HUGE, once, on a bordered maroon roof panel
+    sx0, sx1, sy0, sy1 = -4.5, 1.7, 0.8, 12.7
+    kit.box(MAROON, sx0, sy0, z, sx1, sy1, z + 0.05)
+    kit.box("hero_paint_cream", sx0 + 0.15, sy0 + 0.15, z + 0.05, sx1 - 0.15, sy1 - 0.15, z + 0.08)
+    kit.box("rameshwaram_gold_bright", sx0 + 0.5, sy0 + 0.5, z + 0.08, sx1 - 0.5, sy1 - 0.5, z + 0.11)
+    kit.box(MAROON, sx0 + 0.65, sy0 + 0.65, z + 0.11, sx1 - 0.65, sy1 - 0.65, z + 0.14)
+    _hero.roof_logo(kit, sign_dir / "hero_mark_gold.png", (sx0 + sx1) / 2, (sy0 + sy1) / 2, sx1 - sx0 - 1.5,
+                    sy1 - sy0 - 1.5, z + 0.14)
+    _crown(kit, -5.6, 6.75, z)
+    # the lower bay roof in front of the tower: marigold-orange pots
+    bz = BAY[4] + 0.95
+    for i, y in enumerate((4.0, 5.2, 6.4)):
+        parts.ac_unit(9.6, y, bz, size=0.9, seed=i + 7)
+    for k, y in enumerate((3.4, 5.0, 6.6, 8.2, 9.8, 11.4)):
+        kit.cyl("rameshwaram_brass", 7.2, y, bz, 0.28, 0.4, segs=8, r_top=0.2)
+        kit.sphere("rameshwaram_marigold_orange", 7.2, y, bz + 0.62, 0.32, segs=8, rings=5)
 
 
 def _trees(kit):

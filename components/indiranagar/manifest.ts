@@ -22,6 +22,17 @@ export interface ManifestLayer {
   url: string;
   /** Eager layers load before any landmark; the rest stream in afterwards. */
   eager: boolean;
+  /**
+   * False for layers that deliberately extend past `bounds` (the outskirts
+   * ring): they get no plate clip planes. Defaults to true.
+   */
+  clip: boolean;
+}
+
+/** The built city ring around the plate (three.js metres), when exported. */
+export interface ManifestOutskirts extends ManifestBounds {
+  /** Width of the flat painted far-city apron beyond the ring, metres. */
+  apron: number;
 }
 
 export interface Landmark {
@@ -93,6 +104,8 @@ export interface Manifest {
   avenue?: Avenue;
   /** True while the files are generated stand-ins, not the Blender export. */
   placeholder?: boolean;
+  /** City ring beyond the plate; absent in builds without it. */
+  outskirts?: ManifestOutskirts;
 }
 
 type UnknownRecord = Record<string, unknown>;
@@ -133,6 +146,7 @@ const readArray = (record: UnknownRecord, key: string): UnknownRecord[] => {
 };
 
 const parseLayer = (layer: UnknownRecord): ManifestLayer => ({
+  clip: layer.clip !== false,
   eager: layer.eager === true,
   id: readString(layer, "id"),
   url: assetUrl(readString(layer, "url")),
@@ -262,6 +276,29 @@ const parseHotspots = (value: unknown): Hotspot[] =>
         .filter((hotspot): hotspot is Hotspot => hotspot !== null)
     : [];
 
+// Optional block: a malformed ring is dropped, never fails the manifest.
+const parseOutskirts = (value: unknown): ManifestOutskirts | undefined => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const { minX, maxX, minZ, maxZ, apron } = value;
+  if (
+    typeof minX !== "number" ||
+    typeof maxX !== "number" ||
+    typeof minZ !== "number" ||
+    typeof maxZ !== "number"
+  ) {
+    return undefined;
+  }
+  return {
+    apron: typeof apron === "number" ? apron : 0,
+    maxX,
+    maxZ,
+    minX,
+    minZ,
+  };
+};
+
 export const parseManifest = (data: unknown): Manifest => {
   if (!isRecord(data)) {
     throw new TypeError("manifest: root must be an object");
@@ -280,6 +317,7 @@ export const parseManifest = (data: unknown): Manifest => {
     landmarks: readArray(data, "landmarks").map(parseLandmark),
     layers: readArray(data, "layers").map(parseLayer),
     origin: { lat: readNumber(origin, "lat"), lon: readNumber(origin, "lon") },
+    outskirts: parseOutskirts(data.outskirts),
     placeholder: data.placeholder === true,
     version: readNumber(data, "version"),
   };

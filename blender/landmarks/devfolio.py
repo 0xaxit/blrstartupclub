@@ -9,6 +9,11 @@ import math
 
 from kit import parts
 
+from landmarks import _hero
+
+from pathlib import Path
+
+SIGNS = Path(__file__).resolve().parent.parent / "signs" / "devfolio"
 FOOTPRINT = (15.5, 13.0)
 
 # Original plot-space layout, recentred on the plot by build().
@@ -37,6 +42,7 @@ def build(kit):
 
 def _build(kit):
     box = kit.box
+    _hero.materials(kit)
     box("concrete", X0 - 0.3, Y0 - 3.9, 0.0, X1 + 0.6, Y1 + 0.3, 0.3)
 
     # solid ochre walls
@@ -47,20 +53,41 @@ def _build(kit):
     box("ochre_plaster", X0 + PIER, Y0, ROOF_Z - 0.4, X1, Y0 + 0.3, PARAPET_Z)
     # set-back glazing behind the balconies
     gy = Y0 + 0.9
-    box("glass", X0 + PIER, gy, 0.3, X1 - 0.3, gy + 0.08, ROOF_Z - 0.4)
+    box("hero_glass", X0 + PIER, gy, 0.3, X1 - 0.3, gy + 0.08, ROOF_Z - 0.4)
     for zf in (0.3, *TIER_Z, ROOF_Z - 0.8):
         box("concrete", X0 + PIER, gy - 0.05, zf - 0.15, X1 - 0.3, gy + 0.2, zf + 0.2)
     for x in [X0 + PIER + 1.6 * i for i in range(1, 7)]:
         box("aluminium", x - 0.04, gy - 0.06, 0.3, x + 0.04, gy, ROOF_Z - 0.4)
     box("ochre_plaster", X0 + PIER - 0.05, Y0, 0.3, X0 + PIER + 0.25, gy + 0.1, ROOF_Z - 0.4)
 
-    # roof: timber deck, AC units, grey tank, solar
+    # roof: camera (+x) half is a green terrace with a painted logo; services on the far (-x) half
     box("deck", X0 + 0.3, Y0 + 0.3, ROOF_Z - 0.1, X1 - 0.3, Y1 - 0.3, ROOF_Z)
     box("concrete", X0 + 0.3, Y0 + 0.3, ROOF_Z - 0.5, X1 - 0.3, Y1 - 0.3, ROOF_Z - 0.1)
-    for i, (ax, ay) in enumerate(((X0 + 1.0, Y1 - 2.2), (X0 + 2.1, Y1 - 2.2), (X0 + 1.0, Y1 - 3.3), (X0 + 2.1, Y1 - 3.3))):
-        parts.ac_unit(ax, ay, ROOF_Z, seed=i)
-    parts.grey_tank(X1 - 2.2, Y1 - 2.2, ROOF_Z, r=0.9, h=1.35)
-    parts.solar_panel(X0 + 1.2, Y0 + 2.0, ROOF_Z)
+    # blue crown storey: raises the mass, Devfolio blue on every visible face
+    blue = _hero.paint(kit, "devfolio_blue", "#3770FF")
+    CZ = PARAPET_Z + 3.8
+    box(blue, X0 - 0.1, Y0 - 0.1, PARAPET_Z, X1 + 0.1, Y1 + 0.1, CZ)
+    for zb in (PARAPET_Z + 0.9, PARAPET_Z + 2.6):  # glazing strips on the camera-side crown
+        box("hero_glass_dark", X1 + 0.1, Y0 + 0.9, zb, X1 + 0.16, Y1 - 0.9, zb + 0.9)
+    # window banding on the plain +x wall, one glazed strip per tier
+    for tz in TIER_Z:
+        box("hero_concrete", X1 - 0.02, Y0 + 0.5, tz + 0.9, X1 + 0.12, Y1 - 0.5, tz + 1.05)
+        box("hero_glass_dark", X1 - 0.02, Y0 + 0.7, tz + 1.05, X1 + 0.08, Y1 - 0.7, tz + 3.1)
+        for k in range(1, 5):
+            yy = Y0 + 0.7 + (Y1 - Y0 - 1.4) * k / 5
+            box("hero_mullion", X1 - 0.02, yy - 0.05, tz + 1.05, X1 + 0.1, yy + 0.05, tz + 3.1)
+    # new roof on the crown: thick solid blue parapet with white coping
+    RZ = CZ
+    _hero.parapet(kit, X0 - 0.1, Y0 - 0.1, X1 + 0.1, Y1 + 0.1, RZ, h=0.7, t=0.55, mat=blue)
+    _hero.roof_deck(kit, X0 + 0.45, Y0 + 0.45, X1 - 0.45, Y1 - 0.45, RZ - 0.02, mat="hero_roof_white")
+    # the roof hero: the full official wordmark on a white plate, big, nothing overlapping it
+    _hero.roof_logo(kit, SIGNS / "hero_logo.png", X0 + 4.1, (Y0 + Y1) / 2, 4.6, 7.2, RZ + 0.1,
+                    panel="hero_paint_white", pad=0.5)
+    # different official element, no duplicate: the blue D mark painted big on the camera half
+    _hero.roof_logo(kit, SIGNS / "hero_mark.png", X0 + 9.0, (Y0 + Y1) / 2, 5.6, 5.6, RZ + 0.1)
+    # services on a thin far strip, clear of the plate
+    _hero.ac_bank(kit, X0 + 0.9, Y1 - 2.7, 1, 2, RZ + 0.1, size=0.8, gap=0.25)
+    parts.grey_tank(X0 + 1.2, Y0 + 1.5, RZ + 0.1, r=0.7, h=1.0)
 
     # curved planted balcony tiers; front row stays clear where signs hang
     mid_x = (X0 + PIER + X1 + 0.3) / 2
@@ -115,7 +142,7 @@ def _plant_tier(kit, tz, clear=()):
         t = (x - (X0 + PIER)) / (X1 + 0.3 - (X0 + PIER))
         front = Y0 - balcony_depth(t) + 0.45
         blocked = any(a - 0.5 <= x <= b + 0.5 for a, b in clear)
-        for y in (front, (front + Y0 + 0.6) / 2, Y0 + 0.5):
+        for y in (front, Y0 + 0.5):
             if blocked and y == front:
                 continue
             asset = rng.choices(["fern_02", "calathea_orbifolia_01", "shrub_03"], weights=(5, 2, 1))[0]
@@ -124,4 +151,4 @@ def _plant_tier(kit, tz, clear=()):
             if y == Y0 + 0.5:
                 h *= 1.5
             kit.place(asset, x + rng.uniform(-0.3, 0.3), y + rng.uniform(-0.15, 0.15), tz + 0.7, height=h, tilt=0.35)
-        x += rng.uniform(0.7, 1.0)
+        x += rng.uniform(1.05, 1.4)

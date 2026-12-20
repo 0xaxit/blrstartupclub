@@ -15,6 +15,8 @@ from mathutils import Matrix, Vector
 
 from kit import parts
 
+from landmarks import _hero
+
 FOOTPRINT = (19.0, 16.0)
 
 # main block
@@ -29,7 +31,7 @@ PLINTH = 0.3
 GROUND_TOP = 4.0
 SLAB_BAND = (GROUND_TOP, 4.8)
 FLOORS = ((4.8, 7.6), (8.4, 11.2), (12.0, 14.8))  # glazing ribbons
-NAVY_BANDS = ((7.6, 8.4), (11.2, 12.0))
+NAVY_BANDS = ((7.3, 8.7), (10.9, 12.3))
 ROOF_Z = 17.6
 MULLION_STEP = 1.25
 
@@ -51,6 +53,7 @@ def _materials(kit):
 
 def build(kit):
     _materials(kit)
+    _hero.materials(kit)
     box = kit.box
     # concrete plinth
     box("concrete", -9.2, -7.8, 0.0, 8.7, 6.4, PLINTH)
@@ -64,7 +67,29 @@ def build(kit):
     box("pixxel_white", MX0, MY0 - 0.25, ROOF_Z, MX1 + 0.25, MY1 + 0.05, ROOF_Z + 0.15)
     _logo(kit, x0=-0.9, z0=14.98, width=6.9, y_face=MY0 - 0.2 - 0.22, depth=0.22)
 
+    _crown(kit)
     _roof(kit)
+
+
+def _crown(kit):
+    """Navy crown on the camera-side facade carrying the big white official logo."""
+    side = _hero.camera_side(kit)
+    z0, z1 = 13.2, ROOF_Z + 0.15
+    if side == "+x":
+        # cantilevered glass crown: dark backing, reflective curtain wall with mullion grid, navy cap
+        gx = MX1 + 0.6
+        kit.box("pixxel_navy", MX1 - 0.05, MY0 - 0.1, z0, gx - 0.04, MY1 + 0.1, z1)
+        _hero.curtain_wall(kit, (gx, MY0 - 0.1), (gx, MY1 + 0.1), z0, z1 - 0.1, mat="hero_glass_blue",
+                           mullion="hero_mullion", bay=1.1, floor=1.5)
+        kit.box("pixxel_navy", MX1 - 0.05, MY0 - 0.15, z1 - 0.1, gx + 0.25, MY1 + 0.15, z1 + 0.15)
+        for y in (MY0 - 0.1, MY1 + 0.1):
+            kit.box("pixxel_navy", MX1 - 0.05, y - 0.08, z0, gx + 0.05, y + 0.08, z1)
+        kit.box("pixxel_navy", MX1 - 0.05, MY0 - 0.1, z0 - 0.15, gx + 0.05, MY1 + 0.1, z0)
+    # whole roof painted navy with one huge white official logo, upright on screen
+    zr = ROOF_Z + 0.16
+    kit.box("pixxel_navy", MX0, MY0, zr - 0.02, MX1, MY1, zr + 0.04)
+    img2 = kit.sign("hero_logo_white.png", "pixxel")
+    _hero.roof_logo(kit, img2, 3.4, -0.3, 4.4, 10.6, zr + 0.04)
 
 
 # ------------------------------------------------------------ ground ---
@@ -98,7 +123,7 @@ def _upper_floors(kit):
     inset = 0.05
     for z0, z1 in FLOORS:
         # glass ribbon wrapping front, right and back
-        box("pixxel_glass", MX0, MY0 + inset, z0, MX1 - inset, MY1 - inset, z1)
+        box("hero_glass_blue", MX0, MY0 + inset, z0, MX1 - inset, MY1 - inset, z1)
         _mullions(kit, z0, z1)
     for z0, z1 in NAVY_BANDS:
         box("pixxel_navy", MX0, MY0 - 0.3, z0, MX1 + 0.3, MY1 + 0.05, z1)
@@ -112,18 +137,18 @@ def _mullions(kit, z0, z1):
     step = (MX1 - MX0) / n
     for i in range(1, n + 1):
         x = MX0 + i * step
-        box("pixxel_mullion", x - w, MY0 - 0.02, z0, x + w * (i < n), MY0 + t, z1)
+        box("hero_mullion", x - w, MY0 - 0.02, z0, x + w * (i < n), MY0 + t, z1)
     # right side and back
     n = int((MY1 - MY0) / MULLION_STEP)
     step = (MY1 - MY0) / n
     for i in range(1, n):
         y = MY0 + i * step
-        box("pixxel_mullion", MX1 - t, y - w, z0, MX1 + 0.02, y + w, z1)
-    box("pixxel_mullion", MX1 - t, MY1 - t, z0, MX1 + 0.02, MY1 + 0.02, z1)
+        box("hero_mullion", MX1 - t, y - w, z0, MX1 + 0.02, y + w, z1)
+    box("hero_mullion", MX1 - t, MY1 - t, z0, MX1 + 0.02, MY1 + 0.02, z1)
     n = int((MX1 - MX0) / MULLION_STEP)
     for i in range(1, n):
         x = MX0 + i * (MX1 - MX0) / n
-        box("pixxel_mullion", x - w, MY1 - t, z0, x + w, MY1 + 0.02, z1)
+        box("hero_mullion", x - w, MY1 - t, z0, x + w, MY1 + 0.02, z1)
     # sill and head rails
     for z in (z0, z1 - 0.05):
         box("pixxel_mullion", MX0, MY0 - 0.02, z, MX1 + 0.02, MY0 + t, z + 0.05)
@@ -196,18 +221,18 @@ def _roof(kit):
     box = kit.box
     z = ROOF_Z
     # rooftop box carrying the satellite model
-    bx0, by0, bx1, by1 = -2.2, -1.6, 2.4, 2.6
+    bx0, by0, bx1, by1 = -4.6, 2.0, -2.0, 4.6
     box("pixxel_white", bx0, by0, z, bx1, by1, z + 2.1)
     box("pixxel_white", bx0 - 0.08, by0 - 0.08, z + 2.1, bx1 + 0.08, by1 + 0.08, z + 2.22)
     box("pixxel_mullion", bx1 - 0.9, by0 - 0.02, z + 0.2, bx1 - 0.25, by0, z + 1.9)  # hatch door
     _satellite(kit, (bx0 + bx1) / 2, (by0 + by1) / 2, z + 2.22)
 
     # dish antenna on a stand
-    _dish_antenna(kit, 5.3, -1.6, z)
+    for dx, dy, ds, dr in ((-3.3, -1.6, 3.2, 90), (-4.4, -4.8, 1.0, 80)):
+        _dish_antenna(kit, dx, dy, z, ds, dr)
+    _mast(kit, -0.6, -4.8, z)
 
     # grey tanks in front of the box
-    parts.grey_tank(-3.4, -3.6, z, r=0.62, h=1.05)
-    parts.grey_tank(-1.6, -3.9, z, r=0.62, h=1.05)
 
     # AC condensers on the tower roof
     for i, (ax, ay) in enumerate(((-7.7, -4.9), (-6.4, -4.9), (-7.7, -3.6), (-6.4, -3.6))):
@@ -252,11 +277,21 @@ def _satellite(kit, cx, cy, z):
         kit.segment("pixxel_mullion", tilt @ Vector((0, -0.25, -0.35)), tilt @ Vector((0, -0.45, -0.42)), 0.04, 0.04)
 
 
-def _dish_antenna(kit, x, y, z):
-    kit.box("pixxel_dark", x - 0.45, y - 0.45, z, x + 0.45, y + 0.45, z + 0.25)
-    kit.cyl("pixxel_sat_white", x, y, z + 0.25, 0.12, 1.2, segs=12)
-    kit.cyl("pixxel_sat_white", x, y, z + 1.4, 0.2, 0.25, segs=12)
-    with kit.at(x, y, rot_deg=-35, z=z + 1.75):
+def _mast(kit, x, y, z):
+    for dx, dy in ((-0.25, -0.25), (0.25, -0.25), (0.25, 0.25), (-0.25, 0.25)):
+        kit.cyl("hero_steel", x + dx, y + dy, z, 0.04, 5.5, segs=6)
+    for k in range(5):
+        kit.box("hero_steel", x - 0.27, y - 0.27, z + 0.6 + k * 1.1, x + 0.27, y + 0.27, z + 0.66 + k * 1.1)
+    kit.cyl("pixxel_sat_white", x, y, z + 5.5, 0.05, 1.6, segs=6)
+    kit.box("pixxel_gold", x - 0.4, y - 0.04, z + 5.0, x + 0.4, y + 0.04, z + 5.08)
+
+
+def _dish_antenna(kit, x, y, z, s=1.0, yaw=-35):
+    with kit.at(x, y, rot_deg=0, z=z, scale=s):
+        kit.box("pixxel_dark", -0.45, -0.45, 0, 0.45, 0.45, 0.25)
+        kit.cyl("pixxel_sat_white", 0, 0, 0.25, 0.12, 1.2, segs=12)
+        kit.cyl("pixxel_sat_white", 0, 0, 1.4, 0.2, 0.25, segs=12)
+    with kit.at(x, y, rot_deg=yaw, z=z + 1.75 * s, scale=s):
         aim = Matrix.Rotation(math.radians(55), 4, "X")  # tipped toward −y (then yawed left)
         kit.cone("pixxel_sat_white", aim @ Matrix.Translation((0, 0, 0.15)), 0.25, 1.05, 0.42, segs=32)
         focus = aim @ Vector((0, 0, 1.25))

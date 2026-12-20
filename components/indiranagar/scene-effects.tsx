@@ -19,6 +19,7 @@ import type { QualityProfile } from "./graphics/graphics-settings";
 import { InkEdgeEffect } from "./ink-edge-effect";
 import { KuwaharaEffect } from "./kuwahara-effect";
 import type { ManifestBounds } from "./manifest";
+import { RealisticGradeEffect } from "./realistic-grade-effect";
 import { ResolveEffect } from "./resolve-effect";
 import type { ResolveTone } from "./resolve-effect";
 import {
@@ -48,7 +49,20 @@ const VIGNETTE_OFFSET = 0.35;
 const VIGNETTE_DARKNESS = 0.4;
 const AO_RADIUS = 2.5;
 const AO_DISTANCE_FALLOFF = 1;
-const AO_INTENSITY = 1.6;
+// Realistic Map: tight, dark contact occlusion where walls meet the ground
+// and under canopies, like the soft occlusion of an aerial photograph.
+const REAL_AO_RADIUS = 4;
+// From the high aerial a few metres of occlusion is a pixel or two, so the
+// radius grows with the orbit distance (metres of radius per metre away).
+const REAL_AO_RADIUS_PER_DISTANCE = 0.006;
+const REAL_AO_RADIUS_MAX = 8;
+const REAL_AO_DISTANCE_FALLOFF = 0.8;
+const REAL_AO_INTENSITY = 2;
+const REAL_AO_COLOR = "#16130f";
+// Crisp, never painterly: an edge-aware unsharp mask in the resolve.
+const REAL_SHARPEN = 0.4;
+const REAL_EXPOSURE = 0.78;
+const REAL_VIGNETTE_DARKNESS = 0.22;
 // In the Ghibli style AO is only a faint cool contact tint.
 const GHIBLI_AO_INTENSITY = 0.8;
 const GHIBLI_AO_COLOR = "#2a2d5c";
@@ -97,6 +111,7 @@ const useOwnedEffect = <T extends Effect>(create: () => T): T => {
 const createKuwahara = () => new KuwaharaEffect({ radius: PAINTERLY_RADIUS });
 const createInkEdges = () => new InkEdgeEffect();
 const createGhibliGrade = () => new GhibliGradeEffect();
+const createRealisticGrade = () => new RealisticGradeEffect();
 
 const MiniatureTiltShift = ({ bounds }: { bounds: ManifestBounds }) => {
   const controls = useCameraControls();
@@ -190,6 +205,11 @@ const GhibliGrade = () => {
   return <primitive dispose={null} object={effect} />;
 };
 
+const RealisticGrade = () => {
+  const effect = useOwnedEffect(createRealisticGrade);
+  return <primitive dispose={null} object={effect} />;
+};
+
 const TemporalStability = () => {
   const camera = useThree(({ camera: current }) => current);
   const [pass, setPass] = useState<TemporalAAPass | null>(null);
@@ -228,13 +248,38 @@ const AmbientOcclusion = ({
   halfRes,
   intensity,
   quality,
+  radius = AO_RADIUS,
+  falloff = AO_DISTANCE_FALLOFF,
+  radiusPerDistance = 0,
 }: {
   color?: string;
   halfRes: boolean;
   intensity: number;
   quality: NonNullable<QualityProfile["ao"]>;
+  radius?: number;
+  falloff?: number;
+  /** Grow the radius with the Map orbit distance (0 keeps it fixed). */
+  radiusPerDistance?: number;
 }) => {
   const ref = useRef<ComponentRef<typeof N8AO>>(null);
+  const viewFocus = useViewFocus();
+  useFrame(({ camera }) => {
+    const pass = ref.current;
+    const focus = radiusPerDistance > 0 ? viewFocus(camera) : null;
+    if (!(pass && focus) || focus.explore) {
+      return;
+    }
+    const wanted = MathUtils.clamp(
+      focus.distance * radiusPerDistance,
+      radius,
+      REAL_AO_RADIUS_MAX
+    );
+    // Quantised so the configuration proxy is not touched every frame.
+    const stepped = Math.round(wanted * 2) / 2;
+    if (pass.configuration.aoRadius !== stepped) {
+      pass.configuration.aoRadius = stepped;
+    }
+  });
   // Every render: the pass is rebuilt when the camera changes. Setting the
   // same values again is a no-op inside N8AO's configuration proxy.
   useLayoutEffect(() => {
@@ -249,10 +294,10 @@ const AmbientOcclusion = ({
   });
   return (
     <N8AO
-      aoRadius={AO_RADIUS}
+      aoRadius={radius}
       color={color}
       depthAwareUpsampling
-      distanceFalloff={AO_DISTANCE_FALLOFF}
+      distanceFalloff={falloff}
       halfRes={halfRes}
       intensity={intensity}
       quality={quality}
@@ -264,13 +309,20 @@ const AmbientOcclusion = ({
 const FinalResolve = ({
   sharpen,
   tone,
+  fxaa = true,
+  exposure = 1,
 }: {
   sharpen: number;
   tone: ResolveTone;
+  fxaa?: boolean;
+  exposure?: number;
 }) => {
-  const [effect] = useState(() => new ResolveEffect({ sharpen, tone }));
+  const [effect] = useState(
+    () => new ResolveEffect({ exposure, fxaa, sharpen, tone })
+  );
   useEffect(() => () => effect.dispose(), [effect]);
   useEffect(() => effect.setSharpen(sharpen), [effect, sharpen]);
+  useEffect(() => effect.setExposure(exposure), [effect, exposure]);
   return <primitive dispose={null} object={effect} />;
 };
 
@@ -294,34 +346,35 @@ const ToneResolve = ({
     <FinalResolve sharpen={profile.sharpen} tone={tone} />
   );
 
-// Every preset runs the composer, so tone mapping and the grade are the same
-// on Low as on Ultra; the cheap presets swap MSAA for the one-pass resolve.
-// The HDR scene buffer stays half-float: tone mapping needs the values above
-// 1, and an 8-bit target would clip the sunlit highlights first.
-export const RealisticEffects = ({
-  bounds,
-  explore,
-  profile,
-}: {
-  bounds: ManifestBounds;
-  explore: boolean;
-  profile: QualityProfile;
-}) => (
+// The realistic Map look (the default): contact AO, then one resolve pass
+// that tone maps with AgX and sharpens (FXAA too on presets without MSAA),
+// then the photographic grade. No tilt-shift or painterly blur: the aerial
+// reads crisp at every zoom, and distance is carried by the fog's haze.
+// The HDR scene buffer stays half-float so the sunlit highlights reach the
+// tone curve unclipped.
+export const RealisticEffects = ({ profile }: { profile: QualityProfile }) => (
   <EffectComposer multisampling={profile.msaa}>
     {profile.ao ? (
       <AmbientOcclusion
+        color={REAL_AO_COLOR}
+        falloff={REAL_AO_DISTANCE_FALLOFF}
         halfRes={profile.aoHalfRes}
-        intensity={AO_INTENSITY}
+        intensity={REAL_AO_INTENSITY}
         quality={profile.ao}
+        radius={REAL_AO_RADIUS}
+        radiusPerDistance={REAL_AO_RADIUS_PER_DISTANCE}
       />
     ) : null}
-    {explore || !profile.tiltShift ? null : (
-      <MiniatureTiltShift bounds={bounds} />
-    )}
-    <ToneResolve profile={profile} tone="agx" />
+    <FinalResolve
+      exposure={REAL_EXPOSURE}
+      fxaa={profile.msaa === 0}
+      sharpen={Math.max(profile.sharpen, REAL_SHARPEN)}
+      tone="agx"
+    />
+    <RealisticGrade />
     {profile.temporal ? <TemporalStability /> : null}
     {profile.vignette ? (
-      <Vignette darkness={VIGNETTE_DARKNESS} offset={VIGNETTE_OFFSET} />
+      <Vignette darkness={REAL_VIGNETTE_DARKNESS} offset={VIGNETTE_OFFSET} />
     ) : null}
   </EffectComposer>
 );

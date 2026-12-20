@@ -37,7 +37,10 @@ import random
 
 from mathutils import Matrix, Vector
 
+from pathlib import Path
+
 from kit import parts
+from landmarks import _hero
 from props import ghibli
 from props import people_vehicles as pv
 
@@ -90,7 +93,7 @@ def _materials(kit):
         import bpy
 
         img = bpy.data.images.load(str(kit.ASSETS / "textures" / "red_bricks_04" / "diffuse.jpg"), check_existing=True)
-        ghibli.paint(kit, "toit_brick", "#C7A597", image=img, tile=2.4, rough=0.92)
+        ghibli.paint(kit, "toit_brick", "#F2B08A", image=img, tile=2.4, rough=0.92)
     kit.flat("toit_concrete", "#B5AFA4", rough=0.9)
     kit.flat("toit_timber", "#44281B", rough=0.82)  # weathered dark chocolate-brown
     kit.flat("toit_barge", "#3A2117", rough=0.88)  # slim dark timber edge trim
@@ -154,6 +157,8 @@ def build(kit, variant=None):
     _interior(kit)
     _badge(kit)
     _board(kit)
+    _hero_roof_badge(kit)
+    _hero_tanks(kit)
     _forecourt(kit, rng)
     if variant == "quiet":  # daytime: two staff at the door only
         for i, (x, y, rot, pose) in enumerate(((1.6, -5.9, 160, "stand"), (2.2, -6.2, 200, "phone"))):
@@ -402,16 +407,9 @@ def _left_wing(kit, rng):
     while xs < x1:
         box("toit_steel", xs - 0.015, yf - 0.47, top, xs + 0.015, yf - 0.43, top + 0.95)
         xs += 0.14
-    # clay-tile lean-to roof over the terrace, falling toward the street
-    eave = Vector((0.0, yf - 1.2, top + 2.85))
-    back = Vector((0.0, yb, top + 4.1))
-    v = (back - eave).normalized()
-    u = Vector((1.0, 0.0, 0.0))
-    n = u.cross(v)
-    origin = Vector((x0 - 0.3, eave.y, eave.z))
-    _slab(kit, "roof_tiles", origin, u, v, n, x1 - x0 + 0.5, (back - eave).length, 0.12)
-    _slab(kit, "toit_timber_dark", origin - n * 0.12, u, v, n, x1 - x0 + 0.5, (back - eave).length, 0.06)
-    box("toit_timber_dark", x0 - 0.3, yf - 1.25, top + 2.55, x1 + 0.2, yf - 1.05, top + 2.85)
+    # open terrace (no roof, so the gable's badge panel stays visible from the Map camera): white parasols
+    for ux, uy in ((x0 + 1.5, yf + 1.4), (x0 + 3.6, yf + 3.6), (x0 + 1.8, yf + 5.8)):
+        _hero.umbrella(kit, ux, uy, top, r=1.3)
     box("toit_interior", x0 + 0.3, yb - 0.6, top, x1 - 0.3, yb - 0.5, top + 2.6)
     for i in range(3):
         tx, ty = x0 + 1.3 + i * 1.6, yf + 1.2 + rng.uniform(0, 0.8)
@@ -905,7 +903,6 @@ def _forecourt(kit, rng):
         _bush(kit, c, r, rng, n=230, squash=0.72, leaf=0.2, core=False)  # small leaves, no big triangles
     # tall coconut palms rising behind the gables
     _coconut(kit, 9.4, 9.7, 17.5, rng)
-    _coconut(kit, -10.2, 9.9, 14.5, rng)
     # shrubs inside the fence and at the gable base
     for i in range(16):
         side = -1 if i % 2 == 0 else 1
@@ -983,3 +980,78 @@ def _crowd(kit, rng):
     for i, (x, y, rot, pose) in enumerate(RWING_DECK):
         with kit.at(x, y, rot, z=RW_FLOORS[1] + 0.05):
             _person(kit, 260 + i * 7, pose, i == 1)
+
+
+# ------------------------------------------------- hero (Map camera) ---
+SIGNS = Path(__file__).resolve().parent.parent / "signs" / "toit"
+SHEET_N = 0.4  # roof sheets stand this far above the slope plane (see _gable_roof)
+
+
+def _hero_roof_badge(kit):
+    """The official Toit badge, as big as the camera-side slope of the rear gable allows, on a dark
+    oxblood panel so cream and red read from the air. The slope faces the Map camera almost square."""
+    kit.flat("toit_hero_panel", "#F4E7C6", rough=0.7)
+    kit.flat("toit_hero_trim", "#3A1A10", rough=0.6)
+    sx = -1 if _hero.camera_side(kit) == "-x" else 1
+    eave = Vector((sx * (G2_EAVE_X + 0.8), 0.0, G2_EAVE_Z - 0.6))
+    ridge = Vector((0.0, 0.0, G2_RIDGE_Z + 0.3))
+    v = (ridge - eave).normalized()
+    n = Vector((sx * v.z, 0.0, abs(v.x))).normalized()
+    r = Vector((0.0, float(sx), 0.0))  # screen right
+    length = (ridge - eave).length
+    y_mid = 4.9
+    s_lo = 0.5  # the left wing's lean-to hides the foot of the slope from the Map camera
+    pw, ph = 11.2, length - 0.5 - s_lo
+    s_mid = s_lo + ph / 2
+    base = eave + v * s_mid + n * (SHEET_N + 0.08)
+    # panel and trim in slope space (u = y axis of the plane)
+    u = Vector((0.0, 1.0, 0.0))
+    c = Vector((base.x, y_mid, base.z))
+    kit.obox("toit_hero_panel", _basis(u, v, n, c), pw, ph, 0.12)
+    for du, dv, lu, lv in ((0, ph / 2 - 0.3, pw, 0.6), (0, -ph / 2 + 0.3, pw, 0.6), (pw / 2 - 0.3, 0, 0.6, ph), (-pw / 2 + 0.3, 0, 0.6, ph)):
+        kit.obox("toit_hero_trim", _basis(u, v, n, c + u * du + v * dv + n * 0.03), lu, lv, 0.14)
+    img = SIGNS / "hero_badge.png"
+    w, h = _hero.fit(img, pw - 1.7, ph - 1.7)
+    f = c + n * 0.08
+    hr, hu = r * (w / 2), v * (h / 2)
+    _hero._quad(kit, img, [f - hr - hu, f + hr - hu, f + hr + hu, f - hr + hu])
+
+
+def _hero_tank(kit, x, y, z, r, h):
+    """Copper fermenter: splayed legs, conical bottom, shell with steel bands, domed top."""
+    for a in range(4):
+        ang = math.tau * a / 4 + 0.4
+        kit.cyl("toit_steel", x + math.cos(ang) * r * 0.85, y + math.sin(ang) * r * 0.85, z, 0.07, 0.75, segs=5)
+    kit.cyl("toit_copper", x, y, z + 0.75, r * 0.15, 1.1, segs=16, r_top=r)
+    z0 = z + 1.85
+    kit.cyl("toit_copper", x, y, z0, r, h, segs=16)
+    for k in (0.12, 0.5, 0.88):
+        kit.cyl("toit_steel", x, y, z0 + h * k, r + 0.05, 0.12, segs=16)
+    kit.sphere("toit_copper", x, y, z0 + h, r, segs=16, rings=5, scale=(1.0, 1.0, 0.45))
+    kit.cyl("toit_steel", x, y, z0 + h + r * 0.45, 0.12, 1.3, segs=6)
+    return z0 + h + r * 0.45 + 1.3
+
+
+def _hero_tanks(kit):
+    """Row of brew-house fermenters on the far (screen-up) wing roof: the brewpub silhouette."""
+    x0, x1, yf, yb = RW
+    # brewhouse crown storey: raises the mass and lifts the tanks into the skyline
+    kit.box("toit_brick", x0, yf - 0.1, RW_FLOORS[3] + 0.9, x1, yb, RW_FLOORS[3] + 3.6)
+    kit.box("toit_concrete", x0 - 0.1, yf - 0.2, RW_FLOORS[3] + 3.6, x1 + 0.1, yb + 0.1, RW_FLOORS[3] + 3.8)
+    for yy in (yf + 1.5, yf + 5.9, yb - 1.5):
+        kit.box("toit_glass_dark", x0 - 0.03, yy - 0.9, RW_FLOORS[3] + 1.5, x0 + 0.01, yy + 0.9, RW_FLOORS[3] + 3.1)
+    top = RW_FLOORS[3] + 3.8
+    kit.box("toit_concrete", x0 + 0.2, yf + 0.2, top, x1 - 0.2, yb - 0.2, top + 0.12)
+    cx = (x0 + x1) / 2
+    ys = [yf + 1.75 + i * 3.0 for i in range(4)]
+    for i, y in enumerate(ys):
+        _hero_tank(kit, cx, y, top + 0.12, 1.4, 4.4 if i % 2 == 0 else 5.4)
+    # steel manifold pipe and a railing along the camera-side edge
+    for y in ys:
+        kit.segment("toit_steel", (cx - 1.4, y, top + 0.9), (x0 + 0.5, y, top + 0.9), 0.07, 0.07)
+    kit.segment("toit_steel", (x0 + 0.5, ys[0], top + 0.9), (x0 + 0.5, ys[-1], top + 0.9), 0.1, 0.1)
+    # festoon lights over the tanks
+    for i in range(len(ys) - 1):
+        for t in range(1, 6):
+            yy = ys[i] + (ys[i + 1] - ys[i]) * t / 6
+            kit.sphere("toit_bulb", cx, yy, top + 9.5 - 0.3 * math.sin(math.pi * t / 6), 0.07, segs=5, rings=3)

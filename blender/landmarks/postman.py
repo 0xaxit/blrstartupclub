@@ -12,6 +12,7 @@ import bpy
 from mathutils import Matrix
 
 from kit import parts
+from landmarks import _hero
 
 FOOTPRINT = (18.0, 17.0)
 
@@ -38,7 +39,7 @@ _SIGN = {}
 
 
 def materials(kit):
-    kit.textured("postman_beige", "painted_plaster_wall", 4.0, tint="#EAD5AA", normal_strength=0.4)
+    kit.textured("postman_beige", "painted_plaster_wall", 4.0, tint="#F4F2ED", normal_strength=0.3)
     kit.textured("postman_board", "brushed_concrete", 2.0, tint="#E6E7E6", normal_strength=0.9)
     kit.textured("postman_board_b", "brushed_concrete", 1.7, tint="#D3D5D4", normal_strength=1.0)
     kit.textured("postman_plinth", "concrete_floor_worn_001", 3.0, tint="#B9B6AE", normal_strength=0.7)
@@ -74,6 +75,7 @@ def build(kit):
             _face(kit, hw, hd, core, awnings)
     _roof(kit)
     _sign(kit)
+    _hero_pass(kit)
 
 
 # ------------------------------------------------------------ facades ---
@@ -183,19 +185,9 @@ def _upper_windows(kit, a, b, y_in, z):
 def _roof(kit):
     box = kit.box
     box("concrete", -OX + WALL, -OY + WALL, ROOF, OX - WALL, OY - WALL, ROOF + 0.04)
-    # stair headroom with a satellite dish
-    hx0, hx1, hy0, hy1 = -0.4, 3.2, 1.7, OY - WALL
-    box("postman_beige", hx0, hy0, ROOF, hx1, hy1, ROOF + 2.9)
-    box("concrete", hx0 - 0.12, hy0 - 0.12, ROOF + 2.9, hx1 + 0.12, hy1 + 0.02, ROOF + 3.05)
-    _window(kit, 0.6, 1.6, hy0, ROOF + 0.05, ROOF + 2.2, mullions=0, door=True)
-    parts.dish(2.4, 2.6, ROOF + 3.05, r=0.5, rot_deg=40)
-    # water tanks and AC condensers
-    parts.grey_tank(-5.6, 5.0, ROOF, r=0.72, h=1.3)
-    parts.grey_tank(-4.0, 5.0, ROOF, r=0.72, h=1.3)
-    parts.grey_tank(5.4, 4.9, ROOF, r=0.72, h=1.3)
-    for i, (ax, ay) in enumerate(((-5.9, 1.4), (-4.8, 1.4), (-5.9, 2.5), (-4.8, 2.5))):
-        parts.ac_unit(ax, ay, ROOF + 0.04, seed=i)
-    box("aluminium", -5.95, 0.9, ROOF + 0.04, -3.75, 0.98, ROOF + 0.12)
+    # the roof is the brand: only a thin AC strip on the far (screen-up, -x) edge
+    _hero.ac_bank(kit, -6.55, -3.0, 1, 5, ROOF + 0.04, size=0.8, gap=0.3)
+    parts.dish(-6.2, 4.6, ROOF + 0.04, r=0.45, rot_deg=40)
 
 
 # --------------------------------------------------------------- sign ---
@@ -249,3 +241,24 @@ def _sign(kit):
     x_end = word_x + max(v[0] for n in letters for v in meshes[n][0]) * cap
     kit.box("steel", word_x, sy + 0.01, letter_z - 0.35, x_end, sy + 0.07, letter_z - 0.29)
     kit.box("steel", word_x, sy + 0.01, ROOF + 0.5, x_end, sy + 0.07, ROOF + 0.56)
+
+
+# ---------------------------------------------------------- hero (Map) ---
+def _hero_pass(kit):
+    """Aerial brand read: whole roof orange with a huge roundel, thick orange crown, big leaning sign."""
+    _hero.materials(kit)
+    side = _hero.camera_side(kit)
+    orange = _hero.paint(kit, "postman_orange", "#F95A24", rough=0.32)
+    kit.box(orange, -OX + WALL, -OY + WALL, ROOF + 0.04, OX - WALL, OY - WALL, ROOF + 0.09)
+    _hero.roof_logo(kit, kit.sign("hero_icon.png", "postman"), -1.9, 0.7, 9.6, 9.6, ROOF + 0.09,
+                    panel="hero_roof_white", pad=0.3)
+    _hero.wrap_band(kit, -OX, -OY, OX, OY, ROOF - 1.3, ROOF + PARAPET + 0.5, orange, proud=0.22)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            kit.box(orange, sx * OX - 0.45 + (0.45 if sx > 0 else 0) - 0.1 * (sx < 0), sy * OY - 0.45 + (0.45 if sy > 0 else 0),
+                    PLINTH, sx * OX + 0.75 * (sx > 0), sy * OY + 0.75 * (sy > 0), ROOF - 1.3)
+    # one heavy board: white-knockout official logo on solid orange, leaning to the camera
+    a, b, n = _hero.face(-OX, -OY, OX, OY, side)
+    mid_x, mid_y = (a[0] + b[0]) / 2 - n.x * 1.1, (a[1] + b[1]) / 2 - n.y * 1.1
+    _hero.roof_sign(kit, kit.sign("hero_logo_white.png", "postman"), mid_x, mid_y, ROOF + 0.09, 11.6,
+                    facing=n, legs=0.4, tilt_deg=22.0, panel=orange)

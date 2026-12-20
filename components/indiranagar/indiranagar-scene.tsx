@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  CameraControls,
-  CameraControlsImpl,
-  Environment,
-  useProgress,
-} from "@react-three/drei";
+import { Environment, useGLTF, useProgress } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { RootState } from "@react-three/fiber";
 import {
@@ -13,20 +8,25 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import {
-  Box3,
   CanvasTexture,
   Color,
   LinearSRGBColorSpace,
   MathUtils,
   NoToneMapping,
+  BufferGeometry,
+  Float32BufferAttribute,
+  PerspectiveCamera,
   Plane,
+  RepeatWrapping,
+  SRGBColorSpace,
   Vector3,
 } from "three";
-import type { Fog, Group, Scene, WebGLRenderer } from "three";
+import type { Camera, Fog, Group, Scene, WebGLRenderer } from "three";
 
 import { assetUrl } from "./asset-url";
 import { DEV_HOOKS } from "./dev-hooks";
@@ -34,13 +34,17 @@ import type { CollisionWorld } from "./explore-colliders";
 import { ExplorePlayer } from "./explore-player";
 import type { ExploreStore } from "./explore-store";
 import { GameCanvasLayer } from "./game/game-mounts";
+import { DRACO_DECODER_PATH } from "./gltf-loaders";
 import { GltfModel } from "./gltf-prepare";
 import { GraphicsGovernor } from "./graphics/graphics-governor";
 import { getGraphics, useGraphics } from "./graphics/graphics-settings";
 import { setChunkedInstances, updateChunkDistance } from "./instance-chunks";
-import { LandmarkPin } from "./landmark-pin";
+import { MapPins } from "./landmark-pin";
 import type { Landmark, Manifest, ManifestBounds } from "./manifest";
+import { MapCameraRig } from "./map-camera/map-camera-rig";
+import { cameraBoundsFor } from "./map-camera/map-view-math";
 import type { MapStyle } from "./map-style";
+import { buildMapItems } from "./map-ui/map-items";
 import { PaintedSky } from "./painted-sky";
 import { GhibliEffects, RealisticEffects } from "./scene-effects";
 import { Sun } from "./scene-sun";
@@ -48,15 +52,11 @@ import {
   CAMERA_FOV,
   ExploreModeContext,
   mapFrame,
-  overviewDistance,
   overviewLookAt,
   plinthDepth,
-  sphericalLookAt,
-  useAspect,
   useViewFocus,
 } from "./scene-view";
-import type { LookAt } from "./scene-view";
-import { applyMapStyle } from "./toon-materials";
+import { applyMapStyle, setReflectionEnvironment } from "./toon-materials";
 
 const SKY_URL = assetUrl("/real/sky_1k.hdr");
 
@@ -64,11 +64,15 @@ const SKY_URL = assetUrl("/real/sky_1k.hdr");
 // of manifest.bounds) or an absolute clamp, so any installed export frames
 // itself: the 800 m plate B square and the 1.7 x 2.4 km OSM district alike.
 
-// Sky/bounce fill so shaded walls stay warm instead of going flat grey.
+// Ghibli keeps the HDR sky as a soft bounce on its PBR leftovers.
 const ENVIRONMENT_INTENSITY = 0.6;
-const HEMI_SKY = "#dce8f2";
-const HEMI_GROUND = "#c9a97c";
-const HEMI_INTENSITY = 0.45;
+// Realistic (Map default): a cool open-sky fill under the warm sun (see
+// scene-sun.tsx), so shade reads blue-grey like a clear late morning. The HDR
+// sky is NOT the scene environment here (image-based light on every material
+// cost ~8% of a CPU-bound frame); it only feeds glass and water reflections.
+const HEMI_SKY = "#9dbde8";
+const HEMI_GROUND = "#66707a";
+const HEMI_INTENSITY = 0.9;
 
 // Ghibli lighting is authored as linear radiance ratios against the albedo
 // (three's Lambert divides by pi, so intensity pi means "1 × albedo").
@@ -81,22 +85,55 @@ const GHIBLI_HEMI_SKY = linear(0.4, 0.45, 0.72);
 const GHIBLI_HEMI_GROUND = linear(0.46, 0.42, 0.52);
 const GHIBLI_HEMI_INTENSITY = Math.PI;
 
-const MIN_DISTANCE_PER_SPAN = 0.03;
-const MIN_DISTANCE_FLOOR = 15;
-const MAX_DISTANCE_PER_OVERVIEW = 1.3;
-const MIN_POLAR = 0;
-// ~63 deg from vertical: low enough for a street glance, never edge-on.
-const MAX_POLAR = 1.1;
-const LANDMARK_POLAR = 0.85;
-const LANDMARK_DISTANCE_PER_METRE = 3.2;
-const LANDMARK_DISTANCE_MIN = 40;
-const LANDMARK_DISTANCE_PER_SPAN = 0.5;
-const LANDMARK_TARGET_HEIGHT = 0.45;
-const FLY_SMOOTH_TIME = 0.7;
-const DRAG_SMOOTH_TIME = 0.12;
+// Realistic haze: aerial perspective toward the sky's horizon colour (also
+// the clear colour, so the ground skirt past the plate dissolves into it).
+// The long Map lens sees only a narrow band of depths, so the fog band is
+// fitted to the frame every frame: the lower part of the frame stays clear
+// and the haze reaches REAL_HAZE_TOP at the top edge, more from high up
+// (a wide aerial) than near street level.
+const FOG_COLOR = "#b3c7dc";
+const REAL_HAZE_TOP_WIDE = 0.16;
+const REAL_HAZE_TOP_CLOSE = 0.06;
+const REAL_HAZE_CLEAR_FRACTION = 0.62;
+const REAL_HAZE_WIDE_PER_SPAN = 1.2;
+const REAL_HAZE_CLOSE_PER_SPAN = 0.1;
+// Steepest ray (from straight down) the fit considers; flatter never lands.
+const REAL_HAZE_MAX_RAY = 1.45;
 
-// Fog starts just past the target and only tints the far edge of the plate.
-const FOG_COLOR = "#efe8dc";
+// three's linear fog is smoothstep(near, far, depth): the fraction of the
+// band at which it reaches `amount` (inverse smoothstep).
+const inverseSmoothstep = (amount: number) =>
+  0.5 - Math.sin(Math.asin(1 - 2 * amount) / 3);
+
+const fitHaze = (
+  fog: Fog,
+  camera: Camera,
+  forward: Vector3,
+  distance: number,
+  span: number
+) => {
+  const fov = camera instanceof PerspectiveCamera ? camera.fov : CAMERA_FOV;
+  const half = MathUtils.degToRad(fov) / 2;
+  camera.getWorldDirection(forward);
+  const polar = Math.acos(MathUtils.clamp(-forward.y, -1, 1));
+  const height = Math.max(camera.position.y, 1);
+  // View-space depth (what the fog reads) of the ground at the frame's top
+  // and bottom edges along the vertical centre line.
+  const depthAt = (angle: number) =>
+    (height / Math.cos(MathUtils.clamp(angle, 0, REAL_HAZE_MAX_RAY))) *
+    Math.cos(half);
+  const top = depthAt(polar + half);
+  const bottom = depthAt(polar - half);
+  const near = bottom + (top - bottom) * REAL_HAZE_CLEAR_FRACTION;
+  const wide = MathUtils.smoothstep(
+    distance,
+    span * REAL_HAZE_CLOSE_PER_SPAN,
+    span * REAL_HAZE_WIDE_PER_SPAN
+  );
+  const amount = MathUtils.lerp(REAL_HAZE_TOP_CLOSE, REAL_HAZE_TOP_WIDE, wide);
+  fog.near = near;
+  fog.far = near + (top - near) / inverseSmoothstep(amount);
+};
 // Ghibli haze: a pale sky-blue veil toward the far edge of the plate.
 const GHIBLI_FOG_COLOR = "#d6e6f0";
 const FOG_NEAR_PER_SPAN = 0.1;
@@ -107,50 +144,43 @@ const NEAR_MIN = 0.3;
 const NEAR_MAX = 10;
 const FAR_PER_SPAN = 2;
 
-// The plate: geometry is clipped to the bounds and sits on a thin board with
-// a soft contact shadow, so the edge reads as a designed diorama base.
+// The plate: geometry is clipped to the bounds and sits on a thin board (the
+// Ghibli diorama base; realistic hides it under the ground skirt).
 const PLINTH_COLOR = "#efe2c8";
 // Below the lowest map surface (lakes sit at y ≈ −0.35, open drains lower still).
 const PLINTH_TOP_INSET = 1.2;
-const PLATE_SHADOW_SPREAD = 0.12;
-const PLATE_SHADOW_OPACITY = 0.45;
-const PLATE_SHADOW_TEXTURE_SIZE = 256;
-const PLATE_SHADOW_COLOR = "#3b2f22";
+
+// Realistic Map has no plinth: a wide ground skirt continues the city past
+// the plate in every direction until the haze swallows it. Its texture is a
+// painted top-down suburb (rooftops, lanes, tree clumps) that only ever reads
+// through fog, at a distance. Builds with the outskirts layer (a real built
+// ring plus a painted apron out to ~3.6 km, see manifest.outskirts) need
+// neither the skirt nor the plinth: the Map camera never sees past the apron.
+const SKIRT_PER_SPAN = 7;
+const SKIRT_Y = -0.03;
+const SKIRT_TILE_METRES = 520;
+const SKIRT_TEXTURE_SIZE = 1024;
+const SKIRT_BLOCK = 64;
+const SKIRT_LANE = 6;
+const SKIRT_SEED = 7;
+const SKIRT_BASE = "#8e8b7e";
+const SKIRT_LANES = "#a19f99";
+const SKIRT_ROOFS = [
+  "#cfcac0",
+  "#bdb7ab",
+  "#aaa498",
+  "#d9d4ca",
+  "#b3846c",
+  "#a39f97",
+  "#c4b9a5",
+];
+const SKIRT_TREES = ["#4b6a31", "#3d5a29", "#5a7a3a", "#466330"];
+const SKIRT_ANISOTROPY = 8;
 
 // Hero offices are built at 5× so they read from the aerial overview; load them
 // from any zoom level rather than only near the camera.
 const LANDMARK_LOAD_PER_SPAN = 4;
 const LANDMARK_CHECK_INTERVAL = 0.25;
-// Seconds another download may hold the queue before the next model starts.
-const LANDMARK_PATIENCE = 6;
-
-// Portrait screens need to back off further to fit the same width.
-const portraitFactor = (aspect: number) => Math.max(1, 1.2 / aspect);
-
-// Approach from the landmark's street-facing front-left when the pipeline provides it.
-const landmarkAzimuth = (landmark: Landmark, fallback: number): number =>
-  landmark.view ? Math.atan2(landmark.view[0], landmark.view[1]) : fallback;
-
-const landmarkLookAt = (
-  landmark: Landmark,
-  azimuth: number,
-  aspect: number,
-  span: number
-): LookAt =>
-  sphericalLookAt(
-    new Vector3(
-      landmark.x,
-      landmark.height * LANDMARK_TARGET_HEIGHT,
-      landmark.z
-    ),
-    MathUtils.clamp(
-      landmark.height * LANDMARK_DISTANCE_PER_METRE,
-      LANDMARK_DISTANCE_MIN,
-      Math.max(LANDMARK_DISTANCE_MIN, span * LANDMARK_DISTANCE_PER_SPAN)
-    ) * portraitFactor(aspect),
-    LANDMARK_POLAR,
-    azimuth
-  );
 
 const INITIAL_ASPECT = 1.6;
 
@@ -161,6 +191,9 @@ const initialCameraPosition = (
   return [x, y, z];
 };
 
+/** Layers that extend past the plate on purpose (manifest `clip: false`). */
+const NO_CLIP_PLANES: Plane[] = [];
+
 // Keeps x in [minX, maxX] and z in [minZ, maxZ]; three.js clips negative sides.
 const boundsClipPlanes = (bounds: ManifestBounds): Plane[] => [
   new Plane(new Vector3(1, 0, 0), -bounds.minX),
@@ -169,25 +202,148 @@ const boundsClipPlanes = (bounds: ManifestBounds): Plane[] => [
   new Plane(new Vector3(0, 0, -1), bounds.maxZ),
 ];
 
-// Soft, feathered rectangle drawn once into a canvas: the plate's contact
-// shadow on the page. Canvas shadowBlur works in every browser (ctx.filter
-// does not), so the rectangle is drawn off-canvas and only its blur lands.
-const createPlateShadowTexture = (spread: number): CanvasTexture => {
-  const size = PLATE_SHADOW_TEXTURE_SIZE;
+const skirtRandom = (seed: number) => {
+  let counter = 0;
+  return () => {
+    counter += 1;
+    const x = Math.sin(counter * 12.9898 + seed * 78.233) * 43_758.5453;
+    return x - Math.floor(x);
+  };
+};
+
+const pick = (items: readonly string[], random: () => number): string =>
+  items[Math.floor(random() * items.length)] ?? SKIRT_BASE;
+
+// Lanes on a block grid, rooftops packed into each block, tree clumps on top.
+const paintSkirt = (context: CanvasRenderingContext2D, size: number) => {
+  const random = skirtRandom(SKIRT_SEED);
+  context.fillStyle = SKIRT_LANES;
+  context.fillRect(0, 0, size, size);
+  for (let bx = 0; bx < size; bx += SKIRT_BLOCK) {
+    for (let by = 0; by < size; by += SKIRT_BLOCK) {
+      const inner = SKIRT_BLOCK - SKIRT_LANE;
+      context.fillStyle = SKIRT_BASE;
+      context.fillRect(bx, by, inner, inner);
+      const cells = 3 + Math.floor(random() * 3);
+      const cell = inner / cells;
+      for (let cx = 0; cx < cells; cx += 1) {
+        for (let cy = 0; cy < cells; cy += 1) {
+          if (random() < 0.12) {
+            continue;
+          }
+          const w = cell * (0.6 + random() * 0.35);
+          const h = cell * (0.6 + random() * 0.35);
+          context.fillStyle = pick(SKIRT_ROOFS, random);
+          context.fillRect(bx + cx * cell + 1, by + cy * cell + 1, w, h);
+        }
+      }
+      const clumps = 4 + Math.floor(random() * 9);
+      for (let t = 0; t < clumps; t += 1) {
+        const radius = 3 + random() * 6;
+        context.fillStyle = pick(SKIRT_TREES, random);
+        context.beginPath();
+        context.arc(
+          bx + random() * SKIRT_BLOCK,
+          by + random() * SKIRT_BLOCK,
+          radius,
+          0,
+          Math.PI * 2
+        );
+        context.fill();
+      }
+    }
+  }
+};
+
+const createSkirtTexture = (): CanvasTexture => {
+  const size = SKIRT_TEXTURE_SIZE;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const context = canvas.getContext("2d");
   if (context) {
-    const inner = size / (1 + spread * 2);
-    const offset = (size - inner) / 2;
-    context.shadowColor = PLATE_SHADOW_COLOR;
-    context.shadowBlur = offset * 0.8;
-    context.shadowOffsetX = size * 2;
-    context.fillStyle = PLATE_SHADOW_COLOR;
-    context.fillRect(offset - size * 2, offset, inner, inner);
+    paintSkirt(context, size);
   }
-  return new CanvasTexture(canvas);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.anisotropy = SKIRT_ANISOTROPY;
+  texture.repeat.set(1 / SKIRT_TILE_METRES, 1 / SKIRT_TILE_METRES);
+  return texture;
+};
+
+// A flat square ring around the plate, on the ground plane, facing up: four
+// trapezoids between the plate rectangle and an outer square. UVs are metres
+// (the texture's repeat sets the tile size).
+const createSkirtGeometry = (width: number, length: number, reach: number) => {
+  const w = width / 2;
+  const l = length / 2;
+  // Outer corners 0-3 and inner corners 4-7, counter-clockwise from -x,-z.
+  const corners = [
+    [-reach, -reach],
+    [reach, -reach],
+    [reach, reach],
+    [-reach, reach],
+    [-w, -l],
+    [w, -l],
+    [w, l],
+    [-w, l],
+  ];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new Float32BufferAttribute(
+      corners.flatMap(([x = 0, z = 0]) => [x, 0, z]),
+      3
+    )
+  );
+  geometry.setAttribute(
+    "normal",
+    new Float32BufferAttribute(
+      corners.flatMap(() => [0, 1, 0]),
+      3
+    )
+  );
+  geometry.setAttribute(
+    "uv",
+    new Float32BufferAttribute(
+      corners.flatMap(([x = 0, z = 0]) => [x, -z]),
+      2
+    )
+  );
+  // Wound so the faces point up (+y) for three's counter-clockwise front.
+  geometry.setIndex([
+    0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4,
+  ]);
+  return geometry;
+};
+
+const GroundSkirt = ({
+  width,
+  length,
+  span,
+}: {
+  width: number;
+  length: number;
+  span: number;
+}) => {
+  const [texture] = useState(createSkirtTexture);
+  const [geometry] = useState(() =>
+    createSkirtGeometry(width, length, span * SKIRT_PER_SPAN)
+  );
+  useEffect(
+    () => () => {
+      texture.dispose();
+      geometry.dispose();
+    },
+    [geometry, texture]
+  );
+  return (
+    <mesh geometry={geometry} position-y={SKIRT_Y} receiveShadow>
+      <meshStandardMaterial map={texture} name="ground_skirt" roughness={1} />
+    </mesh>
+  );
 };
 
 const PlateBase = ({
@@ -202,12 +358,6 @@ const PlateBase = ({
   const depth = plinthDepth(bounds);
   const width = bounds.maxX - bounds.minX;
   const length = bounds.maxZ - bounds.minZ;
-  const [shadowTexture] = useState(() =>
-    createPlateShadowTexture(PLATE_SHADOW_SPREAD)
-  );
-
-  useEffect(() => () => shadowTexture.dispose(), [shadowTexture]);
-
   useLayoutEffect(() => {
     if (groupRef.current) {
       applyMapStyle(groupRef.current, mapStyle);
@@ -220,26 +370,13 @@ const PlateBase = ({
         <boxGeometry args={[width, depth, length]} />
         <meshStandardMaterial color={PLINTH_COLOR} roughness={0.9} />
       </mesh>
-      {/* The page shadow would float in the painted sky, so Ghibli drops it. */}
-      <mesh
-        position={[0, -depth - PLINTH_TOP_INSET * 2, 0]}
-        rotation-x={-Math.PI / 2}
-        visible={mapStyle === "realistic"}
-      >
-        <planeGeometry
-          args={[
-            width * (1 + PLATE_SHADOW_SPREAD * 2),
-            length * (1 + PLATE_SHADOW_SPREAD * 2),
-          ]}
+      {mapStyle === "realistic" ? (
+        <GroundSkirt
+          length={length}
+          span={mapFrame(bounds).span}
+          width={width}
         />
-        <meshBasicMaterial
-          depthWrite={false}
-          fog={false}
-          map={shadowTexture}
-          opacity={PLATE_SHADOW_OPACITY}
-          transparent
-        />
-      </mesh>
+      ) : null}
     </group>
   );
 };
@@ -254,6 +391,23 @@ declare global {
     };
   }
 }
+
+// The HDR sky: scene-wide image light in Ghibli, reflections only (glass,
+// water; see setReflectionEnvironment) in realistic, where the texture
+// <Environment> installs is taken off scene.environment again. <Environment>
+// is keyed by style, so switching back to Ghibli re-installs it.
+const ReflectionSource = ({ mapStyle }: { mapStyle: MapStyle }) => {
+  useFrame(({ scene }) => {
+    if (!scene.environment) {
+      return;
+    }
+    setReflectionEnvironment(scene.environment);
+    if (mapStyle === "realistic") {
+      scene.environment = null;
+    }
+  });
+  return null;
+};
 
 // Dev-only handle for profiling: renderer, scene and the R3F store.
 const PerfProbe = () => {
@@ -288,84 +442,9 @@ const ReadySignal = ({ onReady }: { onReady: () => void }) => {
   return null;
 };
 
-// drei's CameraControls (camera-controls) over MapControls: it has built-in,
-// interruptible damped transitions for position *and* target (setLookAt), a
-// target boundary box, and dolly-to-cursor, so fly-to needs no custom tweening.
-// Buttons are remapped to map conventions: left/one-finger pans on the ground
-// plane, right-drag orbits, wheel/pinch zooms, two-finger twist rotates.
-const CameraRig = ({
-  bounds,
-  focus,
-}: {
-  bounds: ManifestBounds;
-  focus: Landmark | null;
-}) => {
-  const controlsRef = useRef<CameraControlsImpl>(null);
-  const getState = useThree(({ get }) => get);
-  const aspect = useAspect();
-  const hasFlown = useRef(false);
-  const { span } = mapFrame(bounds);
-  const minDistance = Math.max(
-    span * MIN_DISTANCE_PER_SPAN,
-    MIN_DISTANCE_FLOOR
-  );
-  const maxDistance =
-    overviewDistance(bounds, aspect) * MAX_DISTANCE_PER_OVERVIEW;
-
-  useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) {
-      return;
-    }
-    const { ACTION } = CameraControlsImpl;
-    controls.mouseButtons.left = ACTION.SCREEN_PAN;
-    controls.mouseButtons.right = ACTION.ROTATE;
-    controls.mouseButtons.middle = ACTION.DOLLY;
-    controls.mouseButtons.wheel = ACTION.DOLLY;
-    controls.touches.one = ACTION.TOUCH_SCREEN_PAN;
-    controls.touches.two = ACTION.TOUCH_DOLLY_ROTATE;
-    controls.touches.three = ACTION.TOUCH_ROTATE;
-    controls.setBoundary(
-      new Box3(
-        new Vector3(bounds.minX, 0, bounds.minZ),
-        new Vector3(bounds.maxX, 0, bounds.maxZ)
-      )
-    );
-  }, [bounds]);
-
-  useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) {
-      return;
-    }
-    const { size } = getState();
-    const currentAspect = size.width / Math.max(size.height, 1);
-    const lookAt = focus
-      ? landmarkLookAt(
-          focus,
-          landmarkAzimuth(focus, controls.azimuthAngle),
-          currentAspect,
-          mapFrame(bounds).span
-        )
-      : overviewLookAt(bounds, currentAspect);
-    controls.setLookAt(...lookAt, hasFlown.current);
-    hasFlown.current = true;
-  }, [bounds, focus, getState]);
-
-  return (
-    <CameraControls
-      dollyToCursor
-      draggingSmoothTime={DRAG_SMOOTH_TIME}
-      makeDefault
-      maxDistance={maxDistance}
-      maxPolarAngle={MAX_POLAR}
-      minDistance={minDistance}
-      minPolarAngle={MIN_POLAR}
-      ref={controlsRef}
-      smoothTime={FLY_SMOOTH_TIME}
-    />
-  );
-};
+// Map mode's Clash-of-Clans camera lives in ./map-camera (fixed pitch and
+// azimuth, drag-anywhere pan with momentum and rubber-band edges, zoom to
+// cursor, tap / list fly-to).
 
 // Fog and clip planes scale with zoom: the fog band sits just behind the
 // target so it only softens the plate's far edge, and near/far stay tight
@@ -379,6 +458,7 @@ const Atmosphere = ({
 }) => {
   const viewFocus = useViewFocus();
   const fogRef = useRef<Fog>(null);
+  const [forward] = useState(() => new Vector3());
 
   useFrame(({ camera }) => {
     const fog = fogRef.current;
@@ -398,10 +478,14 @@ const Atmosphere = ({
       return;
     }
     const { distance } = focus;
-    fog.near = distance + span * FOG_NEAR_PER_SPAN;
-    fog.far = distance + span * FOG_FAR_PER_SPAN;
+    if (mapStyle === "realistic") {
+      fitHaze(fog, camera, forward, distance, span);
+    } else {
+      fog.near = distance + span * FOG_NEAR_PER_SPAN;
+      fog.far = distance + span * FOG_FAR_PER_SPAN;
+    }
     const near = MathUtils.clamp(distance * NEAR_PER_METRE, NEAR_MIN, NEAR_MAX);
-    const far = distance + span * FAR_PER_SPAN;
+    const far = Math.max(distance + span * FAR_PER_SPAN, fog.far * 1.05);
     if (camera.near !== near || camera.far !== far) {
       camera.near = near;
       camera.far = far;
@@ -425,18 +509,21 @@ const Atmosphere = ({
 /** Anything with a lazily loaded GLB: the offices and the food hotspots. */
 type PlacedModel = Pick<Landmark, "height" | "id" | "url" | "x" | "z">;
 
-// Mounts landmark GLBs once the camera comes within range. Streaming is
-// staggered: at most one new model per check, nearest first, and none while
-// another asset is still downloading or parsing, so entering the map never
-// queues a dozen GLB parses into one long main-thread task. In Explore the
-// render distance decides how far away a model is worth loading.
+// Mounts landmark GLBs once the camera comes within range, at most one new
+// model per check, nearest first, so their prepare and upload work lands in
+// separate tasks. The downloads themselves already run in parallel
+// (preloadLandmarks); waiting on each one serially cost ~1 s per model. In
+// Explore the render distance decides how far away a model is worth loading.
 const LandmarkProximity = ({
+  active,
   landmarks,
   loadedIds,
   mapLoadDistance,
   explore,
   onNear,
 }: {
+  /** False until the base layers are in; a tapped landmark still loads. */
+  active: boolean;
   landmarks: readonly PlacedModel[];
   loadedIds: ReadonlySet<string>;
   mapLoadDistance: number;
@@ -444,21 +531,14 @@ const LandmarkProximity = ({
   onNear: (id: string) => void;
 }) => {
   const elapsed = useRef(0);
-  const blocked = useRef(0);
   const [probe] = useState(() => new Vector3());
 
   useFrame(({ camera }, delta) => {
     elapsed.current += delta;
-    if (elapsed.current < LANDMARK_CHECK_INTERVAL) {
+    if (!active || elapsed.current < LANDMARK_CHECK_INTERVAL) {
       return;
     }
     elapsed.current = 0;
-    // Wait for the asset in flight, but never starve the queue for long.
-    if (useProgress.getState().active && blocked.current < LANDMARK_PATIENCE) {
-      blocked.current += LANDMARK_CHECK_INTERVAL;
-      return;
-    }
-    blocked.current = 0;
     const loadDistance = explore
       ? getGraphics().range.landmarkLoad
       : mapLoadDistance;
@@ -479,6 +559,38 @@ const LandmarkProximity = ({
     }
   });
 
+  return null;
+};
+
+// Start every landmark download at once after the base layers; useGLTF
+// caches the parsed result, so LandmarkProximity's staggered mounts resolve
+// from memory instead of each waiting for its own request.
+const preloadLandmarks = (urls: readonly string[]) => {
+  for (const url of urls) {
+    useGLTF.preload(url, DRACO_DECODER_PATH);
+  }
+};
+
+/** Base layers are in once the deferred ones settle (or there are none). */
+const baseLayersReady = (
+  eagerReady: boolean,
+  layersReady: boolean,
+  deferredCount: number
+) => layersReady || (eagerReady && deferredCount === 0);
+
+const LandmarkPreload = ({
+  active,
+  urls,
+}: {
+  active: boolean;
+  urls: readonly string[];
+}) => {
+  const key = urls.join("\n");
+  useEffect(() => {
+    if (active) {
+      preloadLandmarks(key.split("\n").filter(Boolean));
+    }
+  }, [active, key]);
   return null;
 };
 
@@ -527,26 +639,61 @@ const StaggeredLayers = ({
   layers,
   clipPlanes,
   mapStyle,
+  onDone,
 }: {
-  layers: readonly { id: string; url: string }[];
+  layers: readonly { id: string; url: string; clip: boolean }[];
   clipPlanes: Plane[];
   mapStyle: MapStyle;
+  /** Fires once every layer has loaded and had its paint window. */
+  onDone: () => void;
 }) => {
   const [count, setCount] = useState(0);
   const advance = useCallback(
     () => setCount((value) => Math.min(value + 1, layers.length)),
     [layers.length]
   );
+
   useEffect(() => {
     const timer = window.setTimeout(advance, LAYER_BREATH_MS);
     return () => window.clearTimeout(timer);
   }, [advance]);
-  return layers.slice(0, count).map(({ id, url }, index) => (
+  return layers.slice(0, count).map(({ id, url, clip }, index) => (
     <Suspense fallback={null} key={id}>
-      <GltfModel clipPlanes={clipPlanes} mapStyle={mapStyle} url={url} />
-      {index === count - 1 ? <DelayedReadySignal onReady={advance} /> : null}
+      <GltfModel
+        clipPlanes={clip ? clipPlanes : NO_CLIP_PLANES}
+        mapStyle={mapStyle}
+        url={url}
+      />
+      {index === count - 1 ? (
+        <DelayedReadySignal
+          onReady={index === layers.length - 1 ? onDone : advance}
+        />
+      ) : null}
     </Suspense>
   ));
+};
+
+// Offices and food spots both fly the camera; hotspots adapt to the Landmark shape.
+const focusFor = (
+  { landmarks, hotspots }: Manifest,
+  selectedId: string | null
+): Landmark | null => {
+  const landmark = landmarks.find(({ id }) => id === selectedId);
+  if (landmark) {
+    return landmark;
+  }
+  const hotspot = hotspots.find(({ id }) => id === selectedId);
+  return hotspot
+    ? {
+        height: hotspot.height,
+        id: hotspot.id,
+        name: hotspot.name,
+        tagline: hotspot.tagline,
+        url: "",
+        x: hotspot.x,
+        z: hotspot.z,
+      }
+    : null;
 };
 
 interface IndiranagarSceneProps {
@@ -578,16 +725,33 @@ export const IndiranagarScene = ({
   explore,
 }: IndiranagarSceneProps) => {
   const [eagerReady, setEagerReady] = useState(false);
+  // Base layers all in: landmark downloads start only now, so they do not
+  // compete with avenue / lods for bandwidth and the main thread.
+  const [layersReady, setLayersReady] = useState(false);
+  const markLayersReady = useCallback(() => setLayersReady(true), []);
+  // The style toggle is a Map control: Explore keeps its own (Ghibli) look.
+  const sceneStyle: MapStyle = explore ? "ghibli" : mapStyle;
   const { profile, quality } = useGraphics();
   const { bounds, landmarks, layers } = manifest;
   const [clipPlanes] = useState(() => boundsClipPlanes(bounds));
   const { span } = mapFrame(bounds);
+  const { outskirts } = manifest;
+  const cameraBounds = useMemo(
+    () => cameraBoundsFor(bounds, outskirts),
+    [bounds, outskirts]
+  );
   const primaryLayer =
     layers.find(({ id }) => id === "district") ??
     layers.find(({ eager }) => eager) ??
     layers[0];
   const deferredLayers = layers.filter((layer) => layer !== primaryLayer);
-  const focus = landmarks.find(({ id }) => id === selectedId) ?? null;
+  const baseReady = baseLayersReady(
+    eagerReady,
+    layersReady,
+    deferredLayers.length
+  );
+  const mapItems = useMemo(() => buildMapItems(manifest), [manifest]);
+  const focus = focusFor(manifest, selectedId);
   const models: PlacedModel[] = [
     ...landmarks,
     ...manifest.hotspots.flatMap(({ height, id, url, x, z }) =>
@@ -623,8 +787,10 @@ export const IndiranagarScene = ({
           <Environment
             environmentIntensity={ENVIRONMENT_INTENSITY}
             files={SKY_URL}
+            key={`environment-${sceneStyle}`}
           />
-          {mapStyle === "ghibli" ? (
+          <ReflectionSource mapStyle={sceneStyle} />
+          {sceneStyle === "ghibli" ? (
             <>
               <PaintedSky />
               <hemisphereLight
@@ -637,22 +803,31 @@ export const IndiranagarScene = ({
               />
             </>
           ) : (
-            <hemisphereLight
-              args={[HEMI_SKY, HEMI_GROUND, HEMI_INTENSITY]}
-              key="realistic-fill"
-            />
+            <>
+              <color args={[FOG_COLOR]} attach="background" />
+              <hemisphereLight
+                args={[HEMI_SKY, HEMI_GROUND, HEMI_INTENSITY]}
+                key="realistic-fill"
+              />
+            </>
           )}
           <PerfProbe />
           <GraphicsGovernor active={eagerReady} />
           <InstanceCulling explore={explore !== null} />
-          <Sun bounds={bounds} mapStyle={mapStyle} />
-          <Atmosphere key={`fog-${mapStyle}`} mapStyle={mapStyle} span={span} />
-          <PlateBase bounds={bounds} mapStyle={mapStyle} />
+          <Sun bounds={bounds} mapStyle={sceneStyle} />
+          <Atmosphere
+            key={`fog-${sceneStyle}`}
+            mapStyle={sceneStyle}
+            span={span}
+          />
+          {outskirts ? null : (
+            <PlateBase bounds={bounds} mapStyle={sceneStyle} />
+          )}
           <Suspense fallback={null}>
             {primaryLayer ? (
               <GltfModel
-                clipPlanes={clipPlanes}
-                mapStyle={mapStyle}
+                clipPlanes={primaryLayer.clip ? clipPlanes : NO_CLIP_PLANES}
+                mapStyle={sceneStyle}
                 url={primaryLayer.url}
               />
             ) : null}
@@ -662,7 +837,8 @@ export const IndiranagarScene = ({
             <StaggeredLayers
               clipPlanes={clipPlanes}
               layers={deferredLayers}
-              mapStyle={mapStyle}
+              mapStyle={sceneStyle}
+              onDone={markLayersReady}
             />
           ) : null}
           {eagerReady &&
@@ -672,32 +848,43 @@ export const IndiranagarScene = ({
                     <Suspense fallback={null} key={id}>
                       <GltfModel
                         clipPlanes={clipPlanes}
-                        mapStyle={mapStyle}
+                        mapStyle={sceneStyle}
                         url={url}
                       />
                     </Suspense>,
                   ]
                 : []
             )}
-          {explore
-            ? null
-            : landmarks.map((landmark) => (
-                <LandmarkPin
-                  key={landmark.id}
-                  landmark={landmark}
-                  onPreload={onRequestLandmark}
-                  onSelect={onSelect}
-                  selected={landmark.id === selectedId}
-                />
-              ))}
+          {explore ? null : (
+            <MapPins
+              items={mapItems}
+              onPreload={onRequestLandmark}
+              onSelect={onSelect}
+              selectedId={selectedId}
+              span={span}
+            />
+          )}
+          <LandmarkPreload
+            active={baseReady}
+            urls={models.map(({ url }) => url)}
+          />
           <LandmarkProximity
+            active={baseReady}
             explore={explore !== null}
             landmarks={models}
             loadedIds={loadedIds}
             mapLoadDistance={span * LANDMARK_LOAD_PER_SPAN}
             onNear={onRequestLandmark}
           />
-          {explore ? null : <CameraRig bounds={bounds} focus={focus} />}
+          {explore ? null : (
+            <MapCameraRig
+              bounds={cameraBounds}
+              focus={focus}
+              hotspots={manifest.hotspots}
+              landmarks={landmarks}
+              onSelect={onSelect}
+            />
+          )}
           {explore && eagerReady && districtUrl ? (
             <Suspense fallback={null}>
               <ExplorePlayer
@@ -711,7 +898,7 @@ export const IndiranagarScene = ({
             </Suspense>
           ) : null}
           {eagerReady ? <GameCanvasLayer /> : null}
-          {mapStyle === "ghibli" ? (
+          {sceneStyle === "ghibli" ? (
             <GhibliEffects
               bounds={bounds}
               explore={explore !== null}
@@ -721,8 +908,6 @@ export const IndiranagarScene = ({
             />
           ) : (
             <RealisticEffects
-              bounds={bounds}
-              explore={explore !== null}
               key={`effects-realistic-${quality}`}
               profile={profile}
             />
