@@ -2,7 +2,7 @@
 // Publishes the large runtime assets to Cloudflare R2, or pulls them back for
 // local development.
 //
-//   node scripts/upload-assets.mjs [--bucket NAME] [--version v2]   upload public/ assets
+//   node scripts/upload-assets.mjs [--bucket NAME] [--version v3]   upload public/ assets
 //   node scripts/upload-assets.mjs --pull [--base URL]              download into public/
 //
 // Upload uses `npx wrangler r2 object put` (run `npx wrangler login` first)
@@ -16,8 +16,17 @@
 /* eslint-disable no-await-in-loop */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { brotliCompressSync, constants as zlibConstants } from "node:zlib";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -40,6 +49,15 @@ const CONTENT_TYPES = {
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
 };
+
+// r2.dev cannot compress on the fly, so these types are stored brotli-encoded
+// (Content-Encoding: br). Browsers decode them transparently, and Cloudflare
+// decodes them for clients that do not accept br. mp3 / webp / png are
+// already compressed and go up as they are.
+const BROTLI_TYPES = new Set([".glb", ".hdr", ".json", ".svg"]);
+
+// Only keep the brotli copy if it saves at least this share of the bytes.
+const BROTLI_MIN_SAVING = 0.05;
 
 const args = process.argv.slice(2);
 
@@ -82,15 +100,44 @@ const upload = async () => {
     process.env.R2_BUCKET ?? "blrstartupclub-assets"
   );
 
-  const version = flag("--version", "v2");
+  const version = flag("--version");
+
+  // Objects are immutable under their version prefix: never reuse one.
+  if (!version) {
+    throw new Error("Pass --version vN with a new, unused version prefix.");
+  }
+
   const files = [];
+  const scratch = await mkdtemp(path.join(tmpdir(), "blr-assets-"));
+  let sent = 0;
 
   for (const asset of await listAssets()) {
     const absolute = path.join(PUBLIC_DIR, asset);
     const body = await readFile(absolute);
+    const extension = path.extname(asset);
+    const type = CONTENT_TYPES[extension] ?? "application/octet-stream";
+    let source = absolute;
+    let wireBytes = body.byteLength;
+    const encoding = [];
 
-    const type =
-      CONTENT_TYPES[path.extname(asset)] ?? "application/octet-stream";
+    if (BROTLI_TYPES.has(extension)) {
+      const packed = brotliCompressSync(body, {
+        params: {
+          [zlibConstants.BROTLI_PARAM_QUALITY]:
+            zlibConstants.BROTLI_MAX_QUALITY,
+          [zlibConstants.BROTLI_PARAM_SIZE_HINT]: body.byteLength,
+        },
+      });
+
+      if (packed.byteLength <= body.byteLength * (1 - BROTLI_MIN_SAVING)) {
+        source = path.join(scratch, asset.split("/").join("__"));
+        await writeFile(source, packed);
+        encoding.push("--content-encoding", "br");
+        wireBytes = packed.byteLength;
+      }
+    }
+
+    sent += wireBytes;
 
     execFileSync(
       "npx",
@@ -101,9 +148,10 @@ const upload = async () => {
         "put",
         `${bucket}/${version}/${asset}`,
         "--file",
-        absolute,
+        source,
         "--content-type",
         type,
+        ...encoding,
         "--cache-control",
         "public, max-age=31536000, immutable",
         "--remote",
@@ -115,8 +163,12 @@ const upload = async () => {
       path: asset,
       sha256: createHash("sha256").update(body).digest("hex"),
     });
-    process.stdout.write(`uploaded ${version}/${asset}\n`);
+    process.stdout.write(
+      `uploaded ${version}/${asset}${encoding.length > 0 ? " (br)" : ""}\n`
+    );
   }
+
+  await rm(scratch, { force: true, recursive: true });
 
   await writeFile(
     LOCK,
@@ -124,7 +176,7 @@ const upload = async () => {
   );
   const total = files.reduce((sum, file) => sum + file.bytes, 0);
   process.stdout.write(
-    `${files.length} files, ${(total / 1e6).toFixed(1)} MB -> ${bucket}/${version}\n`
+    `${files.length} files, ${(total / 1e6).toFixed(1)} MB (${(sent / 1e6).toFixed(1)} MB on the wire) -> ${bucket}/${version}\n`
   );
 };
 

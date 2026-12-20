@@ -402,9 +402,9 @@
       "sha256": "971527ab9142f7304ce90ba712cd3dc0c0f0020287765701bbb461d3744386f6"
     },
     {
-      "bytes": 1139672,
+      "bytes": 1073196,
       "path": "indiranagar/characters/collegegirl.glb",
-      "sha256": "2b9028b0d66a2e5cd71850280df4b959eedc03f786b103d1ab235cd3d5537c80"
+      "sha256": "db4aa469ac4b29be92252fd8abf9616192e4b1915bbcc595c9d014e99739d805"
     },
     {
       "bytes": 4538,
@@ -412,9 +412,9 @@
       "sha256": "5707089fa6a1a38e779dffcbf995dce7dc07ea31dd84bfbd1c037e01dfcf820c"
     },
     {
-      "bytes": 1150292,
+      "bytes": 1121144,
       "path": "indiranagar/characters/collegeguy.glb",
-      "sha256": "e049800e507bf6b271841ac786044e6ef24ee4989119ca48313c0d5676607298"
+      "sha256": "0adaffd0e40de7866c86e5aafefc50d7745a0536efbc5f03ecc68d4cc22ac420"
     },
     {
       "bytes": 5304,
@@ -422,9 +422,9 @@
       "sha256": "f1bc0d9c6b994ddf012f5a3fa002038aafbb9c4a81a30958c3b01fa75c2509a2"
     },
     {
-      "bytes": 1107628,
+      "bytes": 1071992,
       "path": "indiranagar/characters/corporate.glb",
-      "sha256": "db790c2d2104d3a7d5747219342564ff59cebe0ab27a427f2db3970b7bcc9c7e"
+      "sha256": "c61e8d2383db7b637a2602b3146400f628bac30dfbd979fb9bd7c481ca42d493"
     },
     {
       "bytes": 3380,
@@ -432,9 +432,9 @@
       "sha256": "2436f31c7041d50bc4d1dcde6d184190002bb9088f94ff0dd09f8804bc6350d7"
     },
     {
-      "bytes": 1060796,
+      "bytes": 923804,
       "path": "indiranagar/characters/swiggy.glb",
-      "sha256": "cb4d36cf8a4d4941bee9d923337d5bea721ced1cc5e479826be414ea0fcfdb57"
+      "sha256": "efbba6346f623d83f47732ed4e74d1c45ccd32ea195d1d963de00e65b1579cfc"
     },
     {
       "bytes": 4372,
@@ -442,9 +442,9 @@
       "sha256": "240ceb9934169324c6f447fad1c44b90faf54923b2fb40585e209bc776c8203d"
     },
     {
-      "bytes": 1463064,
+      "bytes": 1420168,
       "path": "indiranagar/characters/techie.glb",
-      "sha256": "1d72b06f4d7f05d41b88119dec4a37d9a8919e347c968017c6175b799fdab588"
+      "sha256": "c93b38ef9398a6be3b50f2da46a56a77da14c6ec3cd2bb9161b3055c69993128"
     },
     {
       "bytes": 4660,
@@ -452,9 +452,9 @@
       "sha256": "c1aae259ca8fab8c35461dcf8f304c356850a782a46c9edbb832ac13e8c60f90"
     },
     {
-      "bytes": 845268,
+      "bytes": 816140,
       "path": "indiranagar/characters/uncle.glb",
-      "sha256": "d74245fe03c5e2774002d1782f4e2e48038945e023bb6e1439bf8da88038bcbc"
+      "sha256": "fce4f60121e3a8b76398971a5fdfad4cc140923b5e2c7e7e032f0ca8e4beb95d"
     },
     {
       "bytes": 4428,
@@ -542,9 +542,9 @@
       "sha256": "e7c2cd8a2cd7cc7f97f09f0ae3d62c6a5ae7f2b557a3ccc68efbdc8262752944"
     },
     {
-      "bytes": 889328,
+      "bytes": 885644,
       "path": "indiranagar/outskirts.glb",
-      "sha256": "000754e2153bc86920bc167253528e32ea970fff0d6d404588030e5bfce112e2"
+      "sha256": "4ad15de3d8e15053f481904a35b5a855fa69e8cba080c148f18d8dd95474ef30"
     },
     {
       "bytes": 2670544,
@@ -582,9 +582,9 @@
       "sha256": "b11d9e52609866fffff4e5133196f6c33ad3676b8dd4c6d78ed5a0d6cfb779cd"
     },
     {
-      "bytes": 1234848,
+      "bytes": 1231668,
       "path": "indiranagar/vehicles.glb",
-      "sha256": "780469321df201fd8589bc51959150a81e27d7f87d025a794a8a70381787ff82"
+      "sha256": "a135b8b3b436351920742676159c6fbb89c53ce57183c9eb027f5ca5a5f34239"
     },
     {
       "bytes": 1435119,
@@ -592,5 +592,5 @@
       "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798"
     }
   ],
-  "version": "v2"
+  "version": "v3"
 }
