@@ -44,5 +44,9 @@
     "tailwindcss": "^4",
     "typescript": "^7.1.2",
     "ultracite": "^8.4.0"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.30.1"
 }
