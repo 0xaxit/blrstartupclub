@@ -142,7 +142,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 These apply to all work on the Bengaluru / Indiranagar 3D map (Blender + three.js):
 
 1. **Logos must be correct.** Every office or shop sign uses the official logo, fetched from the internet (brand-asset repos, company websites). Do not approximate a brand with generic text. If an official asset or font is unavailable or commercially licensed, say so and name the stand-in.
-2. **Heavy work runs on the Linux box `m071`** via `ssh m071`: Blender builds, Cycles renders, GLB exports, OSM processing and asset downloads. It has an RTX 3090 and 60 GB RAM; Blender is at `~/opt/blender`.
+2. **Heavy work runs locally.** Blender builds, Cycles renders, GLB exports, OSM processing and asset downloads run on this machine; set the paths with the env vars in `blender/blr_paths.py`. Iterate on crops (`--crop`, `CRITIC_ONLY`) and export once at the end.
 3. **Parallelise with subagents.** Split the map into independent modules (one landmark or prop set each) and build them concurrently, then integrate.
 
 <!-- BEGIN:nextjs-agent-upgrade -->

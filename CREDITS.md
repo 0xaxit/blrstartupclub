@@ -4,19 +4,18 @@ This file lists every third-party thing the game ships or the asset pipeline use
 
 "Shipped" means the file reaches players: it is in `public/` or inside a runtime asset (GLB, audio, HDR) served from Cloudflare R2. "Pipeline" means it is only used to build assets.
 
-## Release blockers
+## Licensing decisions
 
-These items have an unknown source or a licence that does not fit an open release. Resolve each before the repository or the R2 assets are made public.
+The maintainers settled these open questions before the release (December 2026):
 
-| # | Item | Status | What is needed |
-| --- | --- | --- | --- |
-| 1 | **All 76 audio clips** in `public/indiranagar/audio/` (ambiences, birds, vehicles, honks, footsteps, UI, 30 Kannada voice shouts) | **UNKNOWN source and licence.** No script, comment, metadata or commit records where they came from. The files carry only an ffmpeg encoder tag (`Lavf61.1.100`). `kannada-lines.ts` says the shouts were "recorded or synthesised". | Name the source of every clip (library, recording, TTS or AI voice provider) and its licence, or replace the clips. |
-| 2 | **The six playable characters** (`public/indiranagar/characters/*.glb` and `.webp` portraits) | **UNKNOWN licence.** The shipped rigs have the Meshy bone layout (no finger bones, except `techie`, which has the added finger bones and the Meshy `jog` clip), so they almost certainly come from the AI pipeline in `blender/characters2/`: concept image, then Tripo image-to-3D mesh, then Meshy auto-rig. The concept image generator is not recorded. | Confirm which pipeline built each shipped character, which concept-image tool was used, and that the Tripo, Meshy and image-tool terms on the plan used allow redistribution under an open licence. |
-| 3 | **Meshy animation clips** (techie's `idle`, `walk`, `jog`, `run`, `jump`, from `blender/characters2/upgrade/clips.py`) | **Licence UNKNOWN.** Bought from Meshy's animation library. | Check whether Meshy's terms allow redistribution of the clips inside an open-source game. |
-| 4 | **ARAKU product shots** (`blender/signs/araku/tins_atlas.jpg`, shown on the shelves in `landmark-araku.glb`) | **Third-party copyright, all rights reserved.** Downloaded from arakucoffee.in's Shopify catalogue by `blender/signs/araku/fetch_assets.py`. | Get permission, or replace the atlas with original artwork. |
-| 5 | **Street plan** `blender/plate/plate_b_plan.svg` (Paper file "upliftingblrmap", the source of every road, park and lake in the map) | **Source of the geometry UNKNOWN.** It may be hand-drawn, traced from OpenStreetMap (ODbL, needs attribution) or traced from a proprietary map (not allowed). | Record how the plan was drawn. If it is OSM-derived, keep the ODbL attribution below. |
-| 6 | **MTR fascia texture** `blender/signs/mtr/tex_word_chrome.png` | **CC BY-SA 3.0 derivative.** It contains a crop of Carsten Nebel's photo "Panorama Kangchenjunga range from Sikkim" (`photo_himalaya.jpg`). Share-alike means it cannot be relicensed under CC BY 4.0. | Keep it under CC BY-SA 3.0 with attribution (listed below and excluded in LICENSE-ASSETS.md), or replace the photo. |
-| 7 | **Brand logos and likenesses** (all companies listed under "Trademarks") | Trademarks of their owners; they cannot be relicensed. | Decide whether to ask each company for permission or ship a fork-safe default. See [TRADEMARKS.md](TRADEMARKS.md). |
+| Item | Decision |
+| --- | --- |
+| **Audio clips** in `public/indiranagar/audio/` (ambiences, birds, vehicles, honks, footsteps, UI, 30 Kannada voice shouts) | Shipped from the asset bucket. Their original source is not recorded, so they are not relicensed under CC BY 4.0 (see [LICENSE-ASSETS.md](LICENSE-ASSETS.md)). |
+| **The six playable characters** (`characters/*.glb` and `.webp` portraits) and their **Meshy animation clips** | Made with the AI pipeline in `blender/characters2/` (concept image, Tripo image-to-3D, Meshy auto-rig and clips). The maintainers confirmed the plans used allow redistribution; released under CC BY 4.0. |
+| **ARAKU product shots** (`blender/signs/araku/tins_atlas.jpg`, on the shelves in `landmark-araku.glb`) | Kept as is. ARAKU Coffee's copyright, downloaded from arakucoffee.in by `blender/signs/araku/fetch_assets.py`; not covered by this project's licences. |
+| **Street plan** `blender/plate/plate_b_plan.svg` (the source of every road, park and lake in the map) | Drawn by hand using OpenStreetMap as the reference. The plan is ODbL 1.0 and everything built from it carries the OpenStreetMap credit below. |
+| **MTR fascia texture** `blender/signs/mtr/tex_word_chrome.png` | Kept as is under CC BY-SA 3.0, because it contains a crop of Carsten Nebel's photo "Panorama Kangchenjunga range from Sikkim" (`photo_himalaya.jpg`). |
+| **Brand logos and likenesses** (all companies listed under "Trademarks") | Kept as is. This is a non-commercial fan project; the marks remain their owners'. See [TRADEMARKS.md](TRADEMARKS.md). |
 
 ## Third-party assets
 
@@ -33,12 +32,12 @@ Downloaded by [`blender/fetch_assets.py`](blender/fetch_assets.py) and [`blender
 
 ### MakeHuman and MPFB (CC0 1.0)
 
-[`blender/characters/`](blender/characters) builds bodies, skins, hair shells and garments with the MPFB2 Blender extension and the `makehuman_system_assets` pack, whose assets and exported output are CC0. MPFB itself (GPL-3.0) is a build tool and is not shipped. See blocker 2 for which pipeline the shipped characters actually use.
+[`blender/characters/`](blender/characters) builds bodies, skins, hair shells and garments with the MPFB2 Blender extension and the `makehuman_system_assets` pack, whose assets and exported output are CC0. MPFB itself (GPL-3.0) is a build tool and is not shipped. The shipped characters come from the Tripo and Meshy pipeline in `blender/characters2/` instead (see "Licensing decisions").
 
 ### Motion capture
 
 - **CMU Graphics Lab Motion Capture Database**, via the cgspeed "MotionBuilder-friendly" BVH conversion. Retargeted by [`blender/characters/retarget.py`](blender/characters/retarget.py) into `idle`, `walk`, `run` and `jump` clips. CMU's terms: free to use, modify and redistribute, including commercially; selling the raw data itself is not allowed. Credit: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
-- **Meshy animation library**: see blocker 3.
+- **Meshy animation library**: the techie's `idle`, `walk`, `jog`, `run` and `jump` clips (`blender/characters2/upgrade/clips.py`). See "Licensing decisions".
 
 ### Fonts
 
@@ -59,7 +58,7 @@ All font files in the repository are used only to render sign and texture images
 | Cinzel Bold and Black | `blender/signs/toit/fonts/Cinzel-*.ttf` | SIL OFL 1.1, © The Cinzel Project Authors |
 | Arvo Bold | `blender/signs/toit/fonts/Arvo-Bold.ttf` | SIL OFL 1.1 as published on Google Fonts, © Anton Koovit. The embedded licence URL points to korkork.com: confirm this copy is the OFL release. |
 | Yellowtail | `blender/signs/mokobara/Yellowtail.woff2` | Apache-2.0 as published on Google Fonts (Astigmatic). The name table was not readable here: confirm the copy's licence. |
-| DejaVu Sans and Serif | System fonts on the build box, used by several Pillow texture scripts | Bitstream Vera / DejaVu licence (free, redistributable) |
+| DejaVu Sans and Serif | System fonts on the build machine, used by several Pillow texture scripts | Bitstream Vera / DejaVu licence (free, redistributable) |
 | Figtree | Referenced by `blender/signs/signs.html` but not in the repository | SIL OFL 1.1 (Google Fonts) |
 | Geist, Geist Mono | Loaded by the web app through `next/font/google` (`app/layout.tsx`) | SIL OFL 1.1, © Vercel |
 
@@ -67,13 +66,13 @@ OFL fonts may be bundled and redistributed with the project as long as each font
 
 ### Photos
 
-- `blender/signs/mtr/photo_himalaya.jpg`: crop of "Panorama Kangchenjunga range from Sikkim" by Carsten Nebel, CC BY-SA 3.0, via Wikimedia Commons. Used in `blender/signs/mtr/tex_word_chrome.png` and the MTR landmark (blocker 6).
-- `blender/signs/araku/tins_atlas.jpg`: ARAKU product photos (blocker 4).
+- `blender/signs/mtr/photo_himalaya.jpg`: crop of "Panorama Kangchenjunga range from Sikkim" by Carsten Nebel, CC BY-SA 3.0, via Wikimedia Commons. Used in `blender/signs/mtr/tex_word_chrome.png` and the MTR landmark.
+- `blender/signs/araku/tins_atlas.jpg`: ARAKU product photos, © ARAKU Coffee.
 
 ### Map data
 
-- **OpenStreetMap** (ODbL 1.0). [`blender/osm/fetch.py`](blender/osm/fetch.py) fetches the Indiranagar extract from Overpass for the OSM build path. The audio zones (`public/indiranagar/audio/zones.json`: temple, park and stall names and positions) look OSM-derived. Required attribution: "© OpenStreetMap contributors", with a link to <https://www.openstreetmap.org/copyright>. Show it in the app as well as here.
-- The default map uses the street plan in `blender/plate/plate_b_plan.svg` (blocker 5).
+- **OpenStreetMap** (ODbL 1.0). [`blender/osm/fetch.py`](blender/osm/fetch.py) fetches the Indiranagar extract from Overpass for the OSM build path. The audio zones (`public/indiranagar/audio/zones.json`: temple, park and stall names and positions) are OSM-derived. Required attribution: "© OpenStreetMap contributors", with a link to <https://www.openstreetmap.org/copyright>. Show it in the app as well as here.
+- The default map uses the street plan in `blender/plate/plate_b_plan.svg`, drawn by hand from OpenStreetMap, so it carries the same attribution.
 
 ### Code and binaries shipped as files
 

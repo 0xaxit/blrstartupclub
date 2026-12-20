@@ -6,6 +6,7 @@ Postman, Devfolio, Pixxel, Mokobara, Chumbak, Kinara Capital, Toit, MTR (Mavalli
 
 ## What that means
 
+- This is a **non-commercial** fan project. It sells nothing and carries no advertising.
 - These names and logos are **trademarks of their respective owners**. They appear for identification only.
 - Their use does **not** mean that any of these companies endorses, sponsors or is affiliated with this project.
 - They are **not covered** by this project's licences. The MIT licence in [LICENSE](LICENSE) covers the code; the CC BY 4.0 licence in [LICENSE-ASSETS.md](LICENSE-ASSETS.md) covers original assets. Neither grants any right to use a trademark.
