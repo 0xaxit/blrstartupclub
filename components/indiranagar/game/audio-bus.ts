@@ -8,7 +8,7 @@ import type { KannadaLineId } from "./kannada-lines";
 
 export type VehicleKind = "auto" | "car" | "bike" | "bus";
 
-export type AmbientZone = "avenue" | "residential" | "park" | "metro";
+type AmbientZone = "avenue" | "residential" | "park" | "metro";
 
 export type SoundId =
   | `honk_${VehicleKind}`
@@ -90,8 +90,6 @@ export const playOneShot = (id: SoundId, options?: OneShotOptions) =>
 
 export const setLoop = (id: SoundId, options: LoopOptions, key?: string) =>
   engine.setLoop(id, options, key);
-
-export const stopAllSounds = () => engine.stopAll();
 
 export const shoutSoundId = (line: KannadaLineId): SoundId =>
   `shout_kn_${line}`;

@@ -28,7 +28,7 @@ import { assetUrl } from "../../asset-url";
 
 export const VEHICLES_URL = assetUrl("/indiranagar/vehicles.glb");
 
-export type TemplateKind =
+type TemplateKind =
   | "auto"
   | "car"
   | "scooter"
@@ -360,7 +360,7 @@ const buildTemplate = (
   };
 };
 
-export interface BlobShadows {
+interface BlobShadows {
   mesh: InstancedMesh;
   count: number;
   capacity: number;

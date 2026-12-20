@@ -37,7 +37,7 @@ const noop = (): void => undefined;
 const RequestCloseContext = createContext<() => void>(noop);
 
 /** Closes the panel and hands the mouse back to the game. */
-export const useCloseInteraction = (): (() => Promise<void>) => {
+const useCloseInteraction = (): (() => Promise<void>) => {
   const { explore } = useGameContext();
 
   return async () => {
@@ -48,7 +48,7 @@ export const useCloseInteraction = (): (() => Promise<void>) => {
 };
 
 /** Close with the exit animation; use this for Close buttons. */
-export const useRequestClose = (): (() => void) => use(RequestCloseContext);
+const useRequestClose = (): (() => void) => use(RequestCloseContext);
 
 /** The Close button; must render inside a GameDialog. */
 export const CloseButton = ({ className }: { className: string }) => {

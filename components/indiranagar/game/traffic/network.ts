@@ -102,7 +102,7 @@ const minDistance = (a: Lane, b: Lane) => {
 };
 
 /** Lanes shorter than this sit inside a junction (median gaps of dual carriageways). */
-export const SHORT_LANE = 12;
+const SHORT_LANE = 12;
 
 /** Metres of an ordinary lane's end / start checked against crossing paths. */
 const ZONE_REACH = 10;

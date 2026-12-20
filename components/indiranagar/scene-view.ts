@@ -46,7 +46,7 @@ export const mapFrame = (bounds: ManifestBounds): MapFrame => ({
 export const plinthDepth = (bounds: ManifestBounds) =>
   mapFrame(bounds).span * PLINTH_DEPTH_PER_SPAN;
 
-export const sphericalLookAt = (
+const sphericalLookAt = (
   target: Vector3,
   distance: number,
   polar: number,

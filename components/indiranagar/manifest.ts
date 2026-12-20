@@ -17,7 +17,7 @@ export interface ManifestBounds {
   maxZ: number;
 }
 
-export interface ManifestLayer {
+interface ManifestLayer {
   id: string;
   url: string;
   /** Eager layers load before any landmark; the rest stream in afterwards. */

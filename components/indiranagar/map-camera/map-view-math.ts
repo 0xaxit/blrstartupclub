@@ -43,10 +43,10 @@ export interface LensConfig {
 // --- Tuning -----------------------------------------------------------------
 
 /** Polar angle (from straight down) at the closest zoom: ~44 deg below horizon. */
-export const POLAR_CLOSE = 0.8;
+const POLAR_CLOSE = 0.8;
 
 /** Polar angle at the widest zoom: ~55 deg below horizon, like the aerial art. */
-export const POLAR_FAR = 0.6;
+const POLAR_FAR = 0.6;
 
 /** Street-level-ish: a few buildings fill the screen, facade logos are legible. */
 export const MIN_DISTANCE = 100;
@@ -56,7 +56,7 @@ const DISTANCE_SEARCH_MAX = 6000;
 const DISTANCE_SEARCH_STEPS = 28;
 
 /** Keep the visible ground this far inside the manifest bounds (clip edge, fog). */
-export const EDGE_INSET = 6;
+const EDGE_INSET = 6;
 
 /**
  * With the outskirts ring exported the clamp widens past the plate by up to

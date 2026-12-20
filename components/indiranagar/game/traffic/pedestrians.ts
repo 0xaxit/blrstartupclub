@@ -10,7 +10,7 @@ import type { Template, TemplateSet } from "./templates";
 
 export type PedKind = "walker" | "dog" | "cow";
 
-export type PedActivity = "walking" | "browsing" | "talking";
+type PedActivity = "walking" | "browsing" | "talking";
 
 interface PedParams {
   speedLo: number;
@@ -79,7 +79,7 @@ const TALK_DISTANCE = 2.1;
 const TALK_RATE = 0.22;
 const MAX_TALK_PAIRS = 3;
 
-export interface Mover {
+interface Mover {
   x: number;
   z: number;
   yaw: number;
@@ -116,7 +116,7 @@ export interface Pedestrian {
   browseSide: number;
 }
 
-export interface CrowdFocus {
+interface CrowdFocus {
   playing: boolean;
   x: number;
   z: number;

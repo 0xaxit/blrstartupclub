@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 // else that speaks calls showSubtitle(); GameHud renders the latest line at
 // the bottom of the screen until it expires. Safe to call from useFrame.
 
-export interface SubtitleLine {
+interface SubtitleLine {
   /** Kannada script (or the original language). */
   kannada: string;
   /** English gloss, shown under it. */

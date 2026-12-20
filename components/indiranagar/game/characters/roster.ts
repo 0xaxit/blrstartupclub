@@ -19,7 +19,7 @@ export interface CharacterInfo {
   heightMetres: number;
 }
 
-export const CHARACTER_MODEL_DIR = assetUrl("/indiranagar/characters");
+const CHARACTER_MODEL_DIR = assetUrl("/indiranagar/characters");
 
 export const characterModelUrl = (id: string): string =>
   `${CHARACTER_MODEL_DIR}/${id}.glb`;

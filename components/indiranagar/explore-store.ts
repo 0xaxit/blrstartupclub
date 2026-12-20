@@ -60,7 +60,7 @@ export interface ExplorePose {
   speed: number;
 }
 
-export interface ExploreInput {
+interface ExploreInput {
   /** Pressed KeyboardEvent.code values. */
   keys: Set<string>;
   /** Virtual joystick, x = strafe right, y = forward; each in [-1, 1]. */

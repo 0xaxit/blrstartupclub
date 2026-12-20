@@ -82,7 +82,7 @@ const TAU = Math.PI * 2;
 // Pink Tabebuia blossom and magenta bougainvillea bracts both shed.
 const PINK_TREE = /tabebuia|bougain/u;
 
-export interface TreeAnchor {
+interface TreeAnchor {
   x: number;
   z: number;
   base: number;

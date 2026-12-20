@@ -38,7 +38,7 @@ const CORES_LOW = 2;
 const CORES_MID = 4;
 const CORES_STRONG = 8;
 
-export interface DeviceSignals {
+interface DeviceSignals {
   /** Unmasked WebGL renderer string, "" when the browser hides it. */
   renderer: string;
   /** navigator.deviceMemory in GB (Chromium only, capped at 8). */
@@ -47,7 +47,7 @@ export interface DeviceSignals {
   mobile: boolean;
 }
 
-export interface DeviceVerdict {
+interface DeviceVerdict {
   quality: QualityId;
   software: boolean;
   integrated: boolean;
@@ -94,7 +94,7 @@ const isRoomy = (memory: number | null, cores: number | null) =>
   (memory === null || memory >= MEMORY_STRONG_GB);
 
 /** Pure classification of the signals, so it is easy to test. */
-export const classifyDevice = (signals: DeviceSignals): DeviceVerdict => {
+const classifyDevice = (signals: DeviceSignals): DeviceVerdict => {
   const { renderer, memory, cores, mobile } = signals;
   const software = SOFTWARE_RENDERER.test(renderer);
 
@@ -166,7 +166,7 @@ const readRenderer = (): string => {
   }
 };
 
-export const readDeviceSignals = (): DeviceSignals => {
+const readDeviceSignals = (): DeviceSignals => {
   const nav: Navigator & { deviceMemory?: number } = navigator;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
 

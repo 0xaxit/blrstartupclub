@@ -59,7 +59,7 @@ export const setAudioZoneRange = (metres: number): void => {
   zoneRange = metres;
 };
 
-export const distanceToSegment = (
+const distanceToSegment = (
   px: number,
   pz: number,
   ax: number,

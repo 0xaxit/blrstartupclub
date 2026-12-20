@@ -90,9 +90,3 @@ export const KANNADA_LINES = [
 ] as const satisfies readonly KannadaLine[];
 
 export type KannadaLineId = (typeof KANNADA_LINES)[number]["id"];
-
-/** Lines a given vehicle kind may shout, speaker-specific ones first. */
-export const linesFor = (speaker: KannadaSpeaker): readonly KannadaLine[] => [
-  ...KANNADA_LINES.filter((line) => line.speaker === speaker),
-  ...KANNADA_LINES.filter((line) => line.speaker === "any"),
-];

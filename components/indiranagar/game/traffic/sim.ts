@@ -358,7 +358,7 @@ export interface Bubble {
 }
 
 /** What is holding a vehicle back this frame (for tests and tuning). */
-export type Limit =
+type Limit =
   | "free"
   | "leader"
   | "junction"
@@ -367,7 +367,7 @@ export type Limit =
   | "pedestrian"
   | "parked";
 
-export interface Vehicle {
+interface Vehicle {
   id: number;
   kind: DriverKind;
   params: DriverParams;
@@ -451,7 +451,7 @@ export interface TrafficStats {
   parked: number;
 }
 
-export interface FocusInput {
+interface FocusInput {
   playing: boolean;
   x: number;
   z: number;
@@ -572,7 +572,7 @@ const brakeFor = (
 const freeAccel = (v: number, v0: number, p: DriverParams) =>
   p.accel * (1 - (v / Math.max(v0, 0.5)) ** 4);
 
-export const signalLight = (
+const signalLight = (
   junction: number,
   group: number,
   time: number

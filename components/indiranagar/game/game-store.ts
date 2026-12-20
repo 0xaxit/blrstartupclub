@@ -24,7 +24,7 @@ import { useSyncExternalStore } from "react";
  */
 export type GamePhase = "idle" | "select" | "playing" | "paused" | "board";
 
-export type ViewMode = "map" | "explore";
+type ViewMode = "map" | "explore";
 
 export type InteractionKind = "office" | "hotspot";
 
@@ -77,7 +77,7 @@ export interface WindState {
 }
 
 /** Camera / ears transform for the audio listener. Written by player. */
-export interface ListenerTransform {
+interface ListenerTransform {
   x: number;
   y: number;
   z: number;
@@ -103,7 +103,7 @@ export interface TrafficBody {
 }
 
 /** Vehicle near the player, for audio/HUD reactions. Written by traffic. */
-export interface TrafficSnapshot {
+interface TrafficSnapshot {
   /** Vehicles currently simulated. */
   count: number;
   /** Distance to the nearest vehicle, metres (Infinity if none). */
@@ -117,7 +117,7 @@ export interface TrafficSnapshot {
  * metres. Traffic may assign its live pedestrian list here each frame
  * (`Pedestrian` already has these fields); player pushes the body out.
  */
-export interface CrowdAgent {
+interface CrowdAgent {
   x: number;
   z: number;
   radius: number;
@@ -139,7 +139,7 @@ const DEFAULT_WIND_DIR_X = 0.8;
 const DEFAULT_WIND_DIR_Z = -0.6;
 const DEFAULT_WIND_STRENGTH = 0.3;
 
-export const createGameStore = (): GameStore => {
+const createGameStore = (): GameStore => {
   let state: GameUiState = {
     characterId: null,
     interaction: null,

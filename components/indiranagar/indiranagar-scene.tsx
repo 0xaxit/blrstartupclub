@@ -648,7 +648,7 @@ const LandmarkPreload = ({
   return null;
 };
 
-export const LoadingStatus = () => {
+const LoadingStatus = () => {
   const { active, progress } = useProgress();
   const percent = Math.round(progress);
 
@@ -770,7 +770,7 @@ interface IndiranagarSceneProps {
   explore: ExploreConfig | null;
 }
 
-export interface ExploreConfig {
+interface ExploreConfig {
   store: ExploreStore;
   world: CollisionWorld | null;
   spawnId: string | null;

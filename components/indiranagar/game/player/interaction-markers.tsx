@@ -26,8 +26,8 @@ import type { Interactable } from "../interactables";
 // chevron. The one the player stands in brightens. Depth testing keeps the
 // markers behind buildings.
 
-export const OFFICE_MARKER_COLOR = "#ffcc33";
-export const HOTSPOT_MARKER_COLOR = "#38e1ff";
+const OFFICE_MARKER_COLOR = "#ffcc33";
+const HOTSPOT_MARKER_COLOR = "#38e1ff";
 
 const BEAM_HEIGHT = 4.5;
 const BEAM_RADIUS = 0.55;

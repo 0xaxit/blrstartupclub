@@ -29,7 +29,7 @@ export const setHover = (hoveredId: string | null) => {
   }
 };
 
-export const getHover = () => state.hoveredId;
+const getHover = () => state.hoveredId;
 
 export const useHoveredId = (): string | null =>
   useSyncExternalStore(subscribe, getHover, () => null);

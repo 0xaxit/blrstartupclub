@@ -103,24 +103,3 @@ export const resolveTrafficCollisions = (
 
   return hit;
 };
-
-/** Is the point (with `radius`) inside any traffic body? For tests and spawns. */
-export const insideTraffic = (
-  x: number,
-  z: number,
-  radius: number,
-  bodies: readonly TrafficBody[] = gameStore.traffic.bodies
-): boolean => {
-  const probe = { x, z };
-
-  for (const body of bodies) {
-    probe.x = x;
-    probe.z = z;
-
-    if (pushOutOfBody(probe, radius, body)) {
-      return true;
-    }
-  }
-
-  return false;
-};

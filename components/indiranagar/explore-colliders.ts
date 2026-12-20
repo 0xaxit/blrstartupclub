@@ -8,7 +8,7 @@
 import { assetUrl } from "./asset-url";
 import type { Landmark } from "./manifest";
 
-export const COLLIDERS_URL = assetUrl("/indiranagar/colliders.json");
+const COLLIDERS_URL = assetUrl("/indiranagar/colliders.json");
 
 const DECIMETRE = 0.1;
 
@@ -41,7 +41,7 @@ const MAX_SPAWN_PITCH = 0.38;
 // colliders.json landmark "spawn": [x, z] decimetres, then yaw and pitch in radians.
 const SPAWN_FIELDS = 4;
 
-export interface Polygon2 {
+interface Polygon2 {
   /** Flat x/z pairs in metres. */
   pts: Float32Array;
   /** Top of the solid in metres; Infinity for no-walk zones (water). */
@@ -54,13 +54,13 @@ export interface Polygon2 {
   maxZ: number;
 }
 
-export interface Circle2 {
+interface Circle2 {
   x: number;
   z: number;
   r: number;
 }
 
-export interface LandmarkPlot {
+interface LandmarkPlot {
   id: string;
   x: number;
   z: number;
@@ -77,7 +77,7 @@ export interface LandmarkPlot {
   spawn?: Pose;
 }
 
-export interface MinimapLayers {
+interface MinimapLayers {
   roads: { width: number; pts: Float32Array }[];
   parks: Float32Array[];
   water: Float32Array[];
@@ -209,7 +209,7 @@ const parseLandmark = (value: unknown): LandmarkPlot => {
   };
 };
 
-export const parseColliders = (data: unknown): CollisionWorld => {
+const parseColliders = (data: unknown): CollisionWorld => {
   if (!isRecord(data)) {
     throw new TypeError("colliders: root must be an object");
   }

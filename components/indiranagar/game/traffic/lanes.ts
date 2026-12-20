@@ -10,12 +10,12 @@ import { CatmullRomCurve3, Vector3 } from "three";
 
 import { assetUrl } from "../../asset-url";
 
-export const LANES_URL = assetUrl("/indiranagar/lanes.json");
+const LANES_URL = assetUrl("/indiranagar/lanes.json");
 
 /** Arc-length step of the smoothed lane samples, metres. */
 const SAMPLE_STEP = 1;
 
-export type TurnKind = "straight" | "left" | "right" | "uturn";
+type TurnKind = "straight" | "left" | "right" | "uturn";
 
 export interface Lane {
   id: number;
@@ -58,7 +58,7 @@ export interface Lane {
   medianLimit: Float32Array | null;
 }
 
-export interface Junction {
+interface Junction {
   id: number;
   x: number;
   z: number;
@@ -360,7 +360,7 @@ const parseAll = <T>(
   return out;
 };
 
-export const parseLanes = (data: unknown): LaneNet => {
+const parseLanes = (data: unknown): LaneNet => {
   if (!isRecord(data) || !Array.isArray(data.lanes)) {
     throw new TypeError("lanes.json: missing lanes");
   }

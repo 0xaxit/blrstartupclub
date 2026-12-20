@@ -281,7 +281,7 @@ declare global {
   }
 }
 
-export const windEnabled = (): boolean =>
+const windEnabled = (): boolean =>
   typeof window === "undefined" || window.__windDisabled !== true;
 
 const windShaderEnabled = (): boolean =>
@@ -425,7 +425,7 @@ export const ensureWindLevers = (geometry: BufferGeometry, kind: WindKind) => {
 const patchedMaterials = new WeakSet<Material>();
 
 /** Adds wind to a lit material (idempotent, chains any existing hook). */
-export const patchWindMaterial = (material: Material, kind: WindKind) => {
+const patchWindMaterial = (material: Material, kind: WindKind) => {
   if (patchedMaterials.has(material)) {
     return;
   }

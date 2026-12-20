@@ -34,11 +34,11 @@ export interface ZonePoint {
   name?: string;
 }
 
-export interface ZonePark extends ZonePoint {
+interface ZonePark extends ZonePoint {
   r: number;
 }
 
-export interface ZoneTreeCell {
+interface ZoneTreeCell {
   x: number;
   z: number;
   n: number;

@@ -20,8 +20,8 @@ export interface Interactable {
   radius: number;
 }
 
-export const OFFICE_RADIUS = 12;
-export const HOTSPOT_RADIUS = 8;
+const OFFICE_RADIUS = 12;
+const HOTSPOT_RADIUS = 8;
 
 export const buildInteractables = (
   manifest: Manifest,
@@ -57,25 +57,4 @@ export const buildInteractables = (
   });
 
   return [...offices, ...hotspots];
-};
-
-/** Closest interactable whose radius contains (x, z), or null. */
-export const interactableAt = (
-  interactables: readonly Interactable[],
-  x: number,
-  z: number
-): Interactable | null => {
-  let best: Interactable | null = null;
-  let bestDistance = Number.POSITIVE_INFINITY;
-
-  for (const item of interactables) {
-    const distance = Math.hypot(x - item.entrance.x, z - item.entrance.z);
-
-    if (distance <= item.radius && distance < bestDistance) {
-      best = item;
-      bestDistance = distance;
-    }
-  }
-
-  return best;
 };

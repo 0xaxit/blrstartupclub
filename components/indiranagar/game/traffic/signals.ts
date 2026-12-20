@@ -47,7 +47,7 @@ interface HeadSlot {
   z: number;
 }
 
-export interface SignalHead {
+interface SignalHead {
   junction: number;
   group: number;
   matrix: Matrix4;

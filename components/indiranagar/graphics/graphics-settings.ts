@@ -74,7 +74,7 @@ export interface QualityProfile {
   audioBatch: number;
 }
 
-export interface DistanceProfile {
+interface DistanceProfile {
   /** Explore fog start and end, metres. */
   fogNear: number;
   fogFar: number;
@@ -111,7 +111,7 @@ export const DISTANCE_LABELS: Record<DistanceId, string> = {
 // lot of sharpness. Low saves on passes instead (one resolve pass, no AO, no
 // MSAA, no shadows); Medium adds shadows, half-res AO and ink; High and Ultra
 // keep the full look (MSAA, full AO, Kuwahara, temporal stability).
-export const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
+const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
   high: {
     ao: "medium",
     aoHalfRes: false,
@@ -261,7 +261,7 @@ export const presetDpr = (quality: QualityId): number => {
   return Math.min(Math.max(device, min), max);
 };
 
-export const DISTANCE_PROFILES: Record<DistanceId, DistanceProfile> = {
+const DISTANCE_PROFILES: Record<DistanceId, DistanceProfile> = {
   far: {
     audio: 500,
     cameraFar: 720,
@@ -305,7 +305,7 @@ export const DISTANCE_PROFILES: Record<DistanceId, DistanceProfile> = {
 };
 
 /** The render distance each preset starts with. */
-export const DEFAULT_DISTANCE: Record<QualityId, DistanceId> = {
+const DEFAULT_DISTANCE: Record<QualityId, DistanceId> = {
   high: "far",
   low: "near",
   medium: "medium",
@@ -313,9 +313,9 @@ export const DEFAULT_DISTANCE: Record<QualityId, DistanceId> = {
 };
 
 /** Why the current values are what they are. */
-export type GraphicsSource = "default" | "detected" | "user" | "safety";
+type GraphicsSource = "default" | "detected" | "user" | "safety";
 
-export interface GraphicsToast {
+interface GraphicsToast {
   id: number;
   message: string;
 }
@@ -469,7 +469,7 @@ const update = (changes: Partial<SnapshotParts>, persist: boolean): void => {
   }
 };
 
-export const subscribeGraphics = (listener: () => void): (() => void) => {
+const subscribeGraphics = (listener: () => void): (() => void) => {
   listeners.add(listener);
 
   return () => {
