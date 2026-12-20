@@ -7,6 +7,7 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useState,
 } from "react";
 import type { ReactNode } from "react";
@@ -29,8 +30,18 @@ const VIEW_DIRECTION = new Vector3(1, 0.75, 1).normalize();
 const NEAR_FRACTION = 0.01;
 const FAR_MULTIPLE = 20;
 
-/** Frames the whole model from a three-quarter view and orbits around it. */
-const useFitCamera = (scene: Object3D) => {
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 4;
+
+const boundingSphere = (scene: Object3D) =>
+  new Box3().setFromObject(scene).getBoundingSphere(new Sphere());
+
+/**
+ * Frames the model, which sits centred on the origin, from a three-quarter
+ * view. The orbit pivot stays at the origin: panning is off, so the user can
+ * only orbit and zoom around the model.
+ */
+const useFitCamera = (radius: number) => {
   const camera = useThree((state) => state.camera);
   const controls = useThree((state) => state.controls);
   const invalidate = useThree((state) => state.invalidate);
@@ -40,30 +51,24 @@ const useFitCamera = (scene: Object3D) => {
       return;
     }
 
-    const sphere = new Box3()
-      .setFromObject(scene)
-      .getBoundingSphere(new Sphere());
-
     const halfFov = MathUtils.degToRad(camera.fov / 2);
+    const distance = (Math.max(radius, 0.01) / Math.sin(halfFov)) * FIT_MARGIN;
 
-    const distance =
-      (Math.max(sphere.radius, 0.01) / Math.sin(halfFov)) * FIT_MARGIN;
-
-    camera.position
-      .copy(sphere.center)
-      .addScaledVector(VIEW_DIRECTION, distance);
+    camera.position.copy(VIEW_DIRECTION).multiplyScalar(distance);
     camera.near = distance * NEAR_FRACTION;
     camera.far = distance * FAR_MULTIPLE;
-    camera.lookAt(sphere.center);
+    camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
 
     if (controls instanceof OrbitControlsImpl) {
-      controls.target.copy(sphere.center);
+      controls.target.set(0, 0, 0);
+      controls.minDistance = distance * MIN_ZOOM;
+      controls.maxDistance = distance * MAX_ZOOM;
       controls.update();
     }
 
     invalidate();
-  }, [camera, controls, invalidate, scene]);
+  }, [camera, controls, invalidate, radius]);
 };
 
 const Model = ({ url, onReady }: { url: string; onReady: () => void }) => {
@@ -76,7 +81,9 @@ const Model = ({ url, onReady }: { url: string; onReady: () => void }) => {
     extendGltfLoader(gl)
   );
 
-  useFitCamera(scene);
+  const sphere = useMemo(() => boundingSphere(scene), [scene]);
+
+  useFitCamera(sphere.radius);
 
   useEffect(() => {
     onReady();
@@ -85,7 +92,12 @@ const Model = ({ url, onReady }: { url: string; onReady: () => void }) => {
   // Drop the parsed GLB from drei's cache when the preview closes.
   useEffect(() => () => useGLTF.clear(url), [url]);
 
-  return <primitive object={scene} />;
+  // Centre the model on the origin, the fixed orbit pivot.
+  return (
+    <group position={sphere.center.clone().negate()}>
+      <primitive object={scene} />
+    </group>
+  );
 };
 
 interface BoundaryProps {
@@ -132,7 +144,7 @@ export const GlbViewer = ({ url, label }: { url: string; label: string }) => {
         }
       >
         <Canvas
-          aria-label={`3D preview of ${label}. Drag to orbit, scroll to zoom.`}
+          aria-label={`3D preview of ${label}. Drag to orbit, scroll or pinch to zoom.`}
           camera={{ fov: 40, position: [6, 4, 6] }}
           dpr={[1, MAX_DPR]}
           frameloop="demand"
@@ -143,7 +155,7 @@ export const GlbViewer = ({ url, label }: { url: string; label: string }) => {
           <Suspense fallback={null}>
             <Model onReady={() => setReady(true)} url={url} />
           </Suspense>
-          <OrbitControls makeDefault />
+          <OrbitControls enablePan={false} makeDefault target={[0, 0, 0]} />
         </Canvas>
         {ready ? null : <Loading />}
       </LoadBoundary>
