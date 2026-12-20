@@ -220,7 +220,7 @@ Every office or shop sign uses the **official** logo, fetched from the brand's s
 
 ## Adding a landmark
 
-1. Fetch the official logo and any font; put sources in `blender/signs/<id>/`.
+1. Fetch the official logo and any font; put sources in `blender/signs/<id>/`, with each font's licence text beside it (see [CREDITS.md](../CREDITS.md)).
 2. Write `blender/landmarks/<id>.py` with `FOOTPRINT` and `build(kit)`; preview with `kit/preview.py` until it meets the budget.
 3. Register it: `LANDMARK_INFO` in `district.py`; `LANDMARKS` (and avenue order) in `plate/plate_b.py`.
 4. Rebuild the plate, district, colliders, then install (see Build). Check the `landmark-<id>.glb` size.

@@ -21,7 +21,7 @@ cp .env.example .env.local    # then set NEXT_PUBLIC_ASSET_BASE (see below)
 pnpm dev                      # http://localhost:3000
 ```
 
-The large runtime assets (GLBs, audio, renders and the sky HDR, about 39 MB in 118 files) are not in git. They live in a Cloudflare R2 bucket under a version prefix and are listed with their SHA-256 hashes in [`scripts/assets.lock.json`](scripts/assets.lock.json). `NEXT_PUBLIC_ASSET_BASE` is the bucket's public URL including the version, for example `https://assets.example.com/v1`.
+The large runtime assets (GLBs, audio, renders and the sky HDR, about 39 MB in 118 files) are not in git. They live in a Cloudflare R2 bucket under a version prefix and are listed with their SHA-256 hashes in [`scripts/assets.lock.json`](scripts/assets.lock.json). `NEXT_PUBLIC_ASSET_BASE` is the bucket's public URL including the version, for example `https://assets.example.com/v2`.
 
 - **Stream from the bucket** (simplest): set `NEXT_PUBLIC_ASSET_BASE` in `.env.local` and run `pnpm dev`.
 - **Work offline or with your own builds:** download the assets into `public/` once, then leave `NEXT_PUBLIC_ASSET_BASE` empty so the app loads them from `public/`:
