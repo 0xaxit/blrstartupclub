@@ -137,13 +137,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ---
 
-## 3D map workflow rules
+## 3D map work
 
-These apply to all work on the Bengaluru / Indiranagar 3D map (Blender + three.js):
-
-1. **Logos must be correct.** Every office or shop sign uses the official logo, fetched from the internet (brand-asset repos, company websites). Do not approximate a brand with generic text. If an official asset or font is unavailable or commercially licensed, say so and name the stand-in.
-2. **Heavy work runs locally.** Blender builds, Cycles renders, GLB exports, OSM processing and asset downloads run on this machine; set the paths with the env vars in `blender/blr_paths.py`. Iterate on crops (`--crop`, `CRITIC_ONLY`) and export once at the end.
-3. **Parallelise with subagents.** Split the map into independent modules (one landmark or prop set each) and build them concurrently, then integrate.
+- Builds: Blender scripts live in `blender/`; see `blender/README.md` for paths (`blender/blr_paths.py`) and the build commands. Iterate on crops (`--crop`, `CRITIC_ONLY`) and export once at the end.
+- Logos and brands: read `TRADEMARKS.md` before adding or changing any company's logo or artwork.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

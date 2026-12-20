@@ -43,6 +43,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# maintainer-only agent rules
+/CLAUDE.local.md
+
 # browser automation artifacts
 /.playwright-mcp/
 
