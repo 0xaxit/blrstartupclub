@@ -6,7 +6,7 @@ Keys
   skin_mix     0..1 how far to pull (0.4-0.6 keeps the generator's shading)
   sharpen      UnsharpMask percent for the albedo (0 = off)
   logos        list of chest/back prints stamped into the albedo:
-               file (in ~/indiranagar/chars/logos), width m, below_neck m
+               file (in $BLR_CHARS_DIR/logos), width m, below_neck m
                (centre drop from the neck joint), x m, side "front"|"back"
   garments     recolour passes: exclude (bones whose polygons are skipped),
                sat_max/lum_max colour window, target hex, mix

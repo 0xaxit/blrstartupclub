@@ -1,8 +1,8 @@
 """Preview harness: build one module on a small ground plot, render it, export its GLB.
 
-    ~/opt/blender -b -P ~/indiranagar/blender/kit/preview.py -- \
-        --module landmarks.chumbak --out ~/indiranagar/work/chumbak [--closeup] [--web] \
-        [--samples 128] [--size 1000] [--variant NAME] [--assets ~/realistic/assets]
+    $BLENDER_BIN -b -P blender/kit/preview.py -- \
+        --module landmarks.chumbak --out $BLR_WORK_DIR/work/chumbak [--closeup] [--web] \
+        [--samples 128] [--size 1000] [--variant NAME] [--assets $POLYHAVEN_DIR]
 
 Writes <out>/<name>_preview.png (3/4 front-left view like the reference images),
 <out>/<name>_closeup.png with --closeup, <out>/<name>.glb (Draco+WebP) and

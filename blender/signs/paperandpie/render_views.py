@@ -1,7 +1,7 @@
 """Street-level renders of landmarks/paperandpie.py framed like the reference photos (blind A/B critic).
 
-    flock ~/indiranagar/.gpu.lock ~/opt/blender -b -P ~/indiranagar/blender/signs/paperandpie/render_views.py -- \
-        --out ~/indiranagar/work/paperandpie/views [--samples 128] [--views front_dusk,door_day,...] [--scale 1]
+    $BLENDER_BIN -b -P blender/signs/paperandpie/render_views.py -- \
+        --out $BLR_WORK_DIR/work/paperandpie/views [--samples 128] [--views front_dusk,door_day,...] [--scale 1]
 
 Views (module frame, street toward -y), each named after the reference it matches:
   front_dusk  1800x1200  IndianStory facade photo (w_2): dusk, eye level on the door axis, level verticals

@@ -1,6 +1,6 @@
 """Procedural speckled blue-grey flamed granite (the ARAKU steps and podium), one 1.2 m seamless tile.
 
-    PYTHONPATH=~/chumbak_py ~/opt/blender-5.2.2-linux-x64/5.2/python/bin/python3.13 make_granite.py
+    PYTHONPATH=$BLR_PYLIB $BLENDER_PY make_granite.py
 
 Writes tex/granite_diffuse.jpg and tex/granite_rough.jpg (512 px, tileable, no joints: the tread slab joints
 are modelled as gaps in landmarks/araku.py). Faint veining, cool blue-grey. Original work, no external source.

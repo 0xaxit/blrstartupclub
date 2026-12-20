@@ -1,6 +1,6 @@
 """Pack the official ARAKU tin and bag artwork (arakucoffee.in product shots) into one small atlas.
 
-    python3 blender/signs/araku/pack_tins.py ~/indiranagar/work/araku/products
+    python3 blender/signs/araku/pack_tins.py $BLR_WORK_DIR/work/araku/products
 
 Writes signs/araku/tins_atlas.jpg and tins_atlas.json ({"tin": [[u0, v0, u1, v1], ...], "bag": [...],
 "box": [...]}, v up). Crops are fractions of each square product shot.

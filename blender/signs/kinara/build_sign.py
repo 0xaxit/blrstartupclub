@@ -1,6 +1,6 @@
-"""Prep step (run on m071): official Kinara Capital SVG -> extruded stand-off letters.
+"""Prep step : official Kinara Capital SVG -> extruded stand-off letters.
 
-    ~/opt/blender -b -P blender/signs/kinara/build_sign.py
+    $BLENDER_BIN -b -P blender/signs/kinara/build_sign.py
 
 Source: https://kinaracapital.com/wp-content/uploads/2024/12/kinara-logo-color.svg
 (117x44, viewBox added). Imports the SVG as curves, extrudes them, converts to

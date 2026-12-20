@@ -1,7 +1,7 @@
 """Street-level renders of landmarks/araku.py framed like the reference photos (for the blind A/B critic).
 
-    flock ~/indiranagar/.gpu.lock ~/opt/blender -b -P ~/indiranagar/blender/signs/araku/render_views.py -- \
-        --out ~/indiranagar/work/araku/views [--samples 128] [--views front,close,night]
+    $BLENDER_BIN -b -P blender/signs/araku/render_views.py -- \
+        --out $BLR_WORK_DIR/work/araku/views [--samples 128] [--views front,close,night]
 
 Views (local frame of the module, street toward -y):
   front  1500x1000, eye level on 12th Main, axis on the door: matches JAZ Architect 014-01 / Zomato

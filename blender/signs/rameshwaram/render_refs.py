@@ -1,7 +1,7 @@
-"""Reference-matched Cycles stills of landmarks/rameshwaram.py for blind A/B checks (run on m071).
+"""Reference-matched Cycles stills of landmarks/rameshwaram.py for blind A/B checks .
 
-    flock ~/indiranagar/.gpu.lock ~/opt/blender -b -P blender/signs/rameshwaram/render_refs.py -- \
-        --out ~/indiranagar/work/rameshwaram/views [--views street,wide,sign,lockup] [--samples 128]
+    $BLENDER_BIN -b -P blender/signs/rameshwaram/render_refs.py -- \
+        --out $BLR_WORK_DIR/work/rameshwaram/views [--views street,wide,sign,lockup] [--samples 128]
 
 Builds the landmark on a small street set (100 Feet Road footpath and carriageway in front, avenue
 trees, white apartment neighbours, a galvanised street light and overhead cables, autos and a few

@@ -1,7 +1,7 @@
-"""Reference-matched street views of the MTR landmark for blind A/B critique (run on m071).
+"""Reference-matched street views of the MTR landmark for blind A/B critique .
 
-    flock ~/indiranagar/.gpu.lock ~/opt/blender -b ~/indiranagar/work/mtr/rN/mtr.blend \
-        -P blender/signs/mtr/render_views.py -- --out ~/indiranagar/work/mtr/rN/views [--samples 128]
+    $BLENDER_BIN -b $BLR_WORK_DIR/work/mtr/rN/mtr.blend \
+        -P blender/signs/mtr/render_views.py -- --out $BLR_WORK_DIR/work/mtr/rN/views [--samples 128]
 
 Opens the .blend written by kit/preview.py (module in local frame, front toward -y), adds
 throwaway street context (footpath, neighbours, cables) that is NOT part of the landmark, and

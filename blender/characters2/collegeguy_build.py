@@ -1,6 +1,6 @@
 """build2.py for collegeguy with its character-specific props registered.
 
-    ~/opt/blender -b --python collegeguy_build.py -- --id collegeguy --rigged raw/rigged.glb --render all
+    $BLENDER_BIN -b --python collegeguy_build.py -- --id collegeguy --rigged raw/rigged.glb --render all
 
 Same arguments as build2.py. Shared scripts stay untouched: this only adds
 collegeguy_props.* to the `props` module before build2 runs, and wraps

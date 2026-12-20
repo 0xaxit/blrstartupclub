@@ -1,6 +1,6 @@
-"""Post step for the night reference view (run on m071 with Pillow + numpy): a camera-like bloom.
+"""Post step for the night reference view (needs Pillow + numpy): a camera-like bloom.
 
-    ~/.local/bin/uv run --no-project --with numpy --with pillow python bloom.py night.png
+    uv run --no-project --with numpy --with pillow python bloom.py night.png
 
 Cycles has no bloom; phone night photos flare around lit signs. Bright pixels are thresholded,
 blurred at two radii and added back (screen blend). Only used for the A/B comparison renders.

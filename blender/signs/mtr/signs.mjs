@@ -1,5 +1,5 @@
-// Render MTR sign faces (signs.html) to PNG with alpha. Run ON m071 from this folder:
-//   ln -sfn ~/indiranagar/flicker/node_modules node_modules && node signs.mjs
+// Render MTR sign faces (signs.html) to PNG with alpha. Run from this folder:
+//   ln -sfn $BLR_WORK_DIR/node_modules node_modules && node signs.mjs
 // (CHROME=<path> optional; Playwright's bundled Chromium is used otherwise.)
 import { chromium } from "playwright";
 

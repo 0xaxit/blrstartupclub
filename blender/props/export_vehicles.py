@@ -1,19 +1,19 @@
 """Traffic assets for the Indiranagar game: the lane graph (lanes.json) and the vehicle templates (vehicles.glb).
 
-Owned by the traffic agent. Two modes, both run on m071:
+Two modes:
 
-    # 1) lane graph: Blender's bundled python (the shapely in ~/indiranagar/pylib is built for it), no Blender
-    BP=~/opt/blender-5.2.2-linux-x64/5.2/python/bin/python3.13
-    $BP ~/indiranagar/blender/props/export_vehicles.py lanes \
-        --plate ~/indiranagar/plate/plate_b.json \
-        --out ~/indiranagar/out_traffic/lanes.json
-    python3 ~/indiranagar/blender/props/export_vehicles.py preview ~/indiranagar/out_traffic/lanes.json lanes.png
+    # 1) lane graph: Blender's bundled python (the shapely in $BLR_PYLIB is built for it), no Blender session.
+    #    BP is the python3.* under your Blender install, e.g. <blender dir>/5.2/python/bin/python3.13
+    $BP blender/props/export_vehicles.py lanes \
+        --plate $BLR_WORK_DIR/plate/plate_b.json \
+        --out $BLR_WORK_DIR/out_traffic/lanes.json
+    python3 blender/props/export_vehicles.py preview $BLR_WORK_DIR/out_traffic/lanes.json lanes.png
 
     # 2) vehicle / walker templates: Blender, one root node per template
-    ~/opt/blender -b --python ~/indiranagar/blender/props/export_vehicles.py -- vehicles \
-        --out ~/indiranagar/out_traffic/vehicles.glb [--render ~/indiranagar/out_traffic/lineup.png]
+    $BLENDER_BIN -b --python blender/props/export_vehicles.py -- vehicles \
+        --out $BLR_WORK_DIR/out_traffic/vehicles.glb [--render $BLR_WORK_DIR/out_traffic/lineup.png]
 
-Install: scp m071:~/indiranagar/out_traffic/{lanes.json,vehicles.glb} public/indiranagar/
+Install: copy {lanes.json,vehicles.glb} from $BLR_WORK_DIR/out_traffic to public/indiranagar/
 
 lanes.json (web frame: x = east, y = up, z = -north, metres; India drives on the LEFT):
     lanes[]      {id, kind: lane|connector, road, edge, dir (+1 along the road's point order, -1 against),
@@ -54,7 +54,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 BLENDER_DIR = HERE.parents[1]
-PYLIB = Path.home() / "indiranagar" / "pylib"
+sys.path.insert(0, str(BLENDER_DIR))
+import blr_paths  # noqa: E402
+
+PYLIB = blr_paths.PYLIB
 
 ROAD_Y = 0.02
 MIN_ROAD_W = 6.0  # living streets (4 m) carry no simulated traffic
@@ -509,8 +512,8 @@ def preview(data, path, size=1600):
 
 def main_lanes(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plate", default=str(Path.home() / "indiranagar/plate/plate_b.json"))
-    ap.add_argument("--out", default=str(Path.home() / "indiranagar/out_traffic/lanes.json"))
+    ap.add_argument("--plate", default=str(blr_paths.PLATE_DIR / "plate_b.json"))
+    ap.add_argument("--out", default=str(blr_paths.WORK_DIR / "out_traffic" / "lanes.json"))
     ap.add_argument("--preview", default=None)
     args = ap.parse_args(argv)
     plate = json.loads(Path(args.plate).expanduser().read_text())
@@ -673,7 +676,7 @@ def main_vehicles(argv):
     from mathutils import Matrix, Vector  # noqa: PLC0415
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(Path.home() / "indiranagar/out_traffic/vehicles.glb"))
+    ap.add_argument("--out", default=str(blr_paths.WORK_DIR / "out_traffic" / "vehicles.glb"))
     ap.add_argument("--render", default=None)
     ap.add_argument("--samples", type=int, default=48)
     args = ap.parse_args(argv)

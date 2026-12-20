@@ -33,6 +33,8 @@ from pathlib import Path
 
 from mathutils import Matrix, Vector
 
+import blr_paths
+
 FOOTPRINT = (120.0, 20.0)
 STYLES = ("glass_box", "acp_showroom", "converted_bungalow", "mixed_commercial", "rooftop_billboard")
 STYLE_WEIGHTS = (0.27, 0.23, 0.05, 0.25, 0.2)  # bungalows are rare now: 100 Feet Road is a continuous street wall
@@ -135,7 +137,7 @@ def _textures():
     except ReferenceError:  # kit.reset() freed the cached images
         stale = True
     if stale:
-        work = Path.home() / "indiranagar" / "work" / "ghibli_tex"
+        work = blr_paths.GHIBLI_TEX_DIR
         work.mkdir(parents=True, exist_ok=True)
         ghibli.TEXTURES.update(paint=ghibli.paint_grain(work), ground=ghibli.ground_grain(work),
                                slab=ghibli.slab_grain(work), grass=ghibli.grass_texture(work),

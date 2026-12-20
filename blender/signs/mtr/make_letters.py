@@ -1,7 +1,7 @@
-"""Prep step (run on m071, plain Python): outlines of the MTR 1924 fascia lettering -> letters.json.
+"""Prep step (plain Python): outlines of the MTR 1924 fascia lettering -> letters.json.
 
-    cd ~/indiranagar/blender/signs/mtr && \
-      ~/.local/bin/uv run --no-project --with fonttools --with shapely python make_letters.py
+    cd blender/signs/mtr && \
+      uv run --no-project --with fonttools --with shapely python make_letters.py
 
 Writes `letters.json`: {key: {"rings": [[[x, z], ...], ...], "aspect": w / h}} in a unit frame
 (x centred, baseline z = 0, cap height 1). build_sign.py extrudes it in Blender.

@@ -1,5 +1,5 @@
 // Render the Chumbak facade artwork (art.html) to PNGs in this folder.
-// NODE_PATH=<dir with playwright> CHROME=<chrome binary> node art.mjs
+// CHROME=<chrome binary> node art.mjs   (playwright must resolve: see blender/README.md)
 import { chromium } from "playwright";
 
 const exe = process.env.CHROME;

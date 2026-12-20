@@ -1,4 +1,4 @@
-"""Procedural surface textures for the Paper & Pie module and its reference renders (run on m071).
+"""Procedural surface textures for the Paper & Pie module and its reference renders.
 
     python3 prep_textures.py      (needs numpy + Pillow)
 

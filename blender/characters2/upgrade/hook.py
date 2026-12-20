@@ -1,4 +1,4 @@
-"""build2.py --upgrade entry points (see ~/indiranagar-work/characters/UPGRADE.md).
+"""build2.py --upgrade entry points (the shared upgrade passes; notes lived outside this repo).
 
     build2.py ... --upgrade          # everything below
     UPGRADE_SKIP=mesh,clips,hands,face,shoes,normals build2.py ... --upgrade   # opt parts out

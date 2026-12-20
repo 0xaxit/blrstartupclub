@@ -1,6 +1,6 @@
-"""Extrude the traced official Chumbak logo into 3D letters (run on m071 in Blender).
+"""Extrude the traced official Chumbak logo into 3D letters (run in Blender).
 
-    ~/opt/blender -b -P make_logo3d.py
+    $BLENDER_BIN -b -P make_logo3d.py
 
 Writes logo3d.json ({"mark": {verts, faces}, "word": {...}}; 1 unit = logo width,
 x right, z up, front face at y = -DEPTH, back at y = 0) and logo3d.glb for reference.

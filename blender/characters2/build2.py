@@ -1,7 +1,7 @@
 """Rigged AI mesh -> playable web GLB for the Indiranagar game.
 
-    ~/opt/blender -b --python build2.py -- --id techie --rigged raw/rigged.glb \
-        --work ~/indiranagar/chars2/techie --out ~/indiranagar/chars2/out \
+    $BLENDER_BIN -b --python build2.py -- --id techie --rigged raw/rigged.glb \
+        [--work $BLR_CHARS2_DIR/techie] [--out $BLR_CHARS2_DIR/out] \
         [--height 1.74] [--tris 28000] [--tex 2048] [--render none|preview|all] [--samples 96]
 
 Input is a Meshy-rigged GLB (see PIPELINE.md). Steps:
@@ -34,8 +34,9 @@ import meshfix  # noqa: E402
 import props  # noqa: E402
 import retarget as rt  # noqa: E402
 import texture  # noqa: E402
+import blr_paths  # noqa: E402
 
-BVH_DIR = os.path.expanduser("~/indiranagar/chars/dl/bvh")
+BVH_DIR = str(blr_paths.CHARS_DIR / "dl" / "bvh")
 # opt-in shared upgrades (Meshy mocap, finger bones, face/skin/shoe passes): upgrade/hook.py, UPGRADE.md
 UPGRADE = "--upgrade" in sys.argv
 _UP_CTX = {}
@@ -351,11 +352,11 @@ def export_glb(arm, path):
 
 
 def main():
-    a = common.args({"id": "techie", "rigged": "", "work": "", "out": "~/indiranagar/chars2/out",
+    a = common.args({"id": "techie", "rigged": "", "work": "", "out": str(blr_paths.CHARS2_DIR / "out"),
                      "height": "", "tris": "28000", "tex": "2048", "render": "preview", "samples": "96"})
     cid = a["id"]
     spec = chars.SPECS[cid]
-    work = a["work"] or os.path.expanduser(f"~/indiranagar/chars2/{cid}")
+    work = a["work"] or str(blr_paths.CHARS2_DIR / cid)
     os.makedirs(work, exist_ok=True)
     os.makedirs(a["out"], exist_ok=True)
     height = float(a["height"] or spec.get("height", 1.72))

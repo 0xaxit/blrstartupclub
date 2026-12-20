@@ -1,6 +1,6 @@
 """MPFB2 (MakeHuman) access helpers for the character pipeline.
 
-MPFB is installed on m071 as a Blender extension (user_default/mpfb) with the
+MPFB is installed as a Blender extension (user_default/mpfb) with the
 CC0 makehuman_system_assets pack unpacked into its user data dir. Blender
 extensions live at an unknown module path, so services are looked up by
 suffix (the MPFB sample-script quirk).

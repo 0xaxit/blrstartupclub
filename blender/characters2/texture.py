@@ -16,9 +16,10 @@ import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageFilter
 
+import blr_paths
 import common
 
-LOGO_DIR = os.path.expanduser("~/indiranagar/chars/logos")
+LOGO_DIR = str(blr_paths.CHARS_DIR / "logos")
 
 
 def _hex(c):

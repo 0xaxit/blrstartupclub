@@ -1,7 +1,7 @@
 """Shared helpers for the characters2 pipeline (AI mesh -> rigged web GLB).
 
-Imported by the other scripts in this folder; they run under Blender 5.2 on
-m071 with ~/indiranagar/chars/pylib (PIL, numpy) on sys.path.
+Imported by the other scripts in this folder; they run under Blender 5.2 with
+$BLR_CHARS_DIR/pylib (PIL, numpy) on sys.path.
 """
 
 import os
@@ -10,7 +10,11 @@ import sys
 import bpy
 from mathutils import Vector
 
-sys.path.insert(0, os.path.expanduser("~/indiranagar/chars/pylib"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # blender/, for blr_paths
+
+import blr_paths  # noqa: E402
+
+sys.path.insert(0, str(blr_paths.CHARS_DIR / "pylib"))
 
 from PIL import Image  # noqa: E402
 

@@ -1,12 +1,12 @@
 """PLATE B (Paper file "upliftingblrmap", artboard "PLATE B — PLAN") -> district.json schema.
 
-Plain Python 3 (no Blender). Run on the render box:
-    python3 ~/indiranagar/blender/plate/plate_b.py \
-        [--svg ~/indiranagar/blender/plate/plate_b_plan.svg] [--out ~/indiranagar/plate/plate_b.json] \
-        [--preview ~/indiranagar/plate/plate_b_preview.png]
+Plain Python 3 (no Blender; shapely comes from $BLR_PYLIB or Blender's bundled Python, see blr_paths.py):
+    python3 blender/plate/plate_b.py \
+        [--svg blender/plate/plate_b_plan.svg] [--out $BLR_WORK_DIR/plate/plate_b.json] \
+        [--preview $BLR_WORK_DIR/plate/plate_b_preview.png]
 
 then build the map from it:
-    ~/opt/blender -b --python ~/indiranagar/blender/district.py -- --osm ~/indiranagar/plate/plate_b.json ...
+    $BLENDER_BIN -b --python blender/district.py -- --osm $BLR_WORK_DIR/plate/plate_b.json ...
 
 Plan: 1600 x 1600 px at 0.5 m/px -> an 800 x 800 m square centred on the origin.
 x = (px - 800) * 0.5 (east), y = (800 - py) * 0.5 (north); plate-up = map-north.
@@ -27,17 +27,19 @@ import math
 import os
 import random
 import re
+import shutil
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-for _extra in (Path(__file__).resolve().parents[2] / "pylib", Path.home() / "indiranagar" / "pylib"):
-    if _extra.is_dir() and str(_extra) not in sys.path:
-        sys.path.append(str(_extra))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import blr_paths  # noqa: E402
+
+blr_paths.add_pylib()
 try:
     import shapely  # noqa: F401
-except ImportError:  # ~/indiranagar/pylib is built for Blender's CPython 3.13: re-run under it
-    _py = sorted(Path.home().glob("opt/blender*/*/python/bin/python3.*"))
+except ImportError:  # $BLR_PYLIB is built for Blender's CPython 3.13: re-run under it
+    _py = blr_paths.blender_python()
     if not _py or os.environ.get("PLATE_B_REEXEC"):
         raise
     os.environ["PLATE_B_REEXEC"] = "1"
@@ -652,7 +654,7 @@ def pick_levels(rng, main_road):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--svg", default=str(Path(__file__).resolve().parent / "plate_b_plan.svg"))
-    ap.add_argument("--out", default="~/indiranagar/plate/plate_b.json")
+    ap.add_argument("--out", default=str(blr_paths.PLATE_DIR / "plate_b.json"))
     ap.add_argument("--preview", default=None, help="optional PNG: 2D plan of the result over the plate")
     args = ap.parse_args()
     rng = random.Random(SEED)
@@ -912,7 +914,7 @@ def main():
     print(f"wrote {path} ({path.stat().st_size / 1e6:.2f} MB)")
     if args.preview:  # PIL lives in the system python, shapely in Blender's: draw in a subprocess
         import subprocess
-        subprocess.run(["/usr/bin/python3", str(Path(__file__).resolve().parent / "preview.py"), str(path),
+        subprocess.run([shutil.which("python3") or "python3", str(Path(__file__).resolve().parent / "preview.py"), str(path),
                         str(Path(args.preview).expanduser())], check=False)
 
 

@@ -1,6 +1,6 @@
 """build2.py for the uncle, plus his character-specific passes (uncle_props.py).
 
-    ~/opt/blender -b --python uncle_build.py -- <build2.py args>
+    $BLENDER_BIN -b --python uncle_build.py -- <build2.py args>
 
 Hooks (shared scripts stay untouched):
   after curl_hands -> skirt_weights (mundu deforms as one wrapped tube)

@@ -1,6 +1,6 @@
-"""Kingfisher bottle label textures for the collegeguy prop (runs on m071, PIL only).
+"""Kingfisher bottle label textures for the collegeguy prop (PIL only).
 
-    ~/indiranagar/chars2/py collegeguy_labels.py <decals_png_dir> <out_dir>
+    python3 collegeguy_labels.py <decals_png_dir> <out_dir>
 
 Writes kf_body_label.png (oval front label, RGBA) and kf_neck_label.png
 (neck band). The bird + red banner is the official Kingfisher logo

@@ -1,9 +1,10 @@
 """Build one playable Indiranagar character as a rigged, animated web GLB.
 
-Run on m071 (Blender 5.2 with the MPFB extension + makehuman_system_assets):
+Run in Blender 5.2 with the MPFB extension + makehuman_system_assets (inputs and outputs live under
+$BLR_CHARS_DIR, default $BLR_WORK_DIR/chars; see blender/README.md):
 
-    ~/opt/blender -b --python ~/indiranagar/blender/characters/build.py -- \
-        --id techie --out ~/indiranagar/chars/out --work ~/indiranagar/chars/work \
+    $BLENDER_BIN -b --python blender/characters/build.py -- \
+        --id techie [--out $BLR_CHARS_DIR/out] [--work $BLR_CHARS_DIR/work] \
         [--render none|preview|all] [--samples 128] [--no-export]
 
 Pipeline: MakeHuman body (MPFB2, CC0 output) with South Indian macro mix and a
@@ -30,7 +31,11 @@ from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.expanduser("~/indiranagar/chars/pylib"))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import blr_paths  # noqa: E402
+
+sys.path.insert(0, str(blr_paths.CHARS_DIR / "pylib"))
 
 import numpy as np  # noqa: E402
 from PIL import Image, ImageFilter  # noqa: E402
@@ -40,8 +45,8 @@ import mh  # noqa: E402
 import retarget as rt  # noqa: E402
 import specs  # noqa: E402
 
-BVH_DIR = os.path.expanduser("~/indiranagar/chars/dl/bvh")
-LOGO_DIR = os.path.expanduser("~/indiranagar/chars/logos")
+BVH_DIR = str(blr_paths.CHARS_DIR / "dl" / "bvh")
+LOGO_DIR = str(blr_paths.CHARS_DIR / "logos")
 
 TOP_BONES = {"spine_01", "spine_02", "spine_03", "neck_01", "head", "clavicle_l", "clavicle_r",
              "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"}
@@ -52,7 +57,7 @@ BOTTOM_BONES = {"thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "b
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    args = {"id": "techie", "out": "~/indiranagar/chars/out", "work": "~/indiranagar/chars/work",
+    args = {"id": "techie", "out": str(blr_paths.CHARS_DIR / "out"), "work": str(blr_paths.CHARS_DIR / "work"),
             "render": "preview", "samples": 128, "export": True, "size": 1024}
     i = 0
     while i < len(argv):
@@ -1248,8 +1253,8 @@ def export_glb(arm, path):
         bpy.ops.export_scene.gltf(**kw)
 
 
-HDRI = os.path.expanduser("~/indiranagar/chars/hdri/palermo_sidewalk_2k.hdr")
-BACKPLATE = os.path.expanduser("~/indiranagar/chars/refs/bg_jayanagar.jpg")
+HDRI = str(blr_paths.CHARS_DIR / "hdri" / "palermo_sidewalk_2k.hdr")
+BACKPLATE = str(blr_paths.CHARS_DIR / "refs" / "bg_jayanagar.jpg")
 
 
 def render_shading():

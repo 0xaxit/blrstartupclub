@@ -1,6 +1,6 @@
-"""Extrude the traced official Paper & Pie marks into stand-off 3D letters (run on m071 in Blender).
+"""Extrude the traced official Paper & Pie marks into stand-off 3D letters (run in Blender).
 
-    ~/opt/blender -b -P make_logo3d.py
+    $BLENDER_BIN -b -P make_logo3d.py
 
 Reads word_traced.svg and emblem_traced.svg (from prep_logo.py). Writes logo3d.json:
 {"word": {"aspect", "verts", "faces"}, "emblem": {...}}; per part 1 unit = its own width,

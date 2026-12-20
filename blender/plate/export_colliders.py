@@ -3,8 +3,8 @@
 Plain Python 3 (no Blender). Reads the plate JSON that district.py builds from, plus each
 landmark module's FOOTPRINT (parsed as text, no bpy), and writes a compact colliders.json:
 
-    python3 ~/indiranagar/blender/plate/export_colliders.py \
-        [--plate ~/indiranagar/plate/plate_b.json] [--out ~/indiranagar/out_plate/colliders.json]
+    python3 blender/plate/export_colliders.py \
+        [--plate $BLR_WORK_DIR/plate/plate_b.json] [--out $BLR_WORK_DIR/out_plate/colliders.json]
 
 Mirrors district.py's placement rules: buildings removed under landmark plots and temple
 compounds are dropped, landmark plots are FOOTPRINT x scale rotated by rot, metro pillars
@@ -29,13 +29,14 @@ import re
 import sys
 from pathlib import Path
 
-for _extra in (Path(__file__).resolve().parents[2] / "pylib", Path.home() / "indiranagar" / "pylib"):
-    if _extra.is_dir() and str(_extra) not in sys.path:
-        sys.path.append(str(_extra))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import blr_paths  # noqa: E402
+
+blr_paths.add_pylib()
 try:
     import shapely  # noqa: F401
-except ImportError:  # ~/indiranagar/pylib is built for Blender's CPython: re-run under it
-    _py = sorted(Path.home().glob("opt/blender*/*/python/bin/python3.*"))
+except ImportError:  # $BLR_PYLIB is built for Blender's CPython: re-run under it
+    _py = blr_paths.blender_python()
     if not _py or os.environ.get("COLLIDERS_REEXEC"):
         raise
     os.environ["COLLIDERS_REEXEC"] = "1"
@@ -102,8 +103,8 @@ def landmark_footprint(lm_id, fallback):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plate", default="~/indiranagar/plate/plate_b.json")
-    ap.add_argument("--out", default="~/indiranagar/out_plate/colliders.json")
+    ap.add_argument("--plate", default=str(blr_paths.PLATE_DIR / "plate_b.json"))
+    ap.add_argument("--out", default=str(blr_paths.WORK_DIR / "out_plate" / "colliders.json"))
     ap.add_argument("--avenue", default=None, help="district.py's avenue_colliders.json (default: next to --out)")
     args = ap.parse_args()
     data = json.loads(Path(args.plate).expanduser().read_text())

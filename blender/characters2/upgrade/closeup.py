@@ -1,6 +1,6 @@
 """Quick Cycles close-ups of a built character for upgrade work.
 
-    ~/opt/blender -b <id>.blend --python closeup.py -- --out dir --parts hand_r,hand_l,face,foot_r,eye \
+    $BLENDER_BIN -b <id>.blend --python closeup.py -- --out dir --parts hand_r,hand_l,face,foot_r,eye \
         [--action idle --frame 12] [--samples 64] [--size 700]
 
 Each part is framed on its bone (or the head for face/eye) in the posed frame.

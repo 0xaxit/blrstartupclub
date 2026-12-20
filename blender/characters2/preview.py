@@ -1,6 +1,6 @@
 """Quick look at a raw image->3D GLB: stats plus a 4-view contact sheet.
 
-    ~/opt/blender -b --python preview.py -- --glb in.glb --out sheet.png [--samples 32]
+    $BLENDER_BIN -b --python preview.py -- --glb in.glb --out sheet.png [--samples 32]
 
 Prints tri count, bounds, materials and texture sizes, then renders front,
 three-quarter, back and a face close-up with Cycles (GPU) under flat studio

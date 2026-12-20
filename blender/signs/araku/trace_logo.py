@@ -4,8 +4,8 @@ Source: https://www.arakucoffee.in/cdn/shop/files/Araku_Coffee_Black_with_R_7d6d
 (saved here as logo_official.png). The registered mark (R) at the top right is
 masked out: the Indiranagar storefront carries the letters only (plus a tiny TM).
 
-Run on m071 with Blender's python + vtracer:
-    PYTHONPATH=~/chumbak_py ~/opt/blender-5.2.2-linux-x64/5.2/python/bin/python3.13 trace_logo.py
+Run with Blender's python + vtracer:
+    PYTHONPATH=$BLR_PYLIB $BLENDER_PY trace_logo.py
 Writes logo_mask.png and logo_traced.svg (single colour).
 """
 

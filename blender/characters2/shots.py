@@ -2,8 +2,8 @@
 
 Called from build2.py, or standalone on the saved .blend:
 
-    ~/opt/blender -b work/techie.blend --python shots.py -- --id techie \
-        --work ~/indiranagar/chars2/techie --out ~/indiranagar/chars2/out --render all [--frame 12]
+    $BLENDER_BIN -b work/techie.blend --python shots.py -- --id techie \
+        --work $BLR_CHARS2_DIR/techie --out $BLR_CHARS2_DIR/out --render all [--frame 12]
 
 Views: full (3/4 front), close (upper body), back, face, portrait
 (192 px webp for character-select.tsx). --render preview = full + face.
@@ -16,6 +16,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import blr_paths  # noqa: E402
 import common  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -65,7 +66,7 @@ def do_renders(arm, cid, work, out, mode, samples, height, frame=12):
 
 
 def main():
-    a = common.args({"id": "techie", "work": "", "out": "~/indiranagar/chars2/out", "render": "all",
+    a = common.args({"id": "techie", "work": "", "out": str(blr_paths.CHARS2_DIR / "out"), "render": "all",
                      "samples": "96", "frame": "12"})
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     for o in [o for o in bpy.data.objects if o.type in ("CAMERA", "LIGHT") or o.name == "Ground"]:

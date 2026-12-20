@@ -1,6 +1,6 @@
 """build2.py for corporate, with the corporate props registered into props.py.
 
-    ~/opt/blender -b --python corporate_build.py -- --id corporate --rigged raw/rigged.glb --render all
+    $BLENDER_BIN -b --python corporate_build.py -- --id corporate --rigged raw/rigged.glb --render all
 
 Same arguments as build2.py. The shared scripts are not edited: this wrapper
 adds corporate_props.corporate_lanyard / corporate_tote to the `props` module

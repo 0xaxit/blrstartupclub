@@ -6,7 +6,7 @@ official art (and the physical sign) shows a black body with a wide white stripe
 along the back to the tail. This paints that stripe back: inside the skunk relief polygon, the
 top part of the first (upper) run of dark pixels in every column turns to the sign's off-white.
 
-    ~/indiranagar/work/toit/venv3/bin/python stripe_skunk.py
+    <venv>/bin/python stripe_skunk.py
 """
 
 import json

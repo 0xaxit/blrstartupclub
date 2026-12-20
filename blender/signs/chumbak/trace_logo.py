@@ -1,7 +1,7 @@
 """Vectorise Chumbak's official logo PNG (chumbak.com/cdn/shop/files/test.png) to SVG.
 
-Run on m071 with Blender's python + vtracer:
-    PYTHONPATH=~/chumbak_py ~/opt/blender-5.2.2-linux-x64/5.2/python/bin/python3.13 trace_logo.py
+Run with Blender's python + vtracer:
+    PYTHONPATH=$BLR_PYLIB $BLENDER_PY trace_logo.py
 Writes logo_traced.svg (owl mark + CHUMBAK wordmark, single colour).
 """
 

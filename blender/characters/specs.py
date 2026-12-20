@@ -11,6 +11,7 @@ Ids are used by the web roster (components/indiranagar/game/characters/roster.ts
 import math
 import os
 
+import blr_paths
 from mathutils import Matrix, Quaternion, Vector
 
 SOUTH_INDIAN = {"african": 0.18, "asian": 0.07, "caucasian": 0.75}  # r7: less african (critic: rider read African-American)
@@ -677,7 +678,7 @@ def id_card_image(B, ctx):
         f_small = ImageFont.truetype(font_dir + "DejaVuSans.ttf", 15)
     except OSError:
         f_big = f_small = ImageFont.load_default()
-    portrait = os.path.expanduser("~/indiranagar/chars/out/corporate.webp")
+    portrait = str(blr_paths.CHARS_DIR / "out" / "corporate.webp")
     box = (48, 70, W - 48, 70 + 130)
     if os.path.exists(portrait):
         ph = Image.open(portrait).convert("RGB").resize((box[2] - box[0], box[3] - box[1]))

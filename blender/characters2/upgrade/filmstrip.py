@@ -1,6 +1,6 @@
 """Side-view filmstrips of every clip (ground line visible) for gait / grounding checks.
 
-    ~/opt/blender -b <id>.blend --python filmstrip.py -- --out dir [--frames 8] [--yaw 90] [--samples 16]
+    $BLENDER_BIN -b <id>.blend --python filmstrip.py -- --out dir [--frames 8] [--yaw 90] [--samples 16]
 """
 
 import math

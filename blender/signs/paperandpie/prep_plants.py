@@ -1,8 +1,8 @@
-"""Build the Paper & Pie plant library from CC0 Poly Haven models (run on m071 in Blender).
+"""Build the Paper & Pie plant library from CC0 Poly Haven models (run in Blender).
 
-    ~/opt/blender -b -P ~/indiranagar/blender/signs/paperandpie/prep_plants.py
+    $BLENDER_BIN -b -P blender/signs/paperandpie/prep_plants.py
 
-Reads ~/realistic/assets/models/<asset>/<asset>.gltf (Poly Haven, CC0) and writes
+Reads $POLYHAVEN_DIR/models/<asset>/<asset>.gltf (Poly Haven, CC0) and writes
 plants.blend next to this file: one mesh object per plant, named pp_<id>, origin at the bottom
 centre, custom property "size" = (x, y, z) extent in metres. Leaves are decimated to a web budget,
 and every material is replaced by a lean "paperandpie_ph_*" material (512 px diffuse packed into the
@@ -10,14 +10,18 @@ and every material is replaced by a lean "paperandpie_ph_*" material (512 px dif
 appends these objects and places them as linked duplicates with kit.place().
 """
 
+import sys
 from pathlib import Path
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import blr_paths  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
-MODELS = Path.home() / "realistic" / "assets" / "models"
+MODELS = blr_paths.POLYHAVEN_DIR / "models"
 TEX_PX = 512
 
 # id: (asset, [source object names], decimate ratio, tint or None, roughness)

@@ -1,11 +1,11 @@
 """Aerial logo textures for the hero buildings (Map-mode readability), from OFFICIAL sources only.
 
-Run on m071 with the system python (Pillow) from the repo's blender/ folder:
+Run with a system python that has Pillow, from the repo's blender/ folder:
 
     python3 landmarks/_hero_logos.py [--only toit,mtr]
 
 SVG sources are rasterised with headless Chromium through the Playwright copy in
-~/indiranagar/flicker (override with PW=<node_modules/playwright>). Outputs go to
+$BLR_WORK_DIR/node_modules (override with PW=<node_modules/playwright>). Outputs go to
 blender/signs/<brand>/hero_<variant>.png: trimmed RGBA logos at <= 2048 px, recoloured only
 where the brand itself publishes that colourway (white knock-out / single-colour versions).
 Nothing here draws lettering: every glyph comes from the brand's own artwork.
@@ -15,13 +15,16 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import blr_paths  # noqa: E402
 from PIL import Image, ImageOps
 
 SIGNS = Path(__file__).resolve().parents[1] / "signs"
-PW = os.environ.get("PW", str(Path.home() / "indiranagar" / "flicker" / "node_modules" / "playwright"))
+PW = str(blr_paths.PLAYWRIGHT_DIR)  # $PW, else $BLR_WORK_DIR/node_modules/playwright
 MAX_W = 2048
 
 # brand -> list of (output name, source, mode). mode: "keep" (as published), "white" (knock-out of

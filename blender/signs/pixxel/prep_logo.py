@@ -1,17 +1,17 @@
-"""Prep step for the Pixxel stand-off letters (run once on m071).
+"""Prep step for the Pixxel stand-off letters (run once).
 
 1. Vectorise the official wordmark (https://media-kit.pixxel.space/logo.png,
    white on transparent, 2471x940, no tagline) with vtracer:
 
-       P=~/opt/blender-5.2.2-linux-x64/5.2/python/bin/python3.13
-       PYTHONPATH=~/indiranagar/work/pylibs $P blender/signs/pixxel/prep_logo.py trace logo.png
+       P=$BLENDER_PY
+       PYTHONPATH=$BLR_PYLIB $P blender/signs/pixxel/prep_logo.py trace logo.png
 
    writes signs/pixxel/pixxel_logo.svg (+ pixxel_logo_mask.png and the navy
    decal fallback pixxel_logo_navy.png).
 
 2. Import the SVG as curves in Blender, extrude, convert to a mesh and save:
 
-       ~/opt/blender -b -P blender/signs/pixxel/prep_logo.py -- extrude
+       $BLENDER_BIN -b -P blender/signs/pixxel/prep_logo.py -- extrude
 
    writes signs/pixxel/pixxel_logo.blend holding one mesh "pixxel_logo":
    x in [0, 1] (wordmark width), y in [0, aspect] (up), z in [0, 1] (depth,

@@ -4,7 +4,7 @@ The clips were bought once from Meshy's animation library by rigging the techie
 mesh with `enable_animation` (see UPGRADE.md, spend.log). Every Meshy rig has the
 same 24 bone names, so the source armatures are kept in one library blend:
 
-    ~/opt/blender -b --python clips.py -- --make-lib      # GLBs in ANIM_DIR -> meshy_clips.blend
+    $BLENDER_BIN -b --python clips.py -- --make-lib      # GLBs in ANIM_DIR -> meshy_clips.blend
 
 build(ctx) then retargets each clip onto the renamed game rig with the world-space
 delta retarget of characters/retarget.py (source = Meshy names) and measures the
@@ -32,7 +32,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "charact
 
 import retarget as rt  # noqa: E402
 
-ANIM_DIR = os.path.expanduser("~/indiranagar/chars2/anim")
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))  # blender/, for blr_paths
+import blr_paths  # noqa: E402
+
+ANIM_DIR = str(blr_paths.CHARS2_DIR / "anim")
 LIB = os.path.join(ANIM_DIR, "meshy_clips.blend")
 SOURCES = {"idle": "idle.glb", "walk": "walk.glb", "walk_f": "walk_f.glb", "jog": "jog.glb",
            "run": "run.glb", "sprint": "sprint.glb", "jump": "jump.glb"}

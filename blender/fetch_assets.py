@@ -1,13 +1,17 @@
 """Download the CC0 Poly Haven assets used by the landmark and prop modules.
 
 Run with any Python 3 (no Blender needed):
-    python3 blender/fetch_assets.py --out ~/realistic/assets
+    python3 blender/fetch_assets.py [--out DIR]     # default: $POLYHAVEN_DIR, else $BLR_WORK_DIR/assets
 """
 
 import argparse
 import json
+import sys
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import blr_paths  # noqa: E402
 
 API = "https://api.polyhaven.com/files/"
 RES = "1k"
@@ -55,7 +59,7 @@ def download(url, dest):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default="~/realistic/assets")
+    parser.add_argument("--out", default=str(blr_paths.POLYHAVEN_DIR))
     out = Path(parser.parse_args().out).expanduser()
 
     for model in MODELS:

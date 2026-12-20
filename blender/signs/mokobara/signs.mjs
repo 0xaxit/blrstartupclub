@@ -1,5 +1,5 @@
 // Render mokobara sign faces to PNG with alpha. Run from this folder:
-//   CHROME=... NODE_PATH=... node signs.mjs
+//   CHROME=... node signs.mjs   (playwright must resolve: see blender/README.md)
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({

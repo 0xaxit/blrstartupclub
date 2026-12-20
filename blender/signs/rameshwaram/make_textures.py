@@ -1,4 +1,4 @@
-"""Painted textures for landmarks/rameshwaram.py (run on m071, plain Python + Pillow, after build_sign.py).
+"""Painted textures for landmarks/rameshwaram.py (plain Python + Pillow, after build_sign.py).
 
     python3 blender/signs/rameshwaram/make_textures.py
 

@@ -1,4 +1,4 @@
-// Render temple textures: node temple.mjs (CHROME=<path>, playwright resolvable via NODE_PATH or cwd).
+// Render temple textures: node temple.mjs (CHROME=<path>, playwright must resolve from ./node_modules; see blender/README.md).
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({

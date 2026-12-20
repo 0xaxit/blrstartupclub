@@ -1,6 +1,6 @@
 """Clean a raw image->3D GLB into a light, upright, metre-scaled mesh for rigging.
 
-    ~/opt/blender -b --python prep.py -- --glb raw/tripo.glb --out raw/prep.glb \
+    $BLENDER_BIN -b --python prep.py -- --glb raw/tripo.glb --out raw/prep.glb \
         [--height 1.74] [--tris 60000] [--tex 2048]
 
 Steps: import -> orient (arm span on X, facing -Y) -> join meshes -> scale to

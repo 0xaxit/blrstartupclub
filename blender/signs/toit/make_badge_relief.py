@@ -1,8 +1,8 @@
 """Official Toit badge -> clean sign texture + relief layers for the hanging street badge.
 
-Run once on m071 (Python with numpy, opencv-python-headless, scipy, Pillow, mapbox-earcut):
+Run once (Python with numpy, opencv-python-headless, scipy, Pillow, mapbox-earcut):
 
-    ~/indiranagar/work/toit/venv3/bin/python make_badge_relief.py
+    <venv>/bin/python make_badge_relief.py
 
 Input: logo_official.png (the official badge from toit.in, 134 x 174 px).
 

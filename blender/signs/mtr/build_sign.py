@@ -1,6 +1,6 @@
-"""Prep step (run on m071): official MTR monogram + fascia lettering -> extruded channel letters.
+"""Prep step : official MTR monogram + fascia lettering -> extruded channel letters.
 
-    ~/opt/blender -b -P blender/signs/mtr/build_sign.py
+    $BLENDER_BIN -b -P blender/signs/mtr/build_sign.py
 
 Sources
 - mtr_logo.svg: the official MTR monogram (#BD0128), downloaded from

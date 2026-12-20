@@ -1,6 +1,6 @@
-"""Extrude the official ARAKU Coffee logo into 3D channel letters (run on m071 in Blender).
+"""Extrude the official ARAKU Coffee logo into 3D channel letters (run in Blender).
 
-    ~/opt/blender -b -P make_logo3d.py
+    $BLENDER_BIN -b -P make_logo3d.py
 
 "araku" comes straight from the official header SVG (logo_wordmark_official.svg, exact vector);
 "COFFEE" from the vtracer trace of the official black logo PNG (logo_traced.svg), since the SVG carries

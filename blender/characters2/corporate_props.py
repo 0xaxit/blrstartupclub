@@ -23,11 +23,12 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+import blr_paths
 import common
 import props
 
 FONT_DIR = "/usr/share/fonts/truetype/dejavu/"
-CONCEPT_DIR = os.path.expanduser("~/indiranagar/chars2/corporate/concept")
+CONCEPT_DIR = str(blr_paths.CHARS2_DIR / "corporate" / "concept")
 CARD_W, CARD_H, CARD_T = 0.058, 0.092, 0.0024
 
 

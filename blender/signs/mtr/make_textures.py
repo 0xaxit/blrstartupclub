@@ -1,7 +1,7 @@
-"""Prep step (run on m071): procedural surface textures for the MTR 1924 landmark.
+"""Prep step: procedural surface textures for the MTR 1924 landmark.
 
-    cd ~/indiranagar/blender/signs/mtr && \
-      ~/.local/bin/uv run --no-project --with numpy --with pillow python make_textures.py
+    cd blender/signs/mtr && \
+      uv run --no-project --with numpy --with pillow python make_textures.py
 
 Generated here (only photo_himalaya.jpg is an external image), so no licence beyond this repo:
 - tex_word_chrome.png  face of the glossy "MTR" letters: black cap, the snow-range photo print in the

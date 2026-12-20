@@ -1,6 +1,6 @@
-"""Prep step (run on m071 in Blender): official Rameshwaram Cafe SVGs -> extruded sign letters.
+"""Prep step (run in Blender): official Rameshwaram Cafe SVGs -> extruded sign letters.
 
-    ~/opt/blender -b -P blender/signs/rameshwaram/build_sign.py
+    $BLENDER_BIN -b -P blender/signs/rameshwaram/build_sign.py
 
 Sources (src/):
   Footer-logo.svg    official stacked lockup (kolam mark over THE / RAMESHWARAM / CAFE), #A35429,
@@ -36,7 +36,10 @@ import bpy
 from mathutils import Vector
 from mathutils.geometry import interpolate_bezier
 
-sys.path.insert(0, str(Path.home() / "indiranagar" / "pylib"))  # shapely (see blender/README.md)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import blr_paths  # noqa: E402
+
+sys.path.insert(0, str(blr_paths.PYLIB))  # shapely (see blender/README.md)
 from shapely.geometry import LineString  # noqa: E402
 from shapely import constrained_delaunay_triangles  # noqa: E402
 from shapely.ops import polygonize, unary_union  # noqa: E402

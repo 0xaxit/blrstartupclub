@@ -19,11 +19,12 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+import blr_paths
 import common
 import props
 from props import _box, _smooth, _strip, body_bvh, body_kd, bone_head, mat, mesh_obj, rigid, skin_like_body
 
-LABELS = os.path.expanduser("~/indiranagar/chars2/collegeguy/labels")
+LABELS = str(blr_paths.CHARS2_DIR / "collegeguy" / "labels")
 
 
 def _cast(bvh, origin, direction, dist=1.5):

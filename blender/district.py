@@ -1,11 +1,11 @@
 """Indiranagar district from OpenStreetMap, built with blender/kit.
 
-Needs ~/indiranagar/osm/district.json (blender/osm/fetch.py + project.py) and
-shapely in ~/indiranagar/pylib (pip --target, see the report / README of the run).
+Needs $BLR_WORK_DIR/osm/district.json (blender/osm/fetch.py + project.py, or a plate from
+plate/plate_b.py via --osm) and shapely in $BLR_PYLIB (pip --target; see blender/README.md and blr_paths.py).
 
-    B=~/opt/blender; D=~/indiranagar/blender/district.py
-    $B -b --python $D -- --web                 # GLBs + manifest -> ~/indiranagar/out
-    $B -b --python $D -- --render all          # Cycles hero + top-down ortho
+    D=blender/district.py
+    $BLENDER_BIN -b --python $D -- --web       # GLBs + manifest -> $BLR_WORK_DIR/out
+    $BLENDER_BIN -b --python $D -- --render all          # Cycles hero + top-down ortho
     options: --crop x0,y0,x1,y1  --samples N  --size PX  --save-blend
 
 World: metres, x = east, y = north, z up, origin at lat 12.9770 lon 77.6415.
@@ -29,9 +29,9 @@ from pathlib import Path
 
 BLENDER_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BLENDER_DIR))
-for _extra in (BLENDER_DIR.parent / "pylib", Path.home() / "indiranagar" / "pylib"):
-    if _extra.is_dir() and str(_extra) not in sys.path:
-        sys.path.append(str(_extra))
+import blr_paths  # noqa: E402
+
+blr_paths.add_pylib()
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
@@ -4173,9 +4173,9 @@ def main():
     global ARGS, DATA, CROP, LANDMARK_SCALE
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--osm", default="~/indiranagar/osm/district.json")
-    parser.add_argument("--out", default="~/indiranagar/out")
-    parser.add_argument("--work", default="~/indiranagar/work/district")
+    parser.add_argument("--osm", default=str(blr_paths.OSM_DIR / "district.json"))
+    parser.add_argument("--out", default=str(blr_paths.WORK_DIR / "out"))
+    parser.add_argument("--work", default=str(blr_paths.SCRATCH_DIR / "district"))
     parser.add_argument("--web", action="store_true", help="web LOD; export GLBs + manifest")
     parser.add_argument("--render", default="none",
                         help="comma list of none|top|hero|close|street|critic|all (all = top,hero,close,street)")

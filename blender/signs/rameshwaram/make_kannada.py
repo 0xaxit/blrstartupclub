@@ -1,4 +1,4 @@
-"""Kannada sign face "ದಿ ರಾಮೇಶ್ವರಂ ಕೆಫೆ" as vector outlines (run on m071, plain Python).
+"""Kannada sign face "ದಿ ರಾಮೇಶ್ವರಂ ಕೆಫೆ" as vector outlines (plain Python).
 
     PYTHONPATH=<dir with uharfbuzz + fontTools> python3 blender/signs/rameshwaram/make_kannada.py
 

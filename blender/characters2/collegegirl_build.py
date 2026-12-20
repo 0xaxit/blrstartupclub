@@ -1,6 +1,6 @@
 """collegegirl build: build2.py plus the drink-holding right arm and wine glass.
 
-    ~/opt/blender -b --python collegegirl_build.py -- --id collegegirl --rigged raw/rigged.glb --render all
+    $BLENDER_BIN -b --python collegegirl_build.py -- --id collegegirl --rigged raw/rigged.glb --render all
 
 Same arguments as build2.py. build2.build_clips is wrapped so that, after the
 shared clips are retargeted, collegegirl_glass re-poses the right arm in every

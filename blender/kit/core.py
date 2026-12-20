@@ -21,8 +21,10 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+import blr_paths
+
 BLENDER_DIR = Path(__file__).resolve().parents[1]
-ASSETS = Path.home() / "realistic" / "assets"
+ASSETS = blr_paths.POLYHAVEN_DIR
 HDRI = "kloofendal_48d_partly_cloudy_puresky_2k.hdr"
 
 # Set True before building for the web pass (jacaranda LOD etc.).

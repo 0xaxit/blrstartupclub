@@ -1,6 +1,6 @@
-"""Prep step (run once on m071, system python3 + Pillow): official Toit logo -> sign textures.
+"""Prep step (run once; system python3 + Pillow): official Toit logo -> sign textures.
 
-    cd ~/indiranagar/blender/signs/toit && python3 prep_logo.py
+    cd blender/signs/toit && python3 prep_logo.py
 
 Input: logo_official.png, the official badge from toit.in (134 x 174 px, the largest
 official raster published). Outputs, next to this file:

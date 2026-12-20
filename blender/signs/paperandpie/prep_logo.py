@@ -1,6 +1,6 @@
-"""Vectorise the official Paper & Pie logo and render the flat fascia texts (run on m071).
+"""Vectorise the official Paper & Pie logo and render the flat fascia texts .
 
-    PYTHONPATH=~/chumbak_py ~/opt/blender-5.2.2-linux-x64/5.2/python/bin/python3.13 prep_logo.py
+    PYTHONPATH=$BLR_PYLIB $BLENDER_PY prep_logo.py
 
 Source: logo_official.png (olive "knot in a diamond" emblem over the "PAPER & PIE"
 wordmark, transparent PNG from the brand's own site paperandpie.in).
@@ -111,13 +111,12 @@ def main() -> None:
         part = np.zeros_like(alpha)
         part[rows] = alpha[rows]
         _trace(Image.fromarray(part), stem, dilate)
-    work = Path.home() / "indiranagar/work/paperandpie"
     kannada_font = HERE.parent / "mtr" / "NotoSansKannada-Bold.ttf"
     _text(HERE / "tex_kannada.png", "ಪೇಪರ್ ಅಂಡ್ ಪೈ", kannada_font, 220)
     # heavy geometric sans, as on the fascia (Montserrat Bold, variable font shared with signs/mtr)
     montserrat = HERE.parent / "mtr" / "Montserrat-VF.ttf"
     if not montserrat.exists():
-        montserrat = work / "Montserrat-VF.ttf"
+        raise FileNotFoundError(f"Montserrat-VF.ttf not found at {montserrat}")
     _text(HERE / "tex_cafe.png", "CAFE", montserrat, 220, rules=True, weight=700)
     _halo("word", 2, 3.5)  # tight warm rim round the dark letters (ext_34right), faint wider spill
     _halo("emblem", 2, 3)

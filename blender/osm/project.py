@@ -1,7 +1,7 @@
 """Project the Overpass extract to local metres and emit district.json.
 
-Plain Python 3 (no Blender). Run on the render box after fetch.py:
-    python3 blender/osm/project.py [--raw ~/indiranagar/osm/raw.json] [--out ~/indiranagar/osm/district.json]
+Plain Python 3 (no Blender). Run after fetch.py:
+    python3 blender/osm/project.py [--raw $BLR_WORK_DIR/osm/raw.json] [--out $BLR_WORK_DIR/osm/district.json]
 
 Coordinates: equirectangular around ORIGIN, x = east, y = north, metres.
 """
@@ -10,8 +10,12 @@ import argparse
 import json
 import math
 import random
+import sys
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import blr_paths  # noqa: E402
 
 BBOX = (12.966, 77.634, 12.988, 77.650)  # south, west, north, east
 ORIGIN = (12.9770, 77.6415)
@@ -373,8 +377,8 @@ def oriented_extent(ring, rot_deg, c):
 # ---------------------------------------------------------------- main ---
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--raw", default="~/indiranagar/osm/raw.json")
-    parser.add_argument("--out", default="~/indiranagar/osm/district.json")
+    parser.add_argument("--raw", default=str(blr_paths.OSM_DIR / "raw.json"))
+    parser.add_argument("--out", default=str(blr_paths.OSM_DIR / "district.json"))
     args = parser.parse_args()
     raw = json.loads(Path(args.raw).expanduser().read_text())
     elements = raw["elements"]

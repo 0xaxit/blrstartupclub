@@ -1,7 +1,7 @@
 """Fetch the Indiranagar OpenStreetMap extract from Overpass.
 
-Plain Python 3 (no Blender). Run on the render box:
-    python3 blender/osm/fetch.py [--out ~/indiranagar/osm/raw.json] [--refresh]
+Plain Python 3 (no Blender):
+    python3 blender/osm/fetch.py [--out $BLR_WORK_DIR/osm/raw.json] [--refresh]
 
 The cached raw.json is reused unless --refresh is passed.
 """
@@ -14,6 +14,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import blr_paths  # noqa: E402
+
 
 BBOX = (12.966, 77.634, 12.988, 77.650)  # south, west, north, east
 USER_AGENT = "blrstartupdotclub-map/1.0"
@@ -77,7 +81,7 @@ def fetch(query: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default="~/indiranagar/osm/raw.json")
+    parser.add_argument("--out", default=str(blr_paths.OSM_DIR / "raw.json"))
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
     out = Path(args.out).expanduser()

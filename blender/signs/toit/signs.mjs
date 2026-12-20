@@ -1,5 +1,5 @@
-// Render Toit sign faces to PNG with alpha. Run from this folder on m071 after prep_logo.py:
-//   NODE_PATH=~/indiranagar/flicker/node_modules node signs.mjs
+// Render Toit sign faces to PNG with alpha. Run from this folder after prep_logo.py:
+//   ln -sfn $BLR_WORK_DIR/node_modules node_modules && node signs.mjs
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({

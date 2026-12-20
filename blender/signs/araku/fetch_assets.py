@@ -1,7 +1,7 @@
 """Download the extra CC0 Poly Haven assets and the official ARAKU packaging shots used by landmarks/araku.py.
 
-Run on m071 with any Python 3 (no Blender needed):
-    python3 blender/signs/araku/fetch_assets.py --out ~/realistic/assets --work ~/indiranagar/work/araku
+Run with any Python 3 (no Blender needed):
+    python3 blender/signs/araku/fetch_assets.py [--out $POLYHAVEN_DIR] [--work $BLR_WORK_DIR/work/araku]
 
 Poly Haven models / textures land in <out>/models and <out>/textures (same layout as blender/fetch_assets.py).
 Product photos from arakucoffee.in's own Shopify catalogue land in <work>/products (then pack_tins.py).
@@ -9,8 +9,12 @@ Product photos from arakucoffee.in's own Shopify catalogue land in <work>/produc
 
 import argparse
 import json
+import sys
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import blr_paths  # noqa: E402
 
 API = "https://api.polyhaven.com/files/"
 RES = "1k"
@@ -40,8 +44,8 @@ def download(url, dest):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", default="~/realistic/assets")
-    parser.add_argument("--work", default="~/indiranagar/work/araku")
+    parser.add_argument("--out", default=str(blr_paths.POLYHAVEN_DIR))
+    parser.add_argument("--work", default=str(blr_paths.SCRATCH_DIR / "araku"))
     args = parser.parse_args()
     out = Path(args.out).expanduser()
     work = Path(args.work).expanduser()

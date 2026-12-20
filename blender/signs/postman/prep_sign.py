@@ -1,6 +1,6 @@
-"""Build the Postman rooftop sign from the official SVGs (run on m071 in Blender).
+"""Build the Postman rooftop sign from the official SVGs (run in Blender).
 
-    ~/opt/blender -b -P blender/signs/postman/prep_sign.py
+    $BLENDER_BIN -b -P blender/signs/postman/prep_sign.py
 
 Sources (downloaded from voyager.postman.com into src/):
   postman-logo-icon-orange.svg  orange circle + white astronaut/rocket mark (viewBox 32x32)

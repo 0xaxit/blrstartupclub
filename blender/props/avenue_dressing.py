@@ -50,6 +50,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector, noise
 
+import blr_paths
 from props import ghibli
 from props import people_vehicles as pv
 from props import street_life as sl
@@ -57,7 +58,7 @@ from props import trees as tr
 
 SIGNS = "avenue_dressing"
 FOOTPRINT = (44.0, 160.0)
-WORK = Path.home() / "indiranagar" / "work" / "ghibli_tex"
+WORK = blr_paths.GHIBLI_TEX_DIR
 COL = tr.COLOR_ATTR
 PEOPLE = "dr_people"
 LEAF = tr.LEAF_MAT

@@ -1,6 +1,6 @@
-"""Prep step (run once on m071): official Mokobara SVG wordmark -> extruded letter mesh JSON.
+"""Prep step (run once): official Mokobara SVG wordmark -> extruded letter mesh JSON.
 
-    ~/opt/blender -b -P blender/signs/mokobara/prep_logo.py
+    $BLENDER_BIN -b -P blender/signs/mokobara/prep_logo.py
 
 Writes logo_mesh.json next to this file: verts in units where the glyph cap
 box is 1.0 tall (x right, y depth 0..DEPTH toward +y, z up; bottom-left of the

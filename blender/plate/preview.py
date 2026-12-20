@@ -1,6 +1,6 @@
 """2D check of a plate JSON at plate scale (1 px = 0.5 m). System python3 + PIL, no shapely.
 
-    python3 blender/plate/preview.py ~/indiranagar/plate/plate_b.json out.png
+    python3 blender/plate/preview.py $BLR_WORK_DIR/plate/plate_b.json out.png
 """
 
 import json

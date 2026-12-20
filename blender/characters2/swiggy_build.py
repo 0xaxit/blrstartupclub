@@ -1,6 +1,6 @@
 """build2.py with the Swiggy rider's own props registered (no shared-script edits).
 
-    ~/opt/blender -b --python swiggy_build.py -- --id swiggy --rigged raw/rigged.glb --render all
+    $BLENDER_BIN -b --python swiggy_build.py -- --id swiggy --rigged raw/rigged.glb --render all
 """
 
 import os

@@ -22,6 +22,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import substring, unary_union
 
+import blr_paths
 from props import ghibli
 
 FOOTPRINT = (40.0, 32.0)
@@ -42,7 +43,7 @@ PLAYGROUND_MIN_AREA = 900.0
 def _materials(kit):
     """Ghibli set (props/ghibli.py); the district registers it first, standalone builds do it here."""
     if "grass" not in kit.MATS:
-        ghibli.materials(kit, Path.home() / "indiranagar" / "work" / "ghibli_tex")
+        ghibli.materials(kit, blr_paths.GHIBLI_TEX_DIR)
     kit.flat("led", "#FFFFFF", rough=0.3, emission=("#FFF5E6", 8.0))
     kit.flat("frame_white", "#F7F4EC", rough=0.8, bevel=True)
     for name, col in (("park_board_green", "#2F7A52"), ("play_red", "#E2674F"), ("play_yellow", "#F7CB4B"),
