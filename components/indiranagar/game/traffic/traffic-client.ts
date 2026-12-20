@@ -35,8 +35,25 @@ const SNAP_DISTANCE = 8;
 /** Wheel roll distance wraps at this (sim.ts writes spin modulo 1000). */
 const SPIN_WRAP = 1000;
 
-/** Smoothing of the tick spacing and reply lag that set the render delay. */
-const DELAY_SMOOTHING = 0.1;
+/** Smoothing of the reported worker time per tick. */
+const WORK_SMOOTHING = 0.1;
+
+/**
+ * Snapshots kept for interpolation. With uneven frame times (or a refresh
+ * rate that is not a multiple of the tick rate) the drawn time does not
+ * always fall between the newest two, so a few more are kept and the pair
+ * around it is used.
+ */
+const HISTORY = 4;
+
+/**
+ * The drawn time trails the main clock by `delay`: how far past the newest
+ * snapshot it may run before the next one lands (tick spacing plus reply
+ * lag). The delay rises quickly when replies come later and creeps back
+ * down slowly, so it covers the slow ticks without hopping every frame.
+ */
+const DELAY_RISE = 0.3;
+const DELAY_FALL = 0.02;
 
 interface Snapshot {
   buffer: ArrayBuffer;
@@ -44,8 +61,9 @@ interface Snapshot {
   count: number;
   /** Main-thread clock (seconds) the state is for. */
   time: number;
-  /** Agent id -> record offset (built for the older snapshot only). */
+  /** Agent id -> record offset (built when first used as the older one). */
   index: Map<number, number>;
+  indexed: boolean;
 }
 
 /** An interpolated vehicle (speech bubbles, nearest-vehicle distance). */
@@ -194,13 +212,21 @@ const writeBlob = (
   out[o + 15] = 1;
 };
 
-const emptySnapshot = (): Snapshot => ({
-  buffer: new ArrayBuffer(0),
-  count: 0,
-  data: new Float32Array(0),
-  index: new Map(),
-  time: 0,
-});
+/** Builds `snapshot.index` once (it is the older of an interpolated pair). */
+const indexOf = (snapshot: Snapshot) => {
+  if (!snapshot.indexed) {
+    snapshot.index.clear();
+
+    for (let i = 0; i < snapshot.count; i += 1) {
+      const o = i * AGENT_STRIDE;
+      snapshot.index.set(snapshot.data[o + AGENT.id], o);
+    }
+
+    snapshot.indexed = true;
+  }
+
+  return snapshot.index;
+};
 
 const noop = () => null;
 
@@ -228,15 +254,19 @@ export const createTrafficClient = (): TrafficClient => {
     resolveLanes = resolve;
   });
 
-  let previous = emptySnapshot();
-  let current = emptySnapshot();
+  /** Oldest first; the newest is the last. */
+  const history: Snapshot[] = [];
+  /** Index maps of dropped snapshots, reused for new ones. */
+  const maps: Map<number, number>[] = [];
   /** Arrived since the last render (applied on the render thread's clock). */
   let incoming: FrameMessage | null = null;
   let inFlight = false;
   let started = false;
   const spare: ArrayBuffer[] = [];
-  let spacing = 0;
-  let lag = 0;
+  /** Seconds the drawn traffic trails the main clock. */
+  let delay = 0;
+  /** Simulation time drawn last frame (never goes backward). */
+  let shown = 0;
   let nextQuery = 1;
 
   const pending = new Map<
@@ -291,10 +321,11 @@ export const createTrafficClient = (): TrafficClient => {
       send({ templates, type: "start" });
       started = true;
       inFlight = false;
-      previous = emptySnapshot();
-      current = emptySnapshot();
+      history.length = 0;
       incoming = null;
       spare.length = 0;
+      delay = 0;
+      shown = 0;
     },
     stats: {
       blocked: 0,
@@ -355,7 +386,7 @@ export const createTrafficClient = (): TrafficClient => {
     inFlight = false;
     replaySounds(message);
     client.stats = message.stats;
-    client.workMs += (message.workMs - client.workMs) * DELAY_SMOOTHING;
+    client.workMs += (message.workMs - client.workMs) * WORK_SMOOTHING;
 
     if (message.bubbles) {
       client.bubbles = message.bubbles;
@@ -370,7 +401,7 @@ export const createTrafficClient = (): TrafficClient => {
     incoming = message;
   });
 
-  /** Swaps in the newest frame; returns the render delay to use, seconds. */
+  /** Adds the frame that arrived since the last render to the history. */
   const accept = (time: number) => {
     const message = incoming;
 
@@ -379,42 +410,68 @@ export const createTrafficClient = (): TrafficClient => {
     }
 
     incoming = null;
+    const newest = history.at(-1);
+    const gap = newest ? message.time - newest.time : 0;
+    // Until the next snapshot lands, the drawn time may advance this far
+    // past the newest one: the tick spacing plus how late replies arrive.
+    const needed = gap + Math.max(time - message.time, 0);
 
-    if (previous.buffer.byteLength > 0) {
-      spare.push(previous.buffer);
-    }
+    const rate = needed > delay ? DELAY_RISE : DELAY_FALL;
+    delay = delay === 0 ? needed : lerp(delay, needed, rate);
 
-    const gap = current.time > 0 ? message.time - current.time : 0;
-    spacing = spacing === 0 ? gap : lerp(spacing, gap, DELAY_SMOOTHING);
-    lag = lerp(lag, Math.max(time - message.time, 0), DELAY_SMOOTHING);
-    const older = current;
-    // Two index maps alternate between the snapshots: nothing is allocated.
-    const { index } = previous;
-    const unused = older.index;
-    index.clear();
-
-    for (let i = 0; i < older.count; i += 1) {
-      index.set(older.data[i * AGENT_STRIDE + AGENT.id], i * AGENT_STRIDE);
-    }
-
-    older.index = index;
-    previous = older;
-    current = {
+    history.push({
       buffer: message.buffer,
       count: message.count,
       data: new Float32Array(message.buffer),
-      index: unused,
+      index: maps.pop() ?? new Map(),
+      indexed: false,
       time: message.time,
-    };
+    });
+
+    while (history.length > HISTORY) {
+      const dropped = history.shift();
+
+      if (dropped) {
+        spare.push(dropped.buffer);
+        maps.push(dropped.index);
+      }
+    }
+  };
+
+  /** The two snapshots around `at` (older, newer); one twice when alone. */
+  const pairAt = (at: number): [Snapshot, Snapshot] | null => {
+    const last = history.length - 1;
+
+    if (last < 0) {
+      return null;
+    }
+
+    for (let j = last - 1; j > 0; j -= 1) {
+      if (at >= history[j].time) {
+        return [history[j], history[j + 1]];
+      }
+    }
+
+    return [history[0], history[Math.min(1, last)]];
   };
 
   client.render = (set, time) => {
     accept(time);
-    const showAt = time - spacing - lag;
-    const span = current.time - previous.time;
+    // Never backward: when the delay jumps up (a hitch), hold instead.
+    const showAt = Math.max(time - delay, shown);
+    const pair = pairAt(showAt);
+
+    if (!pair) {
+      return time;
+    }
+
+    const [older, newer] = pair;
+    const span = newer.time - older.time;
 
     const t =
-      span > 0 ? Math.min(Math.max((showAt - previous.time) / span, 0), 1) : 1;
+      span > 0 ? Math.min(Math.max((showAt - older.time) / span, 0), 1) : 1;
+
+    const olderIndex = indexOf(older);
 
     for (const template of set.templates) {
       template.count = 0;
@@ -426,9 +483,9 @@ export const createTrafficClient = (): TrafficClient => {
     client.bodies.length = 0;
     client.crowd.length = 0;
     client.vehicles.length = 0;
-    const now = current.data;
+    const now = newer.data;
 
-    for (let i = 0; i < current.count; i += 1) {
+    for (let i = 0; i < newer.count; i += 1) {
       const o = i * AGENT_STRIDE;
       const id = now[o + AGENT.id];
       const template = templateOf(set, now[o + AGENT.template]);
@@ -437,8 +494,8 @@ export const createTrafficClient = (): TrafficClient => {
         continue;
       }
 
-      const p = previous.index.get(id);
-      const before = p === undefined ? now : previous.data;
+      const p = olderIndex.get(id);
+      const before = p === undefined ? now : older.data;
       const q = p ?? o;
       let x = now[o + AGENT.x];
       let z = now[o + AGENT.z];
@@ -535,7 +592,9 @@ export const createTrafficClient = (): TrafficClient => {
       }
     }
 
-    return previous.time + span * t;
+    shown = older.time + span * t;
+
+    return shown;
   };
 
   return client;

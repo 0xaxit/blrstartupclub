@@ -82,6 +82,7 @@ const MAP_TIER_EVERY = 0.5;
 /** Simulation tick (worker), seconds; frames in between are interpolated. */
 const TICK_SECONDS = 1 / 30;
 const MAP_FRAME_SECONDS = 1 / 60;
+const TICK_SLACK = 0.5;
 const TIMING_SMOOTHING = 0.05;
 
 /** Rescans for newly loaded static traffic / signal props, seconds. */
@@ -148,6 +149,8 @@ interface TrafficDebug {
   /** Oriented boxes the player collides with (near the player only). */
   bodies: () => TrafficBody[];
   pedestrians: () => Promise<PedestrianDebug[]>;
+  /** Vehicle positions as drawn this frame (interpolated). */
+  poses: () => { id: number; x: number; z: number }[];
   vehicles: () => Promise<VehicleDebug[]>;
   signals: () => {
     junction: number;
@@ -299,6 +302,7 @@ const TrafficWorld = ({ client, summary }: TrafficWorldProps) => {
       events: () => client.query({ what: "events" }),
       parked: () => [...parked.current],
       pedestrians: () => client.query({ what: "pedestrians" }),
+      poses: () => client.vehicles.map(({ id, x, z }) => ({ id, x, z })),
       setTarget: (count, pedestrians) => {
         settings.target = count;
 
@@ -346,15 +350,19 @@ const TrafficWorld = ({ client, summary }: TrafficWorldProps) => {
     };
   }, [client, settings]);
 
-  /** Posts the next simulation step when one is due and none is in flight. */
-  const stepWorker = (time: number) => {
+  /**
+   * Posts the next simulation step when one is due (to within half a frame,
+   * so a 60 Hz display ticks every second frame, not every second or third)
+   * and none is in flight.
+   */
+  const stepWorker = (time: number, delta: number) => {
     const l = lod.current;
 
     const tick = playing
       ? TICK_SECONDS
       : Math.max(TICK_SECONDS, l.every * MAP_FRAME_SECONDS);
 
-    if (l.acc < tick || client.busy()) {
+    if (l.acc + delta * TICK_SLACK < tick || client.busy()) {
       return;
     }
 
@@ -427,7 +435,7 @@ const TrafficWorld = ({ client, summary }: TrafficWorldProps) => {
     }
 
     l.acc += delta;
-    stepWorker(clock.elapsedTime);
+    stepWorker(clock.elapsedTime, delta);
     const shownAt = client.render(set, clock.elapsedTime);
     flushTemplates(set);
     const spent = performance.now() - started;
