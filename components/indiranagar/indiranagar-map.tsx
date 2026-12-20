@@ -23,6 +23,7 @@ import type { Manifest } from "./manifest";
 import { MapNotice } from "./map-notice";
 import { DEFAULT_MAP_STYLE } from "./map-style";
 import type { MapStyle } from "./map-style";
+import { MapCredit } from "./map-ui/map-credit";
 import { buildMapItems } from "./map-ui/map-items";
 import { MapOverlay } from "./map-ui/map-overlay";
 import { TopBar } from "./map-ui/top-bar";
@@ -226,6 +227,7 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
           world={world ?? null}
         />
       ) : null}
+      <MapCredit />
       <GameOverlayLayer />
       <GraphicsToast />
     </GameProvider>
