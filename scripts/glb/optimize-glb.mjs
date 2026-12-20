@@ -1,9 +1,15 @@
 /* oxlint-disable no-await-in-loop, unicorn/import-style -- sequential offline CLI batch over a few files */
 // Post-export optimiser for the Indiranagar GLBs (run after every Blender
-// export, before build-lods.mjs). Runs on m071 from ~/indiranagar/perf/opt,
-// with toktx (KTX-Software 4.x) on PATH for --ktx:
-//   node optimize-glb.mjs IN.glb OUT.glb [--ktx none|selective|all]
+// export, before build-lods.mjs). Run from the repo root (gltf-transform,
+// draco3dgltf and sharp are devDependencies, so `pnpm install` is the only
+// setup), with toktx (KTX-Software 4.x) installed for --ktx:
+//   node scripts/glb/optimize-glb.mjs IN.glb OUT.glb [--ktx none|selective|all]
 //        [--max 2048] [--merge 200]
+//
+// Environment (all optional):
+//   TOKTX           path to the toktx binary (default: `toktx` on PATH)
+//   JOBS            parallel toktx processes (default 8)
+//   MIN_EFFICIENCY  --ktx selective threshold, see below (default 0.03)
 //
 // 0. Draw calls (--merge CELL): plain (non-instanced) nodes that share a mesh
 //    become one EXT_mesh_gpu_instancing node, and plain meshes with the same
@@ -58,6 +64,7 @@ const KTX_MODE = option("--ktx", "none");
 const MERGE_CELL = Number(option("--merge", "0"));
 const MAX_SIZE = Number(option("--max", "2048"));
 const PLATES_MAX = 1024;
+const TOKTX = process.env.TOKTX ?? "toktx";
 const JOBS = Number(process.env.JOBS ?? "8");
 
 // MB of VRAM saved per KB of extra download below which a texture stays WebP.
@@ -210,7 +217,7 @@ const toKtx = async (dir, index, source, mode, linear) => {
         ]
       : ["--encode", "etc1s", "--clevel", "2", "--qlevel", "160"];
 
-  await run("toktx", [...common, ...codec, ktx, png]);
+  await run(TOKTX, [...common, ...codec, ktx, png]);
 
   return { bytes: await readFile(ktx), height, width };
 };

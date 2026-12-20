@@ -4,8 +4,14 @@
 // components/indiranagar/instance-chunks.ts loads it after the map is up and
 // swaps the far instances onto these meshes.
 //
-// Runs on m071 from ~/indiranagar/perf/opt (gltf-transform + meshoptimizer):
-//   node build-lods.mjs OUT.glb avenue.glb props.glb district.glb
+// Run from the repo root (gltf-transform, draco3dgltf and meshoptimizer are
+// devDependencies, so `pnpm install` is all the setup it needs):
+//   node scripts/glb/build-lods.mjs OUT.glb avenue.glb props.glb district.glb
+//
+// Environment (both optional):
+//   MIN_TRIANGLES  skip props with fewer triangles than this (default 60)
+//   MIN_TOTAL      skip props whose triangles x instance count is below this
+//                  (default 3000)
 //
 // - Hard-surface meshes (vehicles, people, bark, tanks) are simplified with
 //   meshoptimizer against an absolute error budget. The error each level
