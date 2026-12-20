@@ -343,7 +343,7 @@ const REAL_PAVING_NAME =
   /^avenue_kerb|footpath|sidewalk|park_path|mark_white|pavers_grey|avenue_slab|avenue_ramp|avenue_drain|tactile/u;
 
 const REAL_FACADE_NAME =
-  /^facade_(?!shop)|^plain_|^cream_plaster|^concrete|^roof_(coat|slab|white|redoxide|warm|coral_flat)/u;
+  /^facade_(?!shop)|^plain_|^cream_plaster|^concrete|^roof_(?:coat|slab|white|redoxide|warm|coral_flat)/u;
 
 const REAL_ROOF_NAME = /^roof_coral$|^roof_teal|terracotta/u;
 const REAL_AQUATIC_NAME = /hyacinth|reed|scum/u;

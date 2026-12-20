@@ -25,7 +25,7 @@ import type {
 // flickering (the motion itself supplies the sub-pixel sample offsets).
 //
 // Projection jitter is supported but off by default (JITTER_SPREAD = 0).
-// Measured on m071 it bought nothing while moving, and at rest it made thin
+// Measured on an RTX 3090 it bought nothing while moving, and at rest it made thin
 // detail sparkle: a leaf edge or kerb seen only at a few of the 16 offsets
 // shifts the whole 3x3 neighbourhood, the variance clip then throws the
 // history away, and the pixel spikes once per jitter cycle. Without jitter a

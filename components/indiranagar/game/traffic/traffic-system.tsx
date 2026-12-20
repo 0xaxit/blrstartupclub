@@ -3,7 +3,13 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Mesh, MeshToonMaterial, PerspectiveCamera, Vector3 } from "three";
+import {
+  Group,
+  Mesh,
+  MeshToonMaterial,
+  PerspectiveCamera,
+  Vector3,
+} from "three";
 import type { Camera, Object3D } from "three";
 
 import { DEV_HOOKS } from "../../dev-hooks";
@@ -243,7 +249,9 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
   const seenBubbles = useRef(0);
   const timers = useRef({ hide: 0, signalAttempts: 0, style: 0 });
   const parked = useRef<Circle[]>([]);
-  const [lamps, setLamps] = useState<SignalLamps | null>(null);
+  // Signal lamps are attached to this group once linked, so the frame loop
+  // never has to schedule a React render for them.
+  const [lampGroup] = useState(() => new Group());
   const lampsRef = useRef<SignalLamps | null>(null);
   const style = useRef<Style | null>(null);
   const timing = useRef(0);
@@ -446,7 +454,7 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
 
         if (linked) {
           lampsRef.current = linked;
-          setLamps(linked);
+          lampGroup.add(linked.mesh);
         }
       }
     }
@@ -462,7 +470,7 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
   return (
     <>
       <primitive object={set.group} />
-      {lamps ? <primitive object={lamps.mesh} /> : null}
+      <primitive object={lampGroup} />
       {bubbles.map((bubble) => (
         <SpeechBubble bubble={bubble} key={bubble.key} sim={sim} />
       ))}

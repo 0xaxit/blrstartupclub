@@ -541,7 +541,7 @@ const Atmosphere = ({
   return (
     <fog
       args={[
-        new Color(mapStyle === "ghibli" ? GHIBLI_FOG_COLOR : FOG_COLOR),
+        mapStyle === "ghibli" ? GHIBLI_FOG_COLOR : FOG_COLOR,
         span * FOG_NEAR_PER_SPAN,
         span * FOG_FAR_PER_SPAN,
       ]}

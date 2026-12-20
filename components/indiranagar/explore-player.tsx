@@ -3,6 +3,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { Camera, Group, Matrix4 } from "three";
 import {
   Box3,
@@ -461,7 +462,7 @@ const handleTeleportKey = (
     return true;
   }
 
-  const landmark = digit > 0 ? landmarks[digit - 1] : undefined;
+  const landmark = landmarks[digit - 1];
 
   if (landmark) {
     store.teleport(landmark.id);
@@ -1309,6 +1310,139 @@ const createBody = (): Body => ({
   z: 0,
 });
 
+interface ExploreDebugSources {
+  body: RefObject<Body>;
+  bodyRef: RefObject<Group | null>;
+  frameTimes: number[];
+  ground: GroundMesh[];
+  landmarks: Landmark[];
+  obstacles: CameraObstacles;
+  placeAt: (pose: Pose, pitch?: number) => void;
+  sceneCamera: Camera;
+  sceneSize: { height: number; width: number };
+  stepTimes: number[];
+  store: ExploreStore;
+}
+
+// Publishes the `window.__explore` test handle (dev and profiling builds).
+const useExploreDebugHook = ({
+  body,
+  bodyRef,
+  frameTimes,
+  ground,
+  landmarks,
+  obstacles,
+  placeAt,
+  sceneCamera,
+  sceneSize,
+  stepTimes,
+  store,
+}: ExploreDebugSources) => {
+  useEffect(() => {
+    if (!DEV_HOOKS) {
+      return;
+    }
+
+    window.__explore = {
+      look: (yaw, pitch = 0) => {
+        store.input.lookYaw += yaw;
+        store.input.lookPitch += pitch;
+      },
+      play: () => store.update({ phase: "playing" }),
+      playerBox: () => {
+        const avatar = bodyRef.current;
+
+        if (!avatar) {
+          return null;
+        }
+
+        const box = new Box3().setFromObject(avatar, true);
+
+        if (box.isEmpty()) {
+          return null;
+        }
+
+        const { height, width } = sceneSize;
+        const xs: number[] = [];
+        const ys: number[] = [];
+
+        for (const cx of [box.min.x, box.max.x]) {
+          for (const cy of [box.min.y, box.max.y]) {
+            for (const cz of [box.min.z, box.max.z]) {
+              const point = new Vector3(cx, cy, cz).project(sceneCamera);
+              xs.push(((point.x + 1) / 2) * width);
+              ys.push(((1 - point.y) / 2) * height);
+            }
+          }
+        }
+
+        return [
+          Math.min(...xs),
+          Math.min(...ys),
+          Math.max(...xs),
+          Math.max(...ys),
+        ];
+      },
+      setPose: (x, z, yaw, pitch) =>
+        placeAt({
+          pitch: pitch ?? store.pose.pitch,
+          x,
+          yaw: yaw ?? store.pose.yaw,
+          z,
+        }),
+      setView: (next) => store.update({ view: next }),
+      state: () => {
+        const sorted = frameTimes.toSorted((a, b) => a - b);
+        const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+        const b = body.current;
+
+        return {
+          arm: b.arm,
+          cameraX: sceneCamera.position.x,
+          cameraY: sceneCamera.position.y,
+          cameraZ: sceneCamera.position.z,
+          fps: median > 0 ? Math.round(1 / median) : 0,
+          groundMeshes: ground.length,
+          grounded: b.grounded,
+          heading: b.heading,
+          obstacleSolids: obstacles.solids.length,
+          phase: store.getState().phase,
+          pitch: store.pose.pitch,
+          shoulder: b.shoulder,
+          solidsFree: b.solidsFree,
+          speed: store.pose.speed,
+          stepMs:
+            stepTimes.reduce((sum, ms) => sum + ms, 0) /
+            Math.max(1, stepTimes.length),
+          view: store.getState().view,
+          wallsFree: b.wallsFree,
+          x: store.pose.x,
+          y: store.pose.y,
+          yaw: store.pose.yaw,
+          z: store.pose.z,
+        };
+      },
+      teleport: (index) => {
+        if (index < 0) {
+          store.teleport(AVENUE_TELEPORT_ID);
+
+          return;
+        }
+
+        const landmark = landmarks[index];
+
+        if (landmark) {
+          store.teleport(landmark.id);
+        }
+      },
+    };
+
+    return () => {
+      window.__explore = undefined;
+    };
+  });
+};
+
 export const ExplorePlayer = ({
   store,
   world,
@@ -1445,108 +1579,18 @@ export const ExplorePlayer = ({
     }
   });
 
-  useEffect(() => {
-    if (!DEV_HOOKS) {
-      return;
-    }
-
-    window.__explore = {
-      look: (yaw, pitch = 0) => {
-        store.input.lookYaw += yaw;
-        store.input.lookPitch += pitch;
-      },
-      play: () => store.update({ phase: "playing" }),
-      playerBox: () => {
-        const avatar = bodyRef.current;
-
-        if (!avatar) {
-          return null;
-        }
-
-        const box = new Box3().setFromObject(avatar, true);
-
-        if (box.isEmpty()) {
-          return null;
-        }
-
-        const { height, width } = sceneSize;
-        const xs: number[] = [];
-        const ys: number[] = [];
-
-        for (const cx of [box.min.x, box.max.x]) {
-          for (const cy of [box.min.y, box.max.y]) {
-            for (const cz of [box.min.z, box.max.z]) {
-              const point = new Vector3(cx, cy, cz).project(sceneCamera);
-              xs.push(((point.x + 1) / 2) * width);
-              ys.push(((1 - point.y) / 2) * height);
-            }
-          }
-        }
-
-        return [
-          Math.min(...xs),
-          Math.min(...ys),
-          Math.max(...xs),
-          Math.max(...ys),
-        ];
-      },
-      setPose: (x, z, yaw, pitch) =>
-        placeAt({
-          pitch: pitch ?? store.pose.pitch,
-          x,
-          yaw: yaw ?? store.pose.yaw,
-          z,
-        }),
-      setView: (next) => store.update({ view: next }),
-      state: () => {
-        const sorted = frameTimes.toSorted((a, b) => a - b);
-        const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
-        const b = body.current;
-
-        return {
-          arm: b.arm,
-          cameraX: sceneCamera.position.x,
-          cameraY: sceneCamera.position.y,
-          cameraZ: sceneCamera.position.z,
-          fps: median > 0 ? Math.round(1 / median) : 0,
-          groundMeshes: ground.length,
-          grounded: b.grounded,
-          heading: b.heading,
-          obstacleSolids: obstacles.solids.length,
-          phase: store.getState().phase,
-          pitch: store.pose.pitch,
-          shoulder: b.shoulder,
-          solidsFree: b.solidsFree,
-          speed: store.pose.speed,
-          stepMs:
-            stepTimes.reduce((sum, ms) => sum + ms, 0) /
-            Math.max(1, stepTimes.length),
-          view: store.getState().view,
-          wallsFree: b.wallsFree,
-          x: store.pose.x,
-          y: store.pose.y,
-          yaw: store.pose.yaw,
-          z: store.pose.z,
-        };
-      },
-      teleport: (index) => {
-        if (index < 0) {
-          store.teleport(AVENUE_TELEPORT_ID);
-
-          return;
-        }
-
-        const landmark = landmarks[index];
-
-        if (landmark) {
-          store.teleport(landmark.id);
-        }
-      },
-    };
-
-    return () => {
-      window.__explore = undefined;
-    };
+  useExploreDebugHook({
+    body,
+    bodyRef,
+    frameTimes,
+    ground,
+    landmarks,
+    obstacles,
+    placeAt,
+    sceneCamera,
+    sceneSize,
+    stepTimes,
+    store,
   });
 
   // Nearest office, street and footstep surface, a few times a second.

@@ -25,11 +25,10 @@ Traffic follows the lane graph, responds to signals and parked vehicles, and bra
 
 `GET /api/jobs/<company>` tries the source, validates and caches the response, then falls back to `data/jobs/<company>.json` when needed. `?fresh=1` bypasses the in-memory cache. `data/jobs/sources.json` documents each company feed and its limits. Postman uses its public careers JSON feed; Pixxel's Darwinbox API needs a browser and normally uses the saved snapshot; Devfolio reads its public Notion careers database; Mokobara reads FosterClub but its six saved roles are historical. Chumbak and Kinara currently have no readable feed. The boards mark live, snapshot, historical, and no-feed states explicitly. Hotspot descriptions and source links are in `data/jobs/hotspots.json`; prices are omitted because they change.
 
-To refresh fallback snapshots on m071, start the dev server on port 3100 and run:
+To refresh fallback snapshots, start the dev server (`pnpm dev`) and run this from the repo root. Pass `--port N` or `--base-url URL` (or set `JOBS_PORT` / `JOBS_BASE_URL`) when the app is not on `http://localhost:3000`. Pixxel needs Chromium once: `pnpm exec playwright install chromium`.
 
 ```bash
-cd ~/indiranagar/web
-NODE_PATH=~/indiranagar/flicker/node_modules node data/jobs/refresh-snapshots.mjs 3100
+node data/jobs/refresh-snapshots.mjs
 ```
 
 The script reads Postman, Devfolio, and Mokobara through the live API route, then uses Playwright Chromium for Pixxel. It aborts on a blocked or empty Pixxel response. Review the saved `fetchedAt`, counts, and source states before publishing; Chumbak and Kinara have no snapshot to refresh. This is an on-demand command, not an automatic scheduled job.

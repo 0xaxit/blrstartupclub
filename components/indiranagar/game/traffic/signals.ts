@@ -317,8 +317,6 @@ export const linkSignals = (
   const lights: SignalLight[] = [];
 
   const update: SignalLamps["update"] = (state) => {
-    let changed = false;
-
     for (let i = 0; i < count; i += 1) {
       const head = heads[i];
       const light = state(head.junction, head.group);
@@ -328,18 +326,14 @@ export const linkSignals = (
       }
 
       lights[i] = light;
-      changed = true;
       const centre = head.slot[light];
       lens.set(centre.x, centre.y, head.slot.z);
       scale.setScalar(head.slot.radius);
       local.compose(lens, identity, scale);
       out.multiplyMatrices(head.matrix, local);
       mesh.setMatrixAt(i, out);
-      mesh.setColorAt(i, LIGHT_COLOR[light]);
-    }
-
-    if (changed) {
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.setColorAt(i, LIGHT_COLOR[light]);
 
       if (mesh.instanceColor) {
         mesh.instanceColor.needsUpdate = true;

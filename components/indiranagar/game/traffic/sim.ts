@@ -1784,7 +1784,7 @@ export const createTrafficSim = (
   const changeLane = (veh: Vehicle, toLeft: boolean, assertive = false) => {
     const { lane } = veh;
     const targetId = toLeft ? lane.leftId : lane.rightId;
-    const target = targetId >= 0 ? lanes[targetId] : undefined;
+    const target = lanes[targetId];
     // Not while still crossing over from the last change (the frames only reach one lane over).
     const midChange = Math.abs(veh.lat) > lane.width * 0.6;
 

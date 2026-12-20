@@ -1,4 +1,4 @@
-// Playable characters. Models are built on m071 by blender/characters/build.py
+// Playable characters. Models are built by blender/characters/build.py
 // (MakeHuman CC0 bodies) or blender/characters2/build2.py (AI-generated mesh,
 // provider rig renamed to the same bone names), both with the shared CMU
 // mocap clips, and installed to public/indiranagar/characters/<id>.glb with a

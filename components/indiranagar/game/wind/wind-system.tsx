@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useGraphics } from "../../graphics/graphics-settings";
 import { gameStore } from "../game-store";
@@ -32,6 +32,11 @@ const MAP_RADIUS = 1e6;
 
 // Long stalls (tab hidden, GLB decode) would fast-forward the breeze.
 const MAX_STEP = 0.1;
+
+// The debug flags never change after load, so there is nothing to subscribe to.
+const subscribeNever = () => () => {
+  // Nothing was subscribed, so there is nothing to undo.
+};
 
 interface WindOverride {
   /** Fixed values instead of the noise model (tests, screenshots). */
@@ -69,6 +74,13 @@ export const WindSystem = () => {
   const [override] = useState<{ value: WindOverride | null }>(() => ({
     value: null,
   }));
+
+  // The debug flag lives on `window`: the server renders without particles.
+  const particlesOn = useSyncExternalStore(
+    subscribeNever,
+    windParticlesEnabled,
+    () => false
+  );
 
   const { profile, range } = useGraphics();
   const particleShare = profile.windParticles;
@@ -136,5 +148,5 @@ export const WindSystem = () => {
     }
   });
 
-  return windParticlesEnabled() ? <WindParticles /> : null;
+  return particlesOn ? <WindParticles /> : null;
 };

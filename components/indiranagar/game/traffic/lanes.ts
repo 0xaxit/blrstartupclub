@@ -1,5 +1,5 @@
 // Lane graph for the traffic simulation, parsed from public/indiranagar/lanes.json
-// (written on m071 by blender/props/export_vehicles.py). Web frame: x = east,
+// (written by blender/props/export_vehicles.py). Web frame: x = east,
 // z = -north, metres. India drives on the LEFT: lane index 0 is beside the
 // median, count - 1 is the kerb lane.
 

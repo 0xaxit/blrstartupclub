@@ -68,6 +68,7 @@ const useJobs = (company: JobCompanyId, attempt: number): LoadState => {
     }
 
     const controller = new AbortController();
+    let ignore = false;
     setState({ kind: "loading" });
 
     const run = async () => {
@@ -82,9 +83,12 @@ const useJobs = (company: JobCompanyId, attempt: number): LoadState => {
 
         const data = jobsResponseSchema.parse(await response.json());
         sessionCache.set(company, data);
-        setState({ data, kind: "ready" });
+
+        if (!ignore) {
+          setState({ data, kind: "ready" });
+        }
       } catch {
-        if (!controller.signal.aborted) {
+        if (!ignore) {
           setState({ kind: "error" });
         }
       }
@@ -92,7 +96,10 @@ const useJobs = (company: JobCompanyId, attempt: number): LoadState => {
 
     run();
 
-    return () => controller.abort();
+    return () => {
+      ignore = true;
+      controller.abort();
+    };
   }, [company, attempt]);
 
   return state;

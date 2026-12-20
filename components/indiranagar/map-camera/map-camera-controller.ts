@@ -231,7 +231,6 @@ export class MapCameraController {
   private downY = 0;
   private downTime = 0;
   private moved = false;
-  private pinchSpread = 0;
   private samples: Sample[] = [];
   private lastTapTime = 0;
   private lastTapX = 0;
@@ -532,7 +531,6 @@ export class MapCameraController {
       this.takeOver();
       this.callbacks.onDragChange(true);
       this.moved = true;
-      this.pinchSpread = this.spread();
       this.samples = [];
     }
   };
