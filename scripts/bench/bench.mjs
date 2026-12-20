@@ -336,6 +336,22 @@ const runOne = async ({ browser, url, preset, throttle, views }) => {
 
       const stats = await page.evaluate(stopRecording);
       const after = await heapMB(cdp);
+
+      // What the traffic worker was asked for and is running (density
+      // reaches it through the graphics preset).
+      const traffic = await page.evaluate(() => {
+        const state = window.__traffic?.state?.();
+
+        return state
+          ? {
+              pedestrians: state.pedestrians,
+              target: state.target,
+              vehicles: state.vehicles,
+              workerMs: state.workerMs,
+            }
+          : null;
+      });
+
       result.views.explore = {
         ...stats,
         endPose: end ? { x: end.x, z: end.z } : null,
@@ -344,6 +360,7 @@ const runOne = async ({ browser, url, preset, throttle, views }) => {
           ((after.taskSeconds - before.taskSeconds) * 1000) /
           Math.max(1, stats.frames),
         scripted: Boolean(pathPoints),
+        traffic,
       };
     } catch (error) {
       errors.push(`explore: ${String(error)}`);

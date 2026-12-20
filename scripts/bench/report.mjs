@@ -55,6 +55,23 @@ export const formatReport = (report) => {
     );
   }
 
+  const traffic = report.runs.filter((run) => run.views.explore?.traffic);
+
+  if (traffic.length > 0) {
+    lines.push(
+      "",
+      "## Traffic worker in Explore (end of walk)",
+      "",
+      "| preset | CPU | vehicle target | vehicles | pedestrians | worker ms/step |",
+      "| --- | --- | ---: | ---: | ---: | ---: |",
+      ...traffic.map((run) => {
+        const t = run.views.explore.traffic;
+
+        return `| ${run.preset} | ${run.throttle}x | ${t.target ?? "-"} | ${t.vehicles ?? "-"} | ${t.pedestrians ?? "-"} | ${ms(t.workerMs)} |`;
+      })
+    );
+  }
+
   const errors = report.runs.flatMap((run) =>
     run.errors.map((error) => `- ${run.preset} ${run.throttle}x: ${error}`)
   );
