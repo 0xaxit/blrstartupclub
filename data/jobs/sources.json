@@ -14,7 +14,7 @@
       "careersUrl": "https://pixxel.darwinbox.in/ms/candidate/careers",
       "ats": "Darwinbox",
       "api": "GET https://pixxel.darwinbox.in/ms/candidateapi/job?page=1&limit=100 (JSON: message.jobs[])",
-      "notes": "Job url: /ms/candidate/careers/<id>. The API is behind a Cloudflare bot check: it answers in a real browser but returns 403 to curl and Node fetch, including from m071. The route still tries it and falls back to the snapshot, which data/jobs/refresh-snapshots.mjs regenerates with headless Chromium.",
+      "notes": "Job url: /ms/candidate/careers/<id>. The API is behind a Cloudflare bot check: it answers in a real browser but returns 403 to curl and Node fetch, including from a datacentre server. The route still tries it and falls back to the snapshot, which data/jobs/refresh-snapshots.mjs regenerates with headless Chromium.",
       "liveFetch": "blocked for server-side fetch (403); snapshot via Playwright"
     },
     "devfolio": {
@@ -46,7 +46,7 @@
       "careersUrl": "https://kinaracapital.com/careers/",
       "ats": "careers.kinaracapital.com (Akamai-hosted portal, linked from the APPLY NOW button)",
       "api": null,
-      "notes": "careers.kinaracapital.com fails the TLS handshake (TLSV1_ALERT_INTERNAL_ERROR) from m071, WebFetch and a local curl, and kinaracapital.com returns a Cloudflare block to datacentre IPs. No public feed could be read, so the board shows no listings and links to the careers page.",
+      "notes": "careers.kinaracapital.com fails the TLS handshake (TLSV1_ALERT_INTERNAL_ERROR) from a datacentre server, WebFetch and a local curl, and kinaracapital.com returns a Cloudflare block to datacentre IPs. No public feed could be read, so the board shows no listings and links to the careers page.",
       "liveFetch": "not available"
     }
   }
