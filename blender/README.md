@@ -11,7 +11,7 @@ Python sources that build the Bengaluru / Indiranagar map and the playable chara
 | **Python 3.10+** with `shapely`, `numpy`, `Pillow` | plate, colliders, lanes, preview tools. `shapely` must be importable by `district.py` inside Blender: install it into `$BLR_PYLIB` (below). |
 | `vtracer`, `fonttools`, `scipy`, `opencv-python-headless`, `mapbox-earcut` | only the logo and texture prep scripts under `signs/` (each script's docstring says which) |
 | **Node.js** and `playwright` with a Chromium | sign-face generators (`signs/*/*.mjs`, `landmarks/_hero_logos.py`) |
-| **KTX-Software** (`toktx`), `cwebp`, optional | only if you convert exported textures to KTX2 / WebP for the viewer. No script in `blender/` calls them; the viewer's KTX2 loader accepts the result. |
+| **KTX-Software** (`toktx` 4.x on `PATH`), `cwebp` | optional post-processing of the exported GLBs: `scripts/glb/optimize-glb.mjs --ktx ...` (outside `blender/`) converts textures to KTX2 for the viewer's `KTX2Loader`; `cwebp` makes the landmark stills. No script inside `blender/` calls them. |
 
 Heavy builds (district export, Cycles renders, GLB export) want a Linux machine with a recent NVIDIA GPU, plenty of RAM and fast CPU cores; smaller `--crop` builds work on a laptop. Use [Blender's own downloads](https://www.blender.org/download/) and unpack it anywhere.
 
