@@ -101,6 +101,12 @@ if (!["auto", "draco", "meshopt"].includes(GEOMETRY)) {
 // --geometry auto keeps meshopt (faster decode) unless it is this much larger.
 const MESHOPT_TOLERANCE = Number(process.env.MESHOPT_TOLERANCE ?? "0.05");
 
+// GLBs whose meshes the runtime bakes with BufferGeometry.applyMatrix4, which
+// writes back through the attribute's own type: on normalized int16 positions
+// (meshopt quantization) every vertex past +-1 m would clamp. traffic
+// templates.ts does this to vehicles.glb. --geometry auto keeps these Draco.
+const FLOAT_GEOMETRY = /^vehicles\.glb$/u;
+
 const MERGE_CELL = Number(option("--merge", "0"));
 const MAX_SIZE = Number(option("--max", "2048"));
 const PLATES_MAX = 1024;
@@ -810,6 +816,12 @@ const kb = (bytes) => `${(bytes.length / 1024).toFixed(0)} KB`;
 const encodeGeometry = async (gltf, sourceBits) => {
   if (GEOMETRY !== "auto") {
     return encode(gltf, sourceBits, GEOMETRY);
+  }
+
+  if (FLOAT_GEOMETRY.test(basename(input))) {
+    const dracoed = await encode(gltf, sourceBits, "draco");
+
+    return { ...dracoed, note: "auto: draco (geometry baked at runtime)" };
   }
 
   const meshopt = await encode(gltf, sourceBits, "meshopt");
