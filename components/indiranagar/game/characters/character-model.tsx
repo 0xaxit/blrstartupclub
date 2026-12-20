@@ -3,7 +3,6 @@
 // glTF extras are read at the load boundary, so runtime narrowing is the parse step.
 /* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unsafe-dictionary-type */
 
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
@@ -27,11 +26,11 @@ import type {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
+import { useCompressedGLTF } from "../../gltf-loaders";
 import { getGraphics } from "../../graphics/graphics-settings";
 import { applyMapStyle } from "../../toon-materials";
 import { gameStore } from "../game-store";
 import type { CharacterAnimation } from "../game-store";
-import { CHARACTER_DRACO_PATH } from "./character-assets";
 import { characterById, characterModelUrl } from "./roster";
 
 // In-canvas character body: feet at the local origin, facing -z, 1.6-1.8 m.
@@ -443,7 +442,7 @@ const LoadedCharacter = ({
   shadowOnly = false,
   onReady,
 }: Omit<CharacterModelProps, "children" | "placeholder">) => {
-  const gltf = useGLTF(characterModelUrl(characterId), CHARACTER_DRACO_PATH);
+  const gltf = useCompressedGLTF(characterModelUrl(characterId));
   const scene = useMemo(() => cloneSkinned(gltf.scene), [gltf.scene]);
   const clipSpeeds = useMemo(() => readClipSpeeds(gltf.scene), [gltf.scene]);
   const mixer = useMemo(() => new AnimationMixer(scene), [scene]);

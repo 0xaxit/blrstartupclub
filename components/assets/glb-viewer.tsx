@@ -15,10 +15,7 @@ import { Box3, MathUtils, PerspectiveCamera, Sphere, Vector3 } from "three";
 import type { Object3D } from "three";
 import { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
-import {
-  DRACO_DECODER_PATH,
-  extendGltfLoader,
-} from "@/components/indiranagar/gltf-loaders";
+import { useCompressedGLTF } from "@/components/indiranagar/gltf-loaders";
 
 // The one 3D preview on /assets. It mounts only after a click and is dropped
 // (with its cached GLB) when the user closes it or opens another one, so the
@@ -72,14 +69,7 @@ const useFitCamera = (radius: number) => {
 };
 
 const Model = ({ url, onReady }: { url: string; onReady: () => void }) => {
-  const gl = useThree((state) => state.gl);
-
-  const { scene } = useGLTF(
-    url,
-    DRACO_DECODER_PATH,
-    true,
-    extendGltfLoader(gl)
-  );
+  const { scene } = useCompressedGLTF(url);
 
   const sphere = useMemo(() => boundingSphere(scene), [scene]);
 

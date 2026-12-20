@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, useGLTF, useProgress } from "@react-three/drei";
+import { Environment, useProgress } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { RootState } from "@react-three/fiber";
 import {
@@ -34,7 +34,7 @@ import type { CollisionWorld } from "./explore-colliders";
 import { ExplorePlayer } from "./explore-player";
 import type { ExploreStore } from "./explore-store";
 import { GameCanvasLayer } from "./game/game-mounts";
-import { DRACO_DECODER_PATH } from "./gltf-loaders";
+import { preloadCompressedGLTF } from "./gltf-loaders";
 import { GltfModel } from "./gltf-prepare";
 import { GraphicsGovernor } from "./graphics/graphics-governor";
 import { getGraphics, useGraphics } from "./graphics/graphics-settings";
@@ -620,7 +620,7 @@ const LandmarkProximity = ({
 // from memory instead of each waiting for its own request.
 const preloadLandmarks = (urls: readonly string[]) => {
   for (const url of urls) {
-    useGLTF.preload(url, DRACO_DECODER_PATH);
+    preloadCompressedGLTF(url);
   }
 };
 

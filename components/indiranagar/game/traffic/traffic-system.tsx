@@ -1,6 +1,5 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef, useState } from "react";
 import {
@@ -13,6 +12,7 @@ import {
 import type { Camera, Object3D } from "three";
 
 import { DEV_HOOKS } from "../../dev-hooks";
+import { useCompressedGLTF } from "../../gltf-loaders";
 import { getGraphics, useGraphics } from "../../graphics/graphics-settings";
 import { applyMapStyle } from "../../toon-materials";
 import { useGameContext } from "../game-context";
@@ -53,8 +53,6 @@ import type {
 // this component only posts the player / camera pose each tick and, every
 // frame, interpolates the last two snapshots into the instance buffers
 // (traffic-client.ts).
-
-const DRACO_DECODER_PATH = "/draco/";
 
 /**
  * Explore: vehicles around the player (side streets are topped up
@@ -224,7 +222,7 @@ interface TrafficWorldProps {
 
 const TrafficWorld = ({ client, summary }: TrafficWorldProps) => {
   const { playing } = useGameContext();
-  const { scene: vehicleScene } = useGLTF(VEHICLES_URL, DRACO_DECODER_PATH);
+  const { scene: vehicleScene } = useCompressedGLTF(VEHICLES_URL);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const [set] = useState<TemplateSet>(() => buildTemplates(vehicleScene));

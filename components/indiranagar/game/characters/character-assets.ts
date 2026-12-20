@@ -1,15 +1,12 @@
-import { useGLTF } from "@react-three/drei";
-
+import { preloadCompressedGLTF } from "../../gltf-loaders";
 import { CHARACTERS, DEFAULT_CHARACTER_ID, characterModelUrl } from "./roster";
-
-export const CHARACTER_DRACO_PATH = "/draco/";
 
 /** localStorage key holding the last character the player picked. */
 export const CHARACTER_STORAGE_KEY = "indiranagar.character";
 
 /** Warm the GLB cache (e.g. while the select screen is open). */
 export const preloadCharacter = (characterId: string) => {
-  useGLTF.preload(characterModelUrl(characterId), CHARACTER_DRACO_PATH);
+  preloadCompressedGLTF(characterModelUrl(characterId));
 };
 
 /** The player's last pick, if it is still on the roster. */

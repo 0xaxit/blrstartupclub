@@ -1,8 +1,8 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect } from "react";
 
+import { useCompressedGLTF } from "../../gltf-loaders";
 import { indexScene } from "./camera-obstacles";
 import type { CameraObstacles } from "./camera-obstacles";
 
@@ -10,7 +10,6 @@ import type { CameraObstacles } from "./camera-obstacles";
 // same cached objects the scene renders, so nothing loads twice; indexing
 // waits a moment so the first Explore frames stay smooth.
 
-const DRACO_DECODER_PATH = "/draco/";
 const INDEX_DELAY_MS = 600;
 
 export interface ObstacleSource {
@@ -24,7 +23,7 @@ const SceneIndexer = ({
   obstacles: CameraObstacles;
   source: ObstacleSource;
 }) => {
-  const { scene } = useGLTF(source.url, DRACO_DECODER_PATH);
+  const { scene } = useCompressedGLTF(source.url);
 
   useEffect(() => {
     let dispose: (() => void) | null = null;

@@ -1,6 +1,5 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -58,6 +57,7 @@ import type { CameraObstacles } from "./game/player/camera-obstacles";
 import { PlayerAvatar } from "./game/player/player-avatar";
 import { surfaceAt } from "./game/player/surface";
 import { resolveTrafficCollisions } from "./game/traffic/collision";
+import { useCompressedGLTF } from "./gltf-loaders";
 import { isInstanceChunk } from "./instance-chunks";
 import type { Landmark } from "./manifest";
 
@@ -65,8 +65,6 @@ import type { Landmark } from "./manifest";
 // a GTA-style over-the-shoulder follow camera. Physics (BVH ground, 2D
 // colliders, teleports) is unchanged from the first-person walk; V still
 // switches to the old eye-level view.
-
-const DRACO_DECODER_PATH = "/draco/";
 
 // Body
 const BODY_RADIUS = 0.35;
@@ -252,7 +250,7 @@ const collectGroundMeshes = (
 // Builds one BVH per district mesh (ground, roads, water, buildings — no
 // props) a mesh per task, so the main thread never stalls for long.
 const useGroundBvh = (districtUrl: string): GroundMesh[] => {
-  const { scene } = useGLTF(districtUrl, DRACO_DECODER_PATH);
+  const { scene } = useCompressedGLTF(districtUrl);
   const [meshes] = useState<GroundMesh[]>(() => []);
 
   useEffect(() => {

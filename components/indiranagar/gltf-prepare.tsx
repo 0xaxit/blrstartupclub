@@ -1,6 +1,5 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
 import { useLayoutEffect } from "react";
 import {
   Box3,
@@ -12,6 +11,7 @@ import {
 import type { Material, Object3D, Plane } from "three";
 
 import { batchStaticMeshes, freezeStaticMatrices } from "./gltf-batching";
+import { useCompressedGLTF } from "./gltf-loaders";
 import {
   assignDepthMaterial,
   canonicalMaterial,
@@ -23,7 +23,6 @@ import { chunkInstancedMeshes } from "./instance-chunks";
 import type { MapStyle } from "./map-style";
 import { applyMapStyle } from "./toon-materials";
 
-const DRACO_DECODER_PATH = "/draco/";
 const ALPHA_CUTOFF = 0.5;
 const GROUND_DECAL = /dapple|kerbdirt|stains|verge|avenue_mark|crack|rangoli/u;
 const DECAL_OFFSET_FACTOR = -1;
@@ -206,7 +205,7 @@ export const GltfModel = ({
   clipPlanes: Plane[];
   mapStyle: MapStyle;
 }) => {
-  const { scene } = useGLTF(url, DRACO_DECODER_PATH);
+  const { scene } = useCompressedGLTF(url);
 
   useLayoutEffect(() => {
     chunkInstancedMeshes(scene);

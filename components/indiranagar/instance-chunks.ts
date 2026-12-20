@@ -15,13 +15,13 @@ import type {
   Scene,
   WebGLRenderer,
 } from "three";
-import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three-stdlib";
 
 import { assetUrl } from "./asset-url";
 import { DEV_HOOKS } from "./dev-hooks";
 import { ensureWindLevers } from "./game/wind/wind-shader";
 import type { WindKind } from "./game/wind/wind-shader";
+import { configureGltfLoader } from "./gltf-loaders";
 import { getGraphics } from "./graphics/graphics-settings";
 import type { QualityId } from "./graphics/graphics-settings";
 
@@ -47,7 +47,6 @@ import type { QualityId } from "./graphics/graphics-settings";
 
 const CHUNK_SUFFIX = "~chunk";
 const LODS_URL = assetUrl("/indiranagar/lods.glb");
-const DRACO_DECODER_PATH = "/draco/";
 const LOAD_DELAY_MS = 1500;
 
 // Which instanced meshes are managed (same thresholds as build-lods.mjs).
@@ -652,11 +651,7 @@ const readLodTable = (root: Object3D) => {
 };
 
 const loadLods = async () => {
-  const draco = new DRACOLoader()
-    .setDecoderPath(DRACO_DECODER_PATH)
-    .setWorkerLimit(1);
-
-  const loader = new GLTFLoader().setDRACOLoader(draco);
+  const loader = configureGltfLoader(new GLTFLoader());
 
   try {
     const gltf = await loader.loadAsync(LODS_URL);
@@ -668,8 +663,6 @@ const loadLods = async () => {
   } catch {
     // LODs only save work: without them every instance draws in full.
     lodTable = new Map();
-  } finally {
-    draco.dispose();
   }
 };
 
