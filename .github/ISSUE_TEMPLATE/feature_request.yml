@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a new place, prop, mechanic or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What should be added or changed, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Photos, map links or examples. For a real business or brand, say whether you have the owner's permission to use its logo (see TRADEMARKS.md).

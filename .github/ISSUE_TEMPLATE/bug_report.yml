@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the map or the game is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Add a screenshot or clip if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the map
+        2. Click Explore and pick a character
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Map, Explore, Both]
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS and GPU
+      placeholder: Chrome 140, macOS 15, Apple M2
+  - type: dropdown
+    id: quality
+    attributes:
+      label: Graphics quality
+      options: [Low, Medium, High, Ultra, Not sure]
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      render: text
