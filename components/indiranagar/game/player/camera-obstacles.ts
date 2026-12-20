@@ -27,7 +27,7 @@ const bvhCache = new WeakMap<BufferGeometry, MeshBVH>();
 export const bvhFor = (geometry: BufferGeometry): MeshBVH => {
   let bvh = bvhCache.get(geometry);
   if (!bvh) {
-    bvh = new MeshBVH(geometry, { maxLeafTris: MAX_LEAF_TRIS });
+    bvh = new MeshBVH(geometry, { targetLeafSize: MAX_LEAF_TRIS });
     bvhCache.set(geometry, bvh);
   }
   return bvh;

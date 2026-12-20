@@ -9,7 +9,8 @@ import shadcn from "ultracite/oxlint/shadcn";
 const jsPlugins = selectJsPlugins(["react-doctor"]);
 
 export default defineConfig({
-  extends: [core, next, nextJsPlugins, shadcn, antiSlop, jsPlugins],
+  env: core.env,
+  extends: [core, next, jsPlugins, nextJsPlugins, shadcn, antiSlop],
   ignorePatterns: [...(core.ignorePatterns ?? []), "public/draco/**"],
   jsPlugins: [...jsPlugins.jsPlugins, ...shadcn.jsPlugins],
   settings: jsPluginSettings,
