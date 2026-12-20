@@ -38,3 +38,18 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Character picker: shown over the turntable while a model streams in. */
+@utility stage-placeholder {
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      color-mix(in oklab, var(--accent) 28%, transparent),
+      transparent 60%
+    ),
+    #17141c;
+}
+
+@utility animate-ping-slow {
+  animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}

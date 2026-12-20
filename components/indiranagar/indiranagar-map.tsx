@@ -8,13 +8,14 @@ import type { CollisionWorld } from "./explore-colliders";
 import { ExploreHud } from "./explore-hud";
 import { createExploreStore, useExploreState } from "./explore-store";
 import type { ExploreStore } from "./explore-store";
+import { warmPickedCharacter } from "./game/characters/character-assets";
 import { GameOverlayLayer, GameProvider } from "./game/game-mounts";
 import { gameStore } from "./game/game-store";
 import {
   runStaticDetection,
   takeDetectionMessage,
 } from "./graphics/graphics-detect";
-import { notifyGraphics } from "./graphics/graphics-settings";
+import { getGraphics, notifyGraphics } from "./graphics/graphics-settings";
 import { GraphicsToast } from "./graphics/graphics-toast";
 import { IndiranagarScene } from "./indiranagar-scene";
 import { LandmarkPanel } from "./landmark-panel";
@@ -33,6 +34,10 @@ import { useModelQueue } from "./map-ui/use-model-queue";
 import { useManifest } from "./use-manifest";
 
 const isCoarsePointer = () => window.matchMedia("(pointer: coarse)").matches;
+
+/** Wait after mount before warming the picker's character, ms. */
+const CHARACTER_WARM_DELAY_MS = 6000;
+const CHARACTER_WARM_IDLE_TIMEOUT_MS = 4000;
 
 const ExploreOverlay = ({
   ready,
@@ -91,6 +96,38 @@ const DistrictMap = ({ manifest }: { manifest: Manifest }) => {
   const [mapStyle, setMapStyle] = useState<MapStyle>(DEFAULT_MAP_STYLE);
   const [painterly, setPainterly] = useState(true);
   const { loadedIds, requestLandmark } = useModelQueue();
+
+  // Once the map has had time to stream in, fetch the character the picker
+  // will open on, so Explore shows the model instead of a loading stage.
+  // Low skips this (hovering Explore still warms it).
+  useEffect(() => {
+    if (!getGraphics().profile.preloadCharacters) {
+      return;
+    }
+
+    let idle: number | undefined;
+
+    const timer = window.setTimeout(() => {
+      // Safari has no requestIdleCallback: warm straight away there.
+      if (!("requestIdleCallback" in window)) {
+        warmPickedCharacter();
+
+        return;
+      }
+
+      idle = window.requestIdleCallback(warmPickedCharacter, {
+        timeout: CHARACTER_WARM_IDLE_TIMEOUT_MS,
+      });
+    }, CHARACTER_WARM_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+
+      if (idle !== undefined) {
+        window.cancelIdleCallback(idle);
+      }
+    };
+  }, []);
 
   const selectLandmark = (id: string) => {
     requestLandmark(id, true);

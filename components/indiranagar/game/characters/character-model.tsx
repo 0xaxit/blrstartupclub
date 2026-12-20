@@ -46,6 +46,10 @@ export interface CharacterModelProps {
   speed?: number;
   /** Hide from the camera but keep casting shadows (first-person). */
   shadowOnly?: boolean;
+  /** Show a capsule while the GLB streams in (default). Off: show nothing. */
+  placeholder?: boolean;
+  /** Called once the GLB has loaded and the model is on screen. */
+  onReady?: () => void;
   children?: ReactNode;
 }
 
@@ -437,7 +441,8 @@ const LoadedCharacter = ({
   animation,
   speed = 0,
   shadowOnly = false,
-}: Omit<CharacterModelProps, "children">) => {
+  onReady,
+}: Omit<CharacterModelProps, "children" | "placeholder">) => {
   const gltf = useGLTF(characterModelUrl(characterId), CHARACTER_DRACO_PATH);
   const scene = useMemo(() => cloneSkinned(gltf.scene), [gltf.scene]);
   const clipSpeeds = useMemo(() => readClipSpeeds(gltf.scene), [gltf.scene]);
@@ -456,6 +461,10 @@ const LoadedCharacter = ({
   useLayoutEffect(() => {
     prepareCharacter(scene, shadowOnly);
   }, [scene, shadowOnly]);
+
+  useEffect(() => {
+    onReady?.();
+  }, [onReady, scene]);
 
   useEffect(
     () => () => {
@@ -598,17 +607,25 @@ export const CharacterModel = ({
   animation,
   speed,
   shadowOnly = false,
+  placeholder = true,
+  onReady,
   children,
 }: CharacterModelProps) => (
   <group>
     <Suspense
       fallback={
-        <CharacterFallback characterId={characterId} shadowOnly={shadowOnly} />
+        placeholder ? (
+          <CharacterFallback
+            characterId={characterId}
+            shadowOnly={shadowOnly}
+          />
+        ) : null
       }
     >
       <LoadedCharacter
         animation={animation}
         characterId={characterId}
+        onReady={onReady}
         shadowOnly={shadowOnly}
         speed={speed}
       />

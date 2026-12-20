@@ -16,7 +16,11 @@ import type { Group } from "three";
 import { getGraphics, useGraphics } from "../../graphics/graphics-settings";
 import { useGameContext } from "../game-context";
 import { gameStore, useGameState } from "../game-store";
-import { preloadCharacter } from "./character-assets";
+import {
+  CHARACTER_STORAGE_KEY,
+  preloadCharacter,
+  storedCharacterId,
+} from "./character-assets";
 import { CharacterModel } from "./character-model";
 import {
   CHARACTERS,
@@ -32,7 +36,6 @@ import {
 // click / key handler, because pointer lock needs a user gesture. A native
 // modal <dialog> gives focus trapping and the top layer.
 
-const STORAGE_KEY = "indiranagar.character";
 const TURNTABLE_SPEED = 0.35;
 const CAMERA_POSITION: [number, number, number] = [0, 1.2, 3.7];
 const CAMERA_FOV = 32;
@@ -48,21 +51,9 @@ const KEY_LIGHT: [number, number, number] = [2.5, 4, 3];
 const RIM_LIGHT: [number, number, number] = [-3, 2, -2];
 const SHADOW_MAP_PX = 1024;
 
-const readStoredId = (): string | null => {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-
-    return CHARACTERS.some((character) => character.id === stored)
-      ? stored
-      : null;
-  } catch {
-    return null;
-  }
-};
-
 const storeId = (id: string) => {
   try {
-    window.localStorage.setItem(STORAGE_KEY, id);
+    window.localStorage.setItem(CHARACTER_STORAGE_KEY, id);
   } catch {
     // Private mode / blocked storage: the pick still applies this session.
   }
@@ -76,7 +67,12 @@ const prefersReducedMotion = (): boolean => {
   }
 };
 
-const Turntable = ({ characterId }: { characterId: string }) => {
+interface StageProps {
+  characterId: string;
+  onReady: (characterId: string) => void;
+}
+
+const Turntable = ({ characterId, onReady }: StageProps) => {
   const group = useRef<Group>(null);
   const [still] = useState(prefersReducedMotion);
   useFrame((_, delta) => {
@@ -87,7 +83,12 @@ const Turntable = ({ characterId }: { characterId: string }) => {
 
   return (
     <group position-y={MODEL_LIFT} ref={group}>
-      <CharacterModel animation="idle" characterId={characterId} />
+      <CharacterModel
+        animation="idle"
+        characterId={characterId}
+        onReady={() => onReady(characterId)}
+        placeholder={false}
+      />
       <mesh receiveShadow rotation-x={-Math.PI / 2}>
         <circleGeometry args={[PEDESTAL_RADIUS, 48]} />
         <meshStandardMaterial color={PEDESTAL_COLOUR} roughness={0.9} />
@@ -99,7 +100,7 @@ const Turntable = ({ characterId }: { characterId: string }) => {
 /** Gap between warming one character model and the next, ms. */
 const PRELOAD_STAGGER_MS = 350;
 
-const Stage = ({ characterId }: { characterId: string }) => {
+const Stage = ({ characterId, onReady }: StageProps) => {
   const { profile } = useGraphics();
 
   return (
@@ -124,11 +125,47 @@ const Stage = ({ characterId }: { characterId: string }) => {
         position={RIM_LIGHT}
       />
       <Suspense fallback={null}>
-        <Turntable characterId={characterId} />
+        <Turntable characterId={characterId} onReady={onReady} />
       </Suspense>
     </Canvas>
   );
 };
+
+const STAGE_PORTRAIT_PX = 192;
+
+// Shown over the turntable while the highlighted character's GLB streams in:
+// the portrait on a soft accent glow with a slow pulse, so the stage is never
+// an empty box or a stand-in capsule. Fades out once the model is on screen.
+const StagePlaceholder = ({
+  characterId,
+  name,
+  visible,
+}: {
+  characterId: string;
+  name: string;
+  visible: boolean;
+}) => (
+  <div
+    className="stage-placeholder pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 transition-opacity duration-500 data-[visible=false]:opacity-0 motion-reduce:transition-none"
+    data-visible={visible}
+  >
+    <div className="relative">
+      <span className="animate-ping-slow absolute -inset-3 rounded-full border-2 border-(--accent) opacity-40 motion-reduce:animate-none" />
+      <Image
+        alt=""
+        className="relative size-36 rounded-full border-4 border-(--accent) object-cover shadow-2xl md:size-44"
+        height={STAGE_PORTRAIT_PX}
+        priority
+        src={characterPortraitUrl(characterId)}
+        unoptimized
+        width={STAGE_PORTRAIT_PX}
+      />
+    </div>
+    <p className="m-0 animate-pulse text-xs tracking-widest uppercase opacity-70 motion-reduce:animate-none">
+      Getting {name} ready…
+    </p>
+  </div>
+);
 
 const cardClass =
   "flex min-h-11 cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-white/15 bg-white/5 p-2 text-inherit transition hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ochre data-[checked=true]:-translate-y-0.5 data-[checked=true]:border-(--accent) data-[checked=true]:bg-white/15 motion-reduce:transition-none";
@@ -151,6 +188,17 @@ export const CharacterSelect = () => {
   const bioId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<string>(DEFAULT_CHARACTER_ID);
+
+  const [readyIds, setReadyIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+
+  const markReady = useCallback((id: string) => {
+    setReadyIds((current) =>
+      current.has(id) ? current : new Set(current).add(id)
+    );
+  }, []);
+
   const cardRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const open = phase === "select";
 
@@ -161,7 +209,7 @@ export const CharacterSelect = () => {
 
     const initial =
       gameStore.getState().characterId ??
-      readStoredId() ??
+      storedCharacterId() ??
       DEFAULT_CHARACTER_ID;
 
     setSelected(initial);
@@ -256,7 +304,12 @@ export const CharacterSelect = () => {
       style={{ "--accent": info.colour }}
     >
       <div aria-hidden="true" className="relative min-h-0">
-        <Stage characterId={info.id} />
+        <Stage characterId={info.id} onReady={markReady} />
+        <StagePlaceholder
+          characterId={info.id}
+          name={info.name}
+          visible={!readyIds.has(info.id)}
+        />
       </div>
       <div className="bg-foreground/90 md:to-foreground/85 flex flex-col justify-start gap-2.5 px-4 pt-4 pb-6 md:justify-center md:bg-transparent md:bg-linear-to-r md:from-transparent md:p-12">
         <p className="m-0 text-xs tracking-widest uppercase opacity-70">

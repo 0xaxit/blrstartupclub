@@ -1,5 +1,7 @@
 "use client";
 
+import { warmPickedCharacter } from "../game/characters/character-assets";
+
 export type ViewMode = "map" | "explore";
 
 const MODES: { id: ViewMode; label: string }[] = [
@@ -30,6 +32,9 @@ export const TopBar = ({
         }`}
         key={id}
         onClick={() => onChange(id)}
+        // Start fetching the picker's character as soon as Explore looks likely.
+        onFocus={id === "explore" ? warmPickedCharacter : undefined}
+        onPointerEnter={id === "explore" ? warmPickedCharacter : undefined}
         type="button"
       >
         {label}
