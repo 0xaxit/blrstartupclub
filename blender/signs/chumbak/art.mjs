@@ -15,10 +15,7 @@ await page.goto(`file://${process.cwd()}/art.html`);
 await page.waitForTimeout(300);
 
 const ids = [
-  "peacock_mustard",
-  "peacock_coral",
   "frieze",
-  "ikat_pink_long",
   "ikat_pink_short",
   "ikat_teal",
   "floral_pink",

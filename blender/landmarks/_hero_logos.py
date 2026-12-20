@@ -30,16 +30,12 @@ JOBS = {
     "devfolio": [("hero_logo", "../tex_sign_devfolio.png", "keep")],
     "chumbak": [("hero_logo", "logo_mask.png", "mask:#24304F"), ("hero_logo_white", "logo_mask.png", "mask:#FFFFFF")],
     "mokobara": [("hero_logo_white", "mokobara_white.svg", "svg"), ("hero_logo_dark", "mokobara_dark.svg", "svg")],
-    "pixxel": [("hero_logo_white", "pixxel_logo_official.png", "keep"), ("hero_logo_navy", "pixxel_logo_navy.png", "keep")],
-    "postman": [("hero_logo", "src/postman-logo-orange.svg", "svg"), ("hero_logo_stacked", "src/postman-logo-orange-stacked.svg", "svg"),
-                ("hero_icon", "src/postman-logo-icon-orange.svg", "svg"), ("hero_logo_2021", "src/Postman-logo-orange-2021.svg", "svg")],
-    "kinara": [("hero_logo", "kinara-logo-color.svg", "svg"), ("hero_logo_white", "kinara-logo-white.svg", "svg")],
+    "pixxel": [("hero_logo_white", "pixxel_logo_official.png", "keep")],
+    "postman": [("hero_icon", "src/postman-logo-icon-orange.svg", "svg")],
+    "kinara": [("hero_logo_white", "kinara-logo-white.svg", "svg")],
     "toit": [("hero_badge", "logo_color.png", "keep")],
-    "mtr": [("hero_logo", "mtr_logo.svg", "svg")],
-    "rameshwaram": [("hero_logo", "src/Rameshwaram-Cafe-Logo.svg", "svg"), ("hero_footer", "src/Footer-logo.svg", "svg"),
-                    ("hero_logo_png", "tex_logo.png", "keep")],
-    "araku": [("hero_logo", "logo_official.png", "keep"), ("hero_logo_white", "logo_official.png", "white")],
-    "paperandpie": [("hero_logo", "logo_official.png", "keep"), ("hero_logo_white", "logo_official.png", "white")],
+    "araku": [("hero_logo_white", "logo_official.png", "white")],
+    "paperandpie": [("hero_logo_white", "logo_official.png", "white")],
 }
 
 RASTER_JS = r"""
