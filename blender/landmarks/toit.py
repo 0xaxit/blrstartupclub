@@ -148,6 +148,7 @@ def build(kit, variant=None):
     crowd = variant != "empty"
     _materials(kit)
     pv.materials(kit)
+    _hero.materials(kit)  # the rooftop umbrellas use hero_steel; idempotent, so standalone previews work
     rng = random.Random(298)
     _ground(kit)
     _front_gable(kit)

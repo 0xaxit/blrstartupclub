@@ -39,6 +39,17 @@ TEXTURES = {
     "brown_planks_05": ["Diffuse", "nor_gl", "Rough"],
     "clay_roof_tiles": ["Diffuse", "nor_gl", "Rough"],
     "leafy_grass": ["Diffuse", "nor_gl", "Rough"],
+    "red_bricks_04": ["Diffuse", "nor_gl", "Rough"],
+    "red_brick_03": ["Diffuse", "nor_gl", "Rough"],
+    "concrete_floor_worn_001": ["Diffuse", "nor_gl", "Rough"],
+    "coast_sand_01": ["Diffuse", "nor_gl", "Rough"],
+    "gravel_floor": ["Diffuse", "nor_gl", "Rough"],
+    "corrugated_iron_02": ["Diffuse", "nor_gl", "Rough"],
+    "rusty_corrugated_iron": ["Diffuse", "nor_gl", "Rough"],
+    "plywood": ["Diffuse", "nor_gl", "Rough"],
+    "dry_ground_01": ["Diffuse", "nor_gl", "Rough"],
+    "brown_mud_02": ["Diffuse", "nor_gl", "Rough"],
+    "worn_asphalt": ["Diffuse", "nor_gl", "Rough"],
 }
 
 HDRIS = {"kloofendal_48d_partly_cloudy_puresky": ["2k", "1k"]}

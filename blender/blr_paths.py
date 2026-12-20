@@ -22,6 +22,8 @@ Layout under BLR_WORK_DIR (all created on demand):
 Importing this module only reads the environment; it needs no Blender and no third-party packages.
 """
 
+from __future__ import annotations
+
 import os
 import shutil
 import sys
@@ -63,4 +65,5 @@ def blender_python() -> list[Path]:
     """
     exe = shutil.which(BLENDER_BIN) or BLENDER_BIN
     install = Path(exe).expanduser().resolve().parent
-    return sorted(install.glob("*/python/bin/python3.*"))
+    found = sorted(install.glob("*/python/bin/python3.*"))  # Linux / Windows layout
+    return found or sorted(install.parent.glob("Resources/*/python/bin/python3.*"))  # macOS app bundle
