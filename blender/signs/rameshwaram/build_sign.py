@@ -19,7 +19,7 @@ Writes rameshwaram_sign.blend (+ .glb for inspection) holding meshes
                             frame: width 1, x centred, bottom z = 0
 Frame: x right, z up, front faces -y, back face at y = 0, front face at y = -1 (depth unit;
 the landmark scales y to the letter depth). rameshwaram_sign.json records each mesh's bbox. halo_src.json holds each mesh's front-face
-triangles in (x, z) for make_textures.py, which rasterises the halo glows and the logo decal.
+triangles in (x, z) for make_textures.py, which rasterises the logo decal.
 Outlines are filled with the nonzero rule (shapely) and triangulated with shapely's constrained
 Delaunay (holes respected); the kolam mark is
 thickened by MARK_OFFSET (a buffer, as a fraction of its width) so its strokes read at

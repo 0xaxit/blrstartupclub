@@ -237,14 +237,12 @@ def _sign_meshes(kit):
     _SIGN_CACHE["meshes"] = meshes
     here = Path(str(path)).parent
     _SIGN_CACHE["meta"] = json.loads((here / "rameshwaram_sign.json").read_text())
-    _SIGN_CACHE["halo"] = json.loads((here / "halo_frames.json").read_text())
     return meshes
 
 
-def _sign(kit, key, cx, y, z0, width, depth=0.06, mat=GOLD, halo=0.0, halo_y=None):
+def _sign(kit, key, cx, y, z0, width, depth=0.06, mat=GOLD):
     """Place sign mesh `key` so its letters span `width` metres centred on cx, bottom at z0, front
-    toward -y with its back face at y. `halo` > 0 adds the amber halo glow decal (emission
-    strength) at halo_y (default: just in front of the back plane, i.e. on the mounting face)."""
+    toward -y with its back face at y."""
     mesh = _sign_meshes(kit)[key]
     meta = _SIGN_CACHE["meta"][f"rameshwaram_sign_{key}"]
     lo, hi = meta["min"], meta["max"]
@@ -269,20 +267,15 @@ def _sign(kit, key, cx, y, z0, width, depth=0.06, mat=GOLD, halo=0.0, halo_y=Non
             bm.faces.new(vs)
         except ValueError:
             pass
-    if halo:
-        fx0, fx1, fz0, fz1 = _SIGN_CACHE["halo"][key]
-        hy = y - 0.003 if halo_y is None else halo_y
-        kit.decal(kit.sign(f"halo_{key}.png", "rameshwaram"), (ox + fx0 * s, hy, oz + fz0 * s),
-                  (ox + fx1 * s, hy, oz + fz0 * s), (fz1 - fz0) * s, emission=halo)
     return (hi[2] - lo[2]) * s
 
 
-def _mark(kit, cx, y, cz, width, depth=0.08, halo=0.0, halo_y=None, mat=GOLD):
+def _mark(kit, cx, y, cz, width, depth=0.08, mat=GOLD):
     """The kolam mark, `width` metres wide, centred on (cx, cz)."""
     _sign_meshes(kit)
     meta = _SIGN_CACHE["meta"]["rameshwaram_sign_mark"]
     h = (meta["max"][2] - meta["min"][2]) / (meta["max"][0] - meta["min"][0]) * width
-    _sign(kit, "mark", cx, y, cz - h / 2, width, depth=depth, halo=halo, halo_y=halo_y, mat=mat)
+    _sign(kit, "mark", cx, y, cz - h / 2, width, depth=depth, mat=mat)
     return h
 
 

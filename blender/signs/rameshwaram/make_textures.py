@@ -16,9 +16,6 @@ Writes, next to this file:
   tex_uplight.png   64 x 256 soft warm wash with alpha (above each uplight slot on the tower).
   tex_logo.png      1024 px official stacked lockup in gold on transparent (rasterised from the
                     extruded official SVG paths, halo_src.json), for the small forecourt board.
-  halo_<key>.png    warm halo glow behind each halo-lit sign (mark, kn_line, en_line, the, ram,
-                    cafe, kannada): the letters' silhouette dilated and blurred, amber with alpha.
-                    Frame: the mesh's bbox padded by HALO_PAD x its width on every side.
   tex_menu.png      order-counter menu screens.
 All art is procedural or rasterised from the official vector logo.
 """
@@ -35,7 +32,6 @@ YELLOW = ((248, 214, 92), (242, 200, 64), (252, 228, 136), (238, 190, 56))  # pa
 WHITE = ((238, 234, 214), (226, 220, 196), (246, 244, 232))
 ORANGE = ((236, 104, 14), (222, 84, 12), (244, 128, 24))
 GOLD = (255, 192, 112)
-HALO_PAD = 0.12
 
 
 # Tower cladding layout, shared with landmarks/rameshwaram.py (ROW_JOINTS there; keep in sync): a 6 m
@@ -333,33 +329,16 @@ def _raster(tris, lo_x, hi_x, lo_z, hi_z, px_w, pad):
     return img, (fx0, fx1, fz0, fz1)
 
 
-def halos_and_logo():
+def logo():
     src = json.loads((HERE / "halo_src.json").read_text())
     meta = json.loads((HERE / "rameshwaram_sign.json").read_text())
-    frames = {}
-    for key in ("mark", "kn_line", "en_line", "the", "ram", "cafe", "kannada"):
-        m = meta[f"rameshwaram_sign_{key}"]
-        lo_x, hi_x, lo_z, hi_z = m["min"][0], m["max"][0], m["min"][2], m["max"][2]
-        mask, frame = _raster(src[key], lo_x, hi_x, lo_z, hi_z, 512, HALO_PAD)
-        # a soft light spill onto the mounting face: blurred silhouette, never solid, so the crisp
-        # letters stay readable in front of it
-        grow = max(2, mask.size[0] // 110)
-        glow = mask.filter(ImageFilter.GaussianBlur(grow * 2.5))
-        k = 0.2 if key == "mark" else 0.4  # the kolam's small inner fields must stay dark
-        glow = glow.point(lambda v, k=k: int(min(255, v * 1.6) * k))
-        out = Image.new("RGBA", mask.size, (*GOLD, 0))
-        out.putalpha(glow)
-        out.save(HERE / f"halo_{key}.png")
-        frames[key] = frame
     # the official lockup (mark + three lines) as a gold decal for the small forecourt board
     tris = src["mark"] + src["word"]
     m1, m2 = meta["rameshwaram_sign_mark"], meta["rameshwaram_sign_word"]
-    mask, frame = _raster(tris, -0.5, 0.5, 0.0, max(m1["max"][2], m2["max"][2]), 1024, 0.05)
+    mask, _frame = _raster(tris, -0.5, 0.5, 0.0, max(m1["max"][2], m2["max"][2]), 1024, 0.05)
     logo = Image.new("RGBA", mask.size, (214, 160, 70, 0))
     logo.putalpha(mask.filter(ImageFilter.GaussianBlur(0.6)))
     logo.save(HERE / "tex_logo.png")
-    frames["logo"] = frame
-    (HERE / "halo_frames.json").write_text(json.dumps(frames, indent=1))
 
 
 def menu():
@@ -400,6 +379,6 @@ relief()
 rangoli()
 valance()
 uplight()
-halos_and_logo()
+logo()
 menu()
 print("DONE textures")
