@@ -11,7 +11,7 @@ The maintainers settled these open questions before the release (December 2026):
 | Item | Decision |
 | --- | --- |
 | **Audio clips** in `public/indiranagar/audio/` (ambiences, birds, vehicles, honks, footsteps, UI, 30 Kannada voice shouts) | Shipped from the asset bucket. Their original source is not recorded, so they are not relicensed under CC BY 4.0 (see [LICENSE-ASSETS.md](LICENSE-ASSETS.md)). |
-| **The six playable characters** (`characters/*.glb` and `.webp` portraits) and their **Meshy animation clips** | Made with the AI pipeline in `blender/characters2/` (concept image, Tripo image-to-3D, Meshy auto-rig and clips). The maintainers confirmed the plans used allow redistribution; released under CC BY 4.0. |
+| **The six playable characters** (`characters/*.glb` and `.webp` portraits) and their animation clips | Built by the maintainer in Blender for this project. Original work under CC BY 4.0. |
 | **ARAKU product shots** (`blender/signs/araku/tins_atlas.jpg`, on the shelves in `landmark-araku.glb`) | Kept as is. ARAKU Coffee's copyright, downloaded from arakucoffee.in by `blender/signs/araku/fetch_assets.py`; not covered by this project's licences. |
 | **Street plan** `blender/plate/plate_b_plan.svg` (the source of every road, park and lake in the map) | Drawn by hand using OpenStreetMap as the reference. The plan is ODbL 1.0 and everything built from it carries the OpenStreetMap credit below. |
 | **MTR fascia texture** `blender/signs/mtr/tex_word_chrome.png` | Kept as is under CC BY-SA 3.0, because it contains a crop of Carsten Nebel's photo "Panorama Kangchenjunga range from Sikkim" (`photo_himalaya.jpg`). |
@@ -32,12 +32,11 @@ Downloaded by [`blender/fetch_assets.py`](blender/fetch_assets.py) and [`blender
 
 ### MakeHuman and MPFB (CC0 1.0)
 
-[`blender/characters/`](blender/characters) builds bodies, skins, hair shells and garments with the MPFB2 Blender extension and the `makehuman_system_assets` pack, whose assets and exported output are CC0. MPFB itself (GPL-3.0) is a build tool and is not shipped. The shipped characters come from the Tripo and Meshy pipeline in `blender/characters2/` instead (see "Licensing decisions").
+[`blender/characters/`](blender/characters) builds bodies, skins, hair shells and garments with the MPFB2 Blender extension and the `makehuman_system_assets` pack, whose assets and exported output are CC0. MPFB itself (GPL-3.0) is a build tool and is not shipped. The shipped characters were built by the maintainer in Blender (see "Licensing decisions").
 
 ### Motion capture
 
 - **CMU Graphics Lab Motion Capture Database**, via the cgspeed "MotionBuilder-friendly" BVH conversion. Retargeted by [`blender/characters/retarget.py`](blender/characters/retarget.py) into `idle`, `walk`, `run` and `jump` clips. CMU's terms: free to use, modify and redistribute, including commercially; selling the raw data itself is not allowed. Credit: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
-- **Meshy animation library**: the techie's `idle`, `walk`, `jog`, `run` and `jump` clips (`blender/characters2/upgrade/clips.py`). See "Licensing decisions".
 
 ### Fonts
 

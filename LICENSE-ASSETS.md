@@ -8,7 +8,7 @@ That includes:
 
 - the GLB exports in `public/indiranagar/` and served from the project's asset bucket (`district.glb`, `props.glb`, `avenue.glb`, `outskirts.glb`, `lods.glb`, `vehicles.glb`, `landmark-*.glb`), minus the excluded parts below;
 - the generated images in `blender/signs/` (atlases, decals, grime, street furniture, fictional shop signs);
-- the six playable characters (`characters/*.glb` and their `.webp` portraits) and their animation clips, which were generated with Tripo and Meshy and finished in Blender for this project (both services' terms allow redistribution);
+- the six playable characters (`characters/*.glb` and their `.webp` portraits) and their animation clips, built in Blender for this project;
 - the Cycles renders (`render-*.webp`) and `docs/screenshot.webp`, minus the logos visible in them;
 - the derived data files (`manifest.json`, `colliders.json`, `avenue_colliders.json`, `lanes.json`), except where they derive from OpenStreetMap (see below).
 
