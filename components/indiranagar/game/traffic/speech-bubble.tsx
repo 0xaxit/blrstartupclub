@@ -6,7 +6,8 @@ import { Noto_Sans_Kannada } from "next/font/google";
 import { useRef, useState } from "react";
 import type { Group } from "three";
 
-import type { Bubble, TrafficSim } from "./sim";
+import type { Bubble } from "./sim";
+import type { VehicleView } from "./traffic-client";
 
 // GTA-style shout bubble over a vehicle: the driver's line in Kannada script
 // with an English subtitle. Follows the vehicle every frame.
@@ -22,15 +23,16 @@ const BUBBLE_LIFT = 0.9;
 
 interface SpeechBubbleProps {
   bubble: Bubble;
-  sim: TrafficSim;
+  /** Interpolated vehicle poses (a stable array refreshed every frame). */
+  vehicles: readonly VehicleView[];
 }
 
-export const SpeechBubble = ({ bubble, sim }: SpeechBubbleProps) => {
+export const SpeechBubble = ({ bubble, vehicles }: SpeechBubbleProps) => {
   const group = useRef<Group>(null);
 
   // Start where the vehicle is, so the first frame never shows the bubble at the origin.
   const [initial] = useState<[number, number, number]>(() => {
-    const vehicle = sim.vehicles.find(({ id }) => id === bubble.vehicle);
+    const vehicle = vehicles.find(({ id }) => id === bubble.vehicle);
 
     return vehicle
       ? [vehicle.x, vehicle.y + vehicle.height + BUBBLE_LIFT, vehicle.z]
@@ -39,7 +41,7 @@ export const SpeechBubble = ({ bubble, sim }: SpeechBubbleProps) => {
 
   useFrame(() => {
     const node = group.current;
-    const vehicle = sim.vehicles.find(({ id }) => id === bubble.vehicle);
+    const vehicle = vehicles.find(({ id }) => id === bubble.vehicle);
 
     if (!(node && vehicle)) {
       return;

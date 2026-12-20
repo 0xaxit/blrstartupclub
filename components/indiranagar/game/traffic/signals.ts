@@ -17,9 +17,19 @@ import {
 } from "three";
 import type { BufferGeometry, Object3D } from "three";
 
-import type { LaneNet } from "./lanes";
+import type { SignalLight } from "./signal-phase";
+import type { SignalLane } from "./traffic-protocol";
 
-export type SignalLight = "green" | "amber" | "red";
+export type { SignalLight } from "./signal-phase";
+
+/** The part of the lane graph the lamps need (the worker owns the rest). */
+interface SignalNet {
+  junctions: readonly (
+    | { id: number; x: number; z: number; signal: boolean }
+    | undefined
+  )[];
+  lanes: readonly (SignalLane | undefined)[];
+}
 
 const RED_LENS = /dr_signal__dr_sig_red$/u;
 const OFF_LENS = /dr_signal__dr_sig_off$/u;
@@ -147,7 +157,7 @@ const headSlots = (red: BufferGeometry, off: BufferGeometry): HeadSlot[] => {
   return slots;
 };
 
-const nearestSignalJunction = (net: LaneNet, x: number, z: number) => {
+const nearestSignalJunction = (net: SignalNet, x: number, z: number) => {
   let best = -1;
   let bestD = JUNCTION_REACH;
 
@@ -169,7 +179,7 @@ const nearestSignalJunction = (net: LaneNet, x: number, z: number) => {
 
 /** Signal group of the approach a head facing `facing` controls (-1 if none). */
 const approachGroup = (
-  net: LaneNet,
+  net: SignalNet,
   junction: number,
   x: number,
   z: number,
@@ -223,7 +233,7 @@ interface FoundLenses {
  */
 export const linkSignals = (
   root: Object3D,
-  net: LaneNet
+  net: SignalNet
 ): SignalLamps | null => {
   const found: FoundLenses = {};
   root.traverse((object) => {

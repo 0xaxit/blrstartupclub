@@ -58,7 +58,7 @@ export interface Lane {
   medianLimit: Float32Array | null;
 }
 
-interface Junction {
+export interface Junction {
   id: number;
   x: number;
   z: number;

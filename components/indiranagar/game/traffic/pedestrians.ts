@@ -6,7 +6,7 @@ import { pointOn } from "./lanes";
 import type { LaneNet, LanePoint, Walk } from "./lanes";
 import { forCirclesNear } from "./network";
 import type { CircleGrid } from "./network";
-import type { Template, TemplateSet } from "./templates";
+import type { TemplateCatalog, TemplateInfo } from "./template-info";
 
 export type PedKind = "walker" | "dog" | "cow";
 
@@ -92,8 +92,10 @@ interface Mover {
 const MOVER_AVOID = 9;
 
 export interface Pedestrian {
+  /** Stable for the pedestrian's life (snapshot interpolation keys on it). */
+  id: number;
   activity: PedActivity;
-  template: Template;
+  template: TemplateInfo;
   kind: PedKind;
   walk: Walk;
   s: number;
@@ -156,10 +158,11 @@ export interface Crowd {
 
 export const createCrowd = (
   net: LaneNet,
-  set: TemplateSet,
-  live: Map<Template, number>
+  set: TemplateCatalog,
+  live: Map<TemplateInfo, number>
 ): Crowd => {
   const peds: Pedestrian[] = [];
+  let nextId = 1;
   const point: LanePoint = { tx: 0, tz: 1, x: 0, z: 0 };
 
   const placeOn = (
@@ -230,6 +233,7 @@ export const createCrowd = (
           browseSide: Math.random() < 0.5 ? -1 : 1,
           dir: Math.random() < 0.5 ? 1 : -1,
           gait: rand(0, 6),
+          id: nextId,
           kerbWait: 0,
           kind,
           off: 0,
@@ -251,6 +255,7 @@ export const createCrowd = (
         }
 
         live.set(template, (live.get(template) ?? 0) + 1);
+        nextId += 1;
         peds.push(ped);
         have += 1;
       }

@@ -25,18 +25,9 @@ import type { BufferGeometry, Material, Object3D } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { assetUrl } from "../../asset-url";
+import type { TemplateInfo, TemplateKind } from "./template-info";
 
 export const VEHICLES_URL = assetUrl("/indiranagar/vehicles.glb");
-
-type TemplateKind =
-  | "auto"
-  | "car"
-  | "scooter"
-  | "bike"
-  | "bus"
-  | "walker"
-  | "dog"
-  | "cow";
 
 const KIND_PREFIX: [RegExp, TemplateKind][] = [
   [/^veh_auto/u, "auto"],
@@ -62,14 +53,7 @@ const CAPACITY: Record<TemplateKind, number> = {
   walker: 6,
 };
 
-export interface Template {
-  name: string;
-  kind: TemplateKind;
-  index: number;
-  length: number;
-  width: number;
-  height: number;
-  capacity: number;
+export interface Template extends TemplateInfo {
   /** Instances in use this frame. */
   count: number;
   matrices: InstancedBufferAttribute;

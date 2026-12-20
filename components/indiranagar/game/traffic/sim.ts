@@ -3,14 +3,12 @@
 // neighbouring lane, junction conflict yielding, autos weaving, two-wheelers
 // filtering, buses serving stops, signals with free left turns, parked
 // vehicles squeezed past, pedestrians given way to, and the player as an
-// obstacle (brake, honk, shout in Kannada, swerve). Pure TypeScript: the
-// component feeds it the player pose and draws its instances.
-
-import { Euler, Matrix4, Quaternion, Vector3 } from "three";
+// obstacle (brake, honk, shout in Kannada, swerve). Pure TypeScript with no
+// DOM or three.js: it runs in the traffic worker (traffic.worker.ts), which
+// feeds it the player pose and posts the agent poses back for drawing.
 
 import { playOneShot, setLoop, shoutSoundId } from "../audio-bus";
 import type { SoundId, SoundPosition, VehicleKind } from "../audio-bus";
-import type { TrafficBody } from "../game-store";
 import { KANNADA_LINES } from "../kannada-lines";
 import type { KannadaSpeaker } from "../kannada-lines";
 import { pointOn } from "./lanes";
@@ -25,8 +23,10 @@ import {
 import type { Circle, CircleGrid } from "./network";
 import { createCrowd } from "./pedestrians";
 import type { PedKind, Pedestrian } from "./pedestrians";
-import type { SignalLight } from "./signals";
-import type { Template, TemplateSet } from "./templates";
+import { signalLight } from "./signal-phase";
+import type { SignalLight } from "./signal-phase";
+import type { TemplateCatalog, TemplateInfo } from "./template-info";
+import { AGENT, AGENT_STRIDE } from "./traffic-protocol";
 
 export type DriverKind = "auto" | "car" | "scooter" | "bike" | "bus";
 
@@ -187,10 +187,6 @@ const CLEAR_RESET = 1.2;
 const PED_HONK_AFTER = 1.6;
 const PED_HONK_EVERY = 4.5;
 const STATIC_CHANGE_AFTER = 1.2;
-const SIGNAL_CYCLE = 46;
-const SIGNAL_GREEN = 18;
-const SIGNAL_AMBER = 3;
-const SIGNAL_HALF = 23;
 
 /** Decide to enter a junction this far (m) before the stop line, at least. */
 const COMMIT_MIN = 7;
@@ -325,9 +321,6 @@ const LOG_LIMIT = 400;
 const DRAW_RANGE = 150;
 const DRAW_BEHIND = 25;
 
-/** Blob shadows float this far above the road to avoid z-fighting. */
-const BLOB_LIFT = 0.025;
-
 /** Pedestrians this close to the camera (x or z, metres) are not drawn. */
 const CAMERA_CLEAR = 1.4;
 
@@ -337,6 +330,9 @@ const SMALL_DRAW_RANGE = 95;
 /** Lateral clearance kept to other vehicles and parked ones, metres. */
 const SIDE_MARGIN = 0.18;
 const LATERAL_CREEP = 0.25;
+
+/** Wheel roll distance is posted modulo this (keeps float32 precision), m. */
+const SPIN_WRAP = 1000;
 
 export interface TrafficEvent {
   t: number;
@@ -371,7 +367,7 @@ interface Vehicle {
   id: number;
   kind: DriverKind;
   params: DriverParams;
-  template: Template;
+  template: TemplateInfo;
   lane: Lane;
   nextLane: Lane | null;
   /** Cleared through the junction box ahead along `route`. */
@@ -451,7 +447,7 @@ export interface TrafficStats {
   parked: number;
 }
 
-interface FocusInput {
+export interface FocusInput {
   playing: boolean;
   x: number;
   z: number;
@@ -465,16 +461,18 @@ interface FocusInput {
 
 export interface TrafficSim {
   vehicles: Vehicle[];
-  /** Solid bodies near the player this frame (reused array, pooled items). */
-  bodies: TrafficBody[];
-  /** Live walkers, dogs and cows (stable array; x, z, radius per agent). */
-  crowd: readonly Pedestrian[];
   bubbles: Bubble[];
   bubbleVersion: number;
   events: TrafficEvent[];
   target: number;
   pedTarget: Record<PedKind, number>;
   update: (dt: number, time: number, focus: FocusInput) => void;
+  /**
+   * Writes every vehicle and pedestrian into `out` (AGENT_STRIDE floats
+   * each, see traffic-protocol.ts), flagged for drawing / collision as seen
+   * from `focus`; returns how many were written.
+   */
+  writeAgents: (out: Float32Array, focus: FocusInput) => number;
   /** Force a vehicle onto the lane under the player, `distance` m upstream. */
   spawnToward: (
     x: number,
@@ -486,6 +484,8 @@ export interface TrafficSim {
   setObstacles: (circles: readonly Circle[]) => void;
   /** Light shown to an approach of a signalled junction at `time`. */
   signalState: (junction: number, group: number, time: number) => SignalLight;
+  /** Signal props missing on the map: these junctions run unsignalled. */
+  disableSignals: (junctions: readonly number[]) => void;
   stats: () => TrafficStats;
   /** Walkers, dogs and the cow (positions for tests). */
   pedestrians: () => { kind: string; x: number; z: number; yaw: number }[];
@@ -571,26 +571,6 @@ const brakeFor = (
 
 const freeAccel = (v: number, v0: number, p: DriverParams) =>
   p.accel * (1 - (v / Math.max(v0, 0.5)) ** 4);
-
-const signalLight = (
-  junction: number,
-  group: number,
-  time: number
-): SignalLight => {
-  const offset = (junction * 7.3) % SIGNAL_CYCLE;
-  const t = (time + offset) % SIGNAL_CYCLE;
-  const start = group * SIGNAL_HALF;
-
-  if (t >= start && t < start + SIGNAL_GREEN) {
-    return "green";
-  }
-
-  if (t >= start + SIGNAL_GREEN && t < start + SIGNAL_GREEN + SIGNAL_AMBER) {
-    return "amber";
-  }
-
-  return "red";
-};
 
 const wrapAngle = (a: number) => {
   let x = a;
@@ -776,9 +756,51 @@ interface Neighbour {
   s: number;
 }
 
+/** One vehicle or pedestrian as the worker posts it (traffic-protocol.ts). */
+interface AgentRecord {
+  id: number;
+  template: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  spin: number;
+  gait: number;
+  draw: boolean;
+  body: boolean;
+  radius: number;
+}
+
+/** Writes record `index` of the snapshot; false when `out` is full. */
+const writeAgent = (out: Float32Array, index: number, agent: AgentRecord) => {
+  const o = index * AGENT_STRIDE;
+
+  if (o + AGENT_STRIDE > out.length) {
+    return false;
+  }
+
+  out[o + AGENT.id] = agent.id;
+  out[o + AGENT.template] = agent.template;
+  out[o + AGENT.x] = agent.x;
+  out[o + AGENT.y] = agent.y;
+  out[o + AGENT.z] = agent.z;
+  out[o + AGENT.yaw] = agent.yaw;
+  out[o + AGENT.pitch] = agent.pitch;
+  out[o + AGENT.roll] = agent.roll;
+  out[o + AGENT.spin] = agent.spin % SPIN_WRAP;
+  out[o + AGENT.gait] = agent.gait;
+  out[o + AGENT.draw] = agent.draw ? 1 : 0;
+  out[o + AGENT.body] = agent.body ? 1 : 0;
+  out[o + AGENT.radius] = agent.radius;
+
+  return true;
+};
+
 export const createTrafficSim = (
   net: LaneNet,
-  set: TemplateSet
+  set: TemplateCatalog
 ): TrafficSim => {
   const { lanes } = net;
   linkJunctions(net);
@@ -787,7 +809,7 @@ export const createTrafficSim = (
   const vehicles: Vehicle[] = [];
   const events: TrafficEvent[] = [];
   const bubbles: Bubble[] = [];
-  const live = new Map<Template, number>();
+  const live = new Map<TemplateInfo, number>();
   const crowd = createCrowd(net, set, live);
   const buckets = new Map<number, Vehicle[]>();
   /** Connector id -> vehicles on it or cleared to enter it. */
@@ -798,12 +820,6 @@ export const createTrafficSim = (
   const engineKeys = new Map<string, SoundId>();
   const point: LanePoint = { tx: 0, tz: 1, x: 0, z: 0 };
   const ahead: LanePoint = { tx: 0, tz: 1, x: 0, z: 0 };
-  const matrix = new Matrix4();
-  const quaternion = new Quaternion();
-  const euler = new Euler(0, 0, 0, "YXZ");
-  const position = new Vector3();
-  const unit = new Vector3(1, 1, 1);
-  const blobScale = new Vector3(1, 1, 1);
   const neighbour: Neighbour = { lat: 0, s: 0 };
   let grid: CircleGrid = buildCircleGrid([]);
   let nextId = 1;
@@ -818,10 +834,17 @@ export const createTrafficSim = (
   let lastFocus = { playing: false, x: 0, z: 0 };
 
   const sim: TrafficSim = {
-    bodies: [],
     bubbleVersion: 0,
     bubbles,
-    crowd: crowd.peds,
+    disableSignals: (ids) => {
+      for (const id of ids) {
+        const junction = net.junctions[id];
+
+        if (junction) {
+          junction.signal = false;
+        }
+      }
+    },
     dispose: () => {
       for (const [key, id] of engineKeys) {
         setLoop(id, { volume: 0 }, key);
@@ -851,6 +874,7 @@ export const createTrafficSim = (
       // replaced below
     },
     vehicles,
+    writeAgents: () => 0,
   };
 
   const log = (event: TrafficEvent) => {
@@ -896,7 +920,7 @@ export const createTrafficSim = (
 
   const widthOf = (kind: DriverKind) => kindWidth.get(kind) ?? 0;
 
-  const templateFor = (kind: DriverKind): Template | null => {
+  const templateFor = (kind: DriverKind): TemplateInfo | null => {
     const options = (set.byKind.get(kind) ?? []).filter(
       (t) => (live.get(t) ?? 0) < t.capacity
     );
@@ -2603,46 +2627,6 @@ export const createTrafficSim = (
     veh.pitch += veh.pitchVel * dt;
   };
 
-  const writeInstance = (
-    template: Template,
-    at: { x: number; y: number; z: number; yaw: number },
-    pitch: number,
-    roll: number,
-    spin: number,
-    gait: number
-  ) => {
-    const slot = template.count;
-
-    if (slot >= template.capacity) {
-      return;
-    }
-
-    template.count += 1;
-    euler.set(pitch, at.yaw, roll, "YXZ");
-    quaternion.setFromEuler(euler);
-    position.set(at.x, at.y, at.z);
-    matrix.compose(position, quaternion, unit);
-    matrix.toArray(template.matrices.array, slot * 16);
-    const { blobs } = set;
-
-    if (blobs.count < blobs.capacity) {
-      euler.set(0, at.yaw, 0, "YXZ");
-      quaternion.setFromEuler(euler);
-      position.set(at.x, at.y + BLOB_LIFT, at.z);
-      blobScale.set(
-        template.width * 1.15 + 0.2,
-        1,
-        template.length * 1.05 + 0.3
-      );
-      matrix.compose(position, quaternion, blobScale);
-      matrix.toArray(blobs.mesh.instanceMatrix.array, blobs.count * 16);
-      blobs.count += 1;
-    }
-
-    template.anim.array[slot * 2] = spin % 1000;
-    template.anim.array[slot * 2 + 1] = gait;
-  };
-
   // ---- audio: engine loops on the nearest few ----
   const updateEngines = (focus: FocusInput) => {
     const wanted = new Set<string>();
@@ -2789,69 +2773,77 @@ export const createTrafficSim = (
     }
   };
 
-  const bodyPool: TrafficBody[] = [];
-
-  const addBody = (
-    at: { x: number; z: number; yaw: number },
-    halfLength: number,
-    halfWidth: number
-  ) => {
-    const index = sim.bodies.length;
-
-    const body = bodyPool[index] ?? {
-      dirX: 0,
-      dirZ: 1,
-      halfLength: 0,
-      halfWidth: 0,
-      x: 0,
-      z: 0,
-    };
-
-    bodyPool[index] = body;
-    body.x = at.x;
-    body.z = at.z;
-    body.dirX = Math.sin(at.yaw);
-    body.dirZ = Math.cos(at.yaw);
-    body.halfLength = halfLength;
-    body.halfWidth = halfWidth;
-    sim.bodies.push(body);
+  const record: AgentRecord = {
+    body: false,
+    draw: false,
+    gait: 0,
+    id: 0,
+    pitch: 0,
+    radius: 0,
+    roll: 0,
+    spin: 0,
+    template: 0,
+    x: 0,
+    y: 0,
+    yaw: 0,
+    z: 0,
   };
 
-  const writeInstances = (dt: number, focus: FocusInput) => {
-    for (const template of set.templates) {
-      template.count = 0;
-    }
-
-    set.blobs.count = 0;
-    sim.bodies.length = 0;
+  sim.writeAgents = (out, focus) => {
+    let count = 0;
 
     for (const veh of vehicles) {
-      pose(veh, dt);
-
       const drawRange =
         (isTwoWheeler(veh.kind) ? SMALL_DRAW_RANGE : DRAW_RANGE) * tuning.range;
 
-      if (visible(veh.x, veh.z, focus, drawRange)) {
-        writeInstance(veh.template, veh, veh.pitch, veh.roll, veh.spin, 0);
+      record.id = veh.id;
+      record.template = veh.template.index;
+      record.x = veh.x;
+      record.y = veh.y;
+      record.z = veh.z;
+      record.yaw = veh.yaw;
+      record.pitch = veh.pitch;
+      record.roll = veh.roll;
+      record.spin = veh.spin;
+      record.gait = 0;
+      record.draw = visible(veh.x, veh.z, focus, drawRange);
+      record.body = nearPlayer(veh.x, veh.z, focus, BODY_RANGE);
+      record.radius = 0;
+
+      if (!writeAgent(out, count, record)) {
+        return count;
       }
 
-      if (nearPlayer(veh.x, veh.z, focus, BODY_RANGE)) {
-        addBody(veh, veh.length / 2, veh.template.width / 2);
-      }
+      count += 1;
     }
 
     for (const ped of crowd.peds) {
-      if (
+      // Pedestrian ids are negative so they never collide with vehicle ids.
+      record.id = -ped.id;
+      record.template = ped.template.index;
+      record.x = ped.x;
+      record.y = ped.y;
+      record.z = ped.z;
+      record.yaw = ped.yaw;
+      record.pitch = 0;
+      record.roll = 0;
+      record.spin = 0;
+      record.gait = ped.gait;
+      record.draw =
         visible(ped.x, ped.z, focus, SMALL_DRAW_RANGE * tuning.range) &&
-        !atCamera(ped.x, ped.z, focus)
-      ) {
-        writeInstance(ped.template, ped, 0, 0, 0, ped.gait);
+        !atCamera(ped.x, ped.z, focus);
+      record.body =
+        ped.kind === "cow" && nearPlayer(ped.x, ped.z, focus, BODY_RANGE);
+      record.radius = ped.radius;
+
+      if (!writeAgent(out, count, record)) {
+        return count;
       }
 
-      if (ped.kind === "cow" && nearPlayer(ped.x, ped.z, focus, BODY_RANGE)) {
-        addBody(ped, ped.template.length / 2, ped.template.width / 2);
-      }
+      count += 1;
     }
+
+    return count;
   };
 
   const pedPlace = (focus: FocusInput) => (x: number, z: number) => {
@@ -2911,7 +2903,11 @@ export const createTrafficSim = (
     spawnLocal(focus, dt);
     stepCrowd(dt, focus);
     expireBubbles();
-    writeInstances(dt, focus);
+
+    for (const veh of vehicles) {
+      pose(veh, dt);
+    }
+
     engineTimer -= dt;
 
     if (engineTimer <= 0) {

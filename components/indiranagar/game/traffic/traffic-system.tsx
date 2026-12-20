@@ -2,7 +2,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   Group,
   Mesh,
@@ -13,21 +13,19 @@ import {
 import type { Camera, Object3D } from "three";
 
 import { DEV_HOOKS } from "../../dev-hooks";
-import { clearFraction } from "../../explore-colliders";
-import type { CollisionWorld } from "../../explore-colliders";
 import { getGraphics, useGraphics } from "../../graphics/graphics-settings";
 import { applyMapStyle } from "../../toon-materials";
 import { useGameContext } from "../game-context";
 import { gameStore } from "../game-store";
+import type { TrafficBody } from "../game-store";
 import { hideStaticTraffic } from "./hide-static-traffic";
-import { requestLanes } from "./lanes";
-import type { LaneNet } from "./lanes";
 import type { Circle } from "./network";
+import { signalLight } from "./signal-phase";
 import { linkSignals } from "./signals";
 import type { SignalLamps } from "./signals";
-import { createTrafficSim, setTrafficTuning } from "./sim";
 import type { Bubble, DriverKind, TrafficEvent, TrafficStats } from "./sim";
 import { SpeechBubble } from "./speech-bubble";
+import { templateInfos } from "./template-info";
 import {
   buildTemplates,
   flushTemplates,
@@ -35,12 +33,26 @@ import {
   VEHICLES_URL,
 } from "./templates";
 import type { TemplateSet } from "./templates";
+import { createTrafficClient } from "./traffic-client";
+import type { TrafficClient } from "./traffic-client";
+import type {
+  LaneSummary,
+  PedestrianDebug,
+  StepFocus,
+  StepSettings,
+  VehicleDebug,
+} from "./traffic-protocol";
 
 // In-canvas traffic: autos, cars, two-wheelers and BMTC buses on every road of
 // the map (lanes.json), walkers, stray dogs and a cow on the footpaths. Reads
 // gameStore.player to brake / honk / shout (audio-bus) and writes
 // gameStore.traffic. Mounted in both Map and Explore; in Map the whole
 // district fills with traffic, in Explore it spawns around the player.
+//
+// The simulation runs in a Web Worker (traffic.worker.ts) at a fixed tick;
+// this component only posts the player / camera pose each tick and, every
+// frame, interpolates the last two snapshots into the instance buffers
+// (traffic-client.ts).
 
 const DRACO_DECODER_PATH = "/draco/";
 
@@ -53,7 +65,8 @@ const EXPLORE_TARGET = 130;
 /**
  * Map: how many vehicles to simulate depends on how big a car is on screen
  * (pixels). At the default overview a car is a speck, so only a light
- * sprinkle runs, stepped every third frame; zoomed in, the full count.
+ * sprinkle runs, stepped at a lower rate (`every` 60 fps frames per tick);
+ * zoomed in, the full count.
  */
 const MAP_TIERS = [
   { every: 3, minPixels: 0, target: 40 },
@@ -66,10 +79,10 @@ const PED_TARGET = { cow: 2, dog: 6, walker: 38 } as const;
 const CAR_LENGTH = 4.2;
 const MAP_TIER_EVERY = 0.5;
 
-/** Occlusion rays for spawning out of sight, per frame at most. */
-const OCCLUSION_BUDGET = 12;
-const OCCLUSION_STEP = 2;
-const OCCLUSION_TARGET_Y = 1.4;
+/** Simulation tick (worker), seconds; frames in between are interpolated. */
+const TICK_SECONDS = 1 / 30;
+const MAP_FRAME_SECONDS = 1 / 60;
+const TIMING_SMOOTHING = 0.05;
 
 /** Rescans for newly loaded static traffic / signal props, seconds. */
 const HIDE_EVERY = 3;
@@ -115,27 +128,6 @@ const mapTier = (pixels: number): MapTier => {
   return tier;
 };
 
-/** Line of sight from the camera to a ground point, blocked by buildings? */
-const makeOccluder = (
-  world: CollisionWorld,
-  camera: Camera,
-  budget: { left: number }
-) => {
-  const target = { x: 0, y: OCCLUSION_TARGET_Y, z: 0 };
-
-  return (x: number, z: number) => {
-    if (budget.left <= 0) {
-      return false;
-    }
-
-    budget.left -= 1;
-    target.x = x;
-    target.z = z;
-
-    return clearFraction(world, camera.position, target, OCCLUSION_STEP) < 1;
-  };
-};
-
 interface TrafficDebug {
   state: () => TrafficStats & {
     bubbleText: string[];
@@ -146,38 +138,17 @@ interface TrafficDebug {
     carPixels: number;
     /** Solid bodies handed to the player this frame. */
     bodies: number;
-    /** Smoothed CPU cost of the simulation + instance upload, ms per frame. */
+    /** Smoothed main-thread cost of traffic (step post, interpolation, upload), ms per frame. */
     simMs: number;
+    /** Smoothed worker cost of one simulation tick, ms. */
+    workerMs: number;
   };
-  events: () => TrafficEvent[];
+  /** From the worker: resolves with the event log as of the next message. */
+  events: () => Promise<TrafficEvent[]>;
   /** Oriented boxes the player collides with (near the player only). */
-  bodies: () => {
-    x: number;
-    z: number;
-    dirX: number;
-    dirZ: number;
-    halfLength: number;
-    halfWidth: number;
-  }[];
-  pedestrians: () => { kind: string; x: number; z: number; yaw: number }[];
-  vehicles: () => {
-    id: number;
-    kind: DriverKind;
-    x: number;
-    z: number;
-    v: number;
-    yaw: number;
-    lane: number;
-    blocked: number;
-    playerGap: number;
-    lat: number;
-    s: number;
-    halfWidth: number;
-    length: number;
-    width: number;
-    committed: boolean;
-    limit: string;
-  }[];
+  bodies: () => TrafficBody[];
+  pedestrians: () => Promise<PedestrianDebug[]>;
+  vehicles: () => Promise<VehicleDebug[]>;
   signals: () => {
     junction: number;
     group: number;
@@ -187,7 +158,7 @@ interface TrafficDebug {
   }[];
   /** Kerb-parked vehicles the traffic avoids, as circles. */
   parked: () => Circle[];
-  spawnToward: (distance: number, kind?: DriverKind) => number;
+  spawnToward: (distance: number, kind?: DriverKind) => Promise<number>;
   setTarget: (count: number, pedestrians?: boolean) => void;
 }
 
@@ -239,12 +210,21 @@ const restyle = (set: TemplateSet, style: Style) => {
 /** Last light shown per junction approach (for the test hook). */
 const lastLights = new Map<string, string>();
 
-const TrafficWorld = ({ net }: { net: LaneNet }) => {
-  const { playing, world } = useGameContext();
+/** Junctions with a signal flag set (to tell which linkSignals turned off). */
+const signalledJunctions = (summary: LaneSummary) =>
+  summary.junctions.flatMap((junction) => (junction?.signal ? [junction] : []));
+
+interface TrafficWorldProps {
+  client: TrafficClient;
+  summary: LaneSummary;
+}
+
+const TrafficWorld = ({ client, summary }: TrafficWorldProps) => {
+  const { playing } = useGameContext();
   const { scene: vehicleScene } = useGLTF(VEHICLES_URL, DRACO_DECODER_PATH);
   const scene = useThree((state) => state.scene);
-  const [set] = useState(() => buildTemplates(vehicleScene));
-  const [sim] = useState(() => createTrafficSim(net, set));
+  const camera = useThree((state) => state.camera);
+  const [set] = useState<TemplateSet>(() => buildTemplates(vehicleScene));
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const seenBubbles = useRef(0);
   const timers = useRef({ hide: 0, signalAttempts: 0, style: 0 });
@@ -255,27 +235,39 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
   const lampsRef = useRef<SignalLamps | null>(null);
   const style = useRef<Style | null>(null);
   const timing = useRef(0);
-  const camera = useThree((state) => state.camera);
-  const [budget] = useState(() => ({ left: 0 }));
+  const lod = useRef({ acc: 0, every: 1, pixels: 0, timer: 0 });
 
-  const occluded = useMemo(
-    () => (world ? makeOccluder(world, camera, budget) : undefined),
-    [budget, camera, world]
-  );
+  // Sent with every step (posting copies them, so mutating later is safe).
+  const [settings] = useState<StepSettings>(() => ({
+    density: 1,
+    pedTarget: { ...PED_TARGET },
+    range: 1,
+    target: EXPLORE_TARGET,
+  }));
 
-  const lod = useRef({ acc: 0, every: 1, frame: 0, pixels: 0, timer: 0 });
-
-  useEffect(() => () => sim.dispose(), [sim]);
+  const [focus] = useState<StepFocus>(() => ({
+    camera: { x: 0, y: 0, z: 0 },
+    forwardX: 0,
+    forwardZ: -1,
+    listener: { x: 0, y: 0, z: 0 },
+    playing: false,
+    x: 0,
+    z: 0,
+  }));
 
   useEffect(() => {
-    gameStore.traffic.bodies = sim.bodies;
-    gameStore.crowd = sim.crowd;
+    client.start(templateInfos(set.templates));
+  }, [client, set]);
+
+  useEffect(() => {
+    gameStore.traffic.bodies = client.bodies;
+    gameStore.crowd = client.crowd;
 
     return () => {
       gameStore.traffic.bodies = [];
       gameStore.crowd = [];
     };
-  }, [sim]);
+  }, [client]);
 
   const { profile, range } = useGraphics();
   const density = profile.traffic;
@@ -283,18 +275,19 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
 
   // Graphics settings: how many, and how far out they live.
   useEffect(() => {
-    setTrafficTuning(trafficRange, density);
-    sim.pedTarget = {
+    settings.range = trafficRange;
+    settings.density = density;
+    settings.pedTarget = {
       cow: Math.round(PED_TARGET.cow * density),
       dog: Math.round(PED_TARGET.dog * density),
       walker: Math.round(PED_TARGET.walker * density),
     };
-    sim.target = Math.round(
+    settings.target = Math.round(
       (playing ? EXPLORE_TARGET : MAP_TIERS[0].target) * density
     );
     lod.current.every = 1;
     lod.current.timer = 0;
-  }, [density, playing, sim, trafficRange]);
+  }, [density, playing, settings, trafficRange]);
 
   useEffect(() => {
     if (!DEV_HOOKS) {
@@ -302,15 +295,15 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
     }
 
     window.__traffic = {
-      bodies: () => sim.bodies.map((body) => ({ ...body })),
-      events: () => [...sim.events],
+      bodies: () => client.bodies.map((body) => ({ ...body })),
+      events: () => client.query({ what: "events" }),
       parked: () => [...parked.current],
-      pedestrians: () => sim.pedestrians(),
+      pedestrians: () => client.query({ what: "pedestrians" }),
       setTarget: (count, pedestrians) => {
-        sim.target = count;
+        settings.target = count;
 
         if (pedestrians !== undefined) {
-          sim.pedTarget = {
+          settings.pedTarget = {
             cow: pedestrians ? 2 : 0,
             dog: pedestrians ? 6 : 0,
             walker: pedestrians ? 38 : 0,
@@ -328,44 +321,94 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
           })
         ),
       spawnToward: (distance, kind) =>
-        sim.spawnToward(gameStore.player.x, gameStore.player.z, distance, kind),
+        client.query({
+          distance,
+          kind,
+          what: "spawnToward",
+          x: gameStore.player.x,
+          z: gameStore.player.z,
+        }),
       state: () => ({
-        ...sim.stats(),
-        bodies: sim.bodies.length,
-        bubbleText: sim.bubbles.map((b) => b.kannada),
+        ...client.stats,
+        bodies: client.bodies.length,
+        bubbleText: client.bubbles.map((b) => b.kannada),
         carPixels: lod.current.pixels,
         every: lod.current.every,
         simMs: timing.current,
-        target: sim.target,
+        target: settings.target,
+        workerMs: client.workMs,
       }),
-      vehicles: () =>
-        sim.vehicles.map((v) => ({
-          blocked: v.blocked,
-          committed: v.committed,
-          halfWidth: v.halfWidth,
-          id: v.id,
-          kind: v.kind,
-          lane: v.lane.id,
-          lat: v.lat,
-          length: v.template.length,
-          limit: v.limit,
-          playerGap: v.playerGap,
-          s: v.s,
-          v: v.v,
-          width: v.template.width,
-          x: v.x,
-          yaw: v.yaw,
-          z: v.z,
-        })),
+      vehicles: () => client.query({ what: "vehicles" }),
     };
 
     return () => {
       window.__traffic = undefined;
     };
-  }, [sim]);
+  }, [client, settings]);
+
+  /** Posts the next simulation step when one is due and none is in flight. */
+  const stepWorker = (time: number) => {
+    const l = lod.current;
+
+    const tick = playing
+      ? TICK_SECONDS
+      : Math.max(TICK_SECONDS, l.every * MAP_FRAME_SECONDS);
+
+    if (l.acc < tick || client.busy()) {
+      return;
+    }
+
+    const { player, listener } = gameStore;
+    const flat = Math.hypot(listener.fx, listener.fz) || 1;
+    focus.playing = playing;
+    focus.x = player.x;
+    focus.z = player.z;
+    focus.forwardX = listener.fx / flat;
+    focus.forwardZ = listener.fz / flat;
+    focus.listener.x = listener.x;
+    focus.listener.y = listener.y;
+    focus.listener.z = listener.z;
+    focus.camera.x = camera.position.x;
+    focus.camera.y = camera.position.y;
+    focus.camera.z = camera.position.z;
+    client.step(l.acc, time, focus, settings);
+    l.acc = 0;
+  };
+
+  /** Re-scans for static traffic props to hide and signal props to link. */
+  const scanScene = () => {
+    const t = timers.current;
+    const scan = hideStaticTraffic(scene, summary.roads);
+
+    if (scan.parked.length > 0) {
+      parked.current = [...parked.current, ...scan.parked];
+      client.setObstacles(parked.current);
+    }
+
+    if (lampsRef.current || t.signalAttempts >= SIGNAL_ATTEMPTS) {
+      return;
+    }
+
+    t.signalAttempts += 1;
+    const before = signalledJunctions(summary);
+
+    const linked = linkSignals(scene, {
+      junctions: summary.junctions,
+      lanes: summary.signalLanes,
+    });
+
+    if (linked) {
+      lampsRef.current = linked;
+      lampGroup.add(linked.mesh);
+      // Junctions without a visible signal prop now run unsignalled.
+      const off = before.filter((junction) => !junction.signal);
+      client.disableSignals(off.map(({ id }) => id));
+    }
+  };
 
   useFrame(({ clock, size }, delta) => {
-    const { player, listener, traffic } = gameStore;
+    const started = performance.now();
+    const { player, traffic } = gameStore;
     const l = lod.current;
 
     if (!playing) {
@@ -377,38 +420,24 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
         l.pixels = carPixels(camera, size.height);
         const tier = mapTier(l.pixels);
         l.every = tier.every;
-        sim.target = Math.round(tier.target * getGraphics().profile.traffic);
+        settings.target = Math.round(
+          tier.target * getGraphics().profile.traffic
+        );
       }
     }
 
-    l.frame += 1;
     l.acc += delta;
+    stepWorker(clock.elapsedTime);
+    const shownAt = client.render(set, clock.elapsedTime);
+    flushTemplates(set);
+    const spent = performance.now() - started;
+    timing.current += (spent - timing.current) * TIMING_SMOOTHING;
 
-    if (l.frame % l.every === 0) {
-      const started = performance.now();
-      const flat = Math.hypot(listener.fx, listener.fz) || 1;
-      budget.left = OCCLUSION_BUDGET;
-      sim.update(l.acc, clock.elapsedTime, {
-        forwardX: listener.fx / flat,
-        forwardZ: listener.fz / flat,
-        listener,
-        occluded: playing ? occluded : undefined,
-        playing,
-        x: player.x,
-        z: player.z,
-      });
-      l.acc = 0;
-      flushTemplates(set);
-      // Averaged per rendered frame, so skipped frames count as free.
-      const spent = (performance.now() - started) / l.every;
-      timing.current += (spent - timing.current) * 0.05;
-    }
-
-    traffic.count = sim.vehicles.length;
+    traffic.count = client.vehicles.length;
     let nearest = Number.POSITIVE_INFINITY;
 
     if (playing) {
-      for (const veh of sim.vehicles) {
+      for (const veh of client.vehicles) {
         const d = Math.hypot(veh.x - player.x, veh.z - player.z);
 
         if (d < nearest) {
@@ -419,9 +448,9 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
 
     traffic.nearestDistance = nearest;
 
-    if (sim.bubbleVersion !== seenBubbles.current) {
-      seenBubbles.current = sim.bubbleVersion;
-      setBubbles(playing ? [...sim.bubbles] : []);
+    if (client.bubbleVersion !== seenBubbles.current) {
+      seenBubbles.current = client.bubbleVersion;
+      setBubbles(playing ? [...client.bubbles] : []);
     }
 
     const t = timers.current;
@@ -441,26 +470,13 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
 
     if (t.hide <= 0) {
       t.hide = HIDE_EVERY;
-      const scan = hideStaticTraffic(scene, net.roads);
-
-      if (scan.parked.length > 0) {
-        parked.current = [...parked.current, ...scan.parked];
-        sim.setObstacles(parked.current);
-      }
-
-      if (!lampsRef.current && t.signalAttempts < SIGNAL_ATTEMPTS) {
-        t.signalAttempts += 1;
-        const linked = linkSignals(scene, net);
-
-        if (linked) {
-          lampsRef.current = linked;
-          lampGroup.add(linked.mesh);
-        }
-      }
+      scanScene();
     }
 
+    // Lights follow the time the drawn traffic is at, so a queue starts
+    // moving the moment its light is seen to turn green.
     lampsRef.current?.update((junction, group) => {
-      const light = sim.signalState(junction, group, clock.elapsedTime);
+      const light = signalLight(junction, group, shownAt);
       lastLights.set(`${junction}:${group}`, light);
 
       return light;
@@ -472,22 +488,34 @@ const TrafficWorld = ({ net }: { net: LaneNet }) => {
       <primitive object={set.group} />
       <primitive object={lampGroup} />
       {bubbles.map((bubble) => (
-        <SpeechBubble bubble={bubble} key={bubble.key} sim={sim} />
+        <SpeechBubble
+          bubble={bubble}
+          key={bubble.key}
+          vehicles={client.vehicles}
+        />
       ))}
     </>
   );
 };
 
+interface TrafficReady {
+  client: TrafficClient;
+  summary: LaneSummary;
+}
+
 export const TrafficSystem = () => {
-  const [net, setNet] = useState<LaneNet | null>(null);
+  const [ready, setReady] = useState<TrafficReady | null>(null);
+
+  // The worker fetches and parses lanes.json while the vehicle GLB loads.
   useEffect(() => {
+    const client = createTrafficClient();
     let alive = true;
 
     const load = async () => {
-      const loaded = await requestLanes();
+      const summary = await client.lanes;
 
-      if (alive) {
-        setNet(loaded);
+      if (alive && summary && summary.spawnable > 0) {
+        setReady({ client, summary });
       }
     };
 
@@ -495,12 +523,13 @@ export const TrafficSystem = () => {
 
     return () => {
       alive = false;
+      client.dispose();
     };
   }, []);
 
-  return net && net.spawnable.length > 0 ? (
+  return ready ? (
     <Suspense fallback={null}>
-      <TrafficWorld net={net} />
+      <TrafficWorld client={ready.client} summary={ready.summary} />
     </Suspense>
   ) : null;
 };
