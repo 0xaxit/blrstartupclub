@@ -82,7 +82,7 @@ const LICENCE_ORDER: LicenceId[] = [
   "odbl-1.0",
   "cc0-1.0",
   "trademark",
-  "unresolved",
+  "game-use",
 ];
 
 const LicenceSummary = ({ assets }: { assets: AssetEntry[] }) => (
@@ -188,8 +188,8 @@ const AssetsPage = async () => {
             CC BY 4.0
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
-          . The street plan was traced from OpenStreetMap, so map-derived files
-          also need{" "}
+          . The street plan was drawn with OpenStreetMap as the reference, so
+          the map models and data built from it also need the credit{" "}
           <a
             className={link}
             href={OSM_COPYRIGHT_URL}
@@ -200,8 +200,8 @@ const AssetsPage = async () => {
             <span className="sr-only"> (opens in a new tab)</span>
           </a>{" "}
           (ODbL 1.0). Brand names and logos are trademarks of their owners and
-          are not licensed by this project; some files still have an unresolved
-          licence. Each file below shows its own terms.
+          are not licensed by this project, and the audio clips are provided for
+          use with this game only. Each file below shows its own terms.
         </p>
         <LicenceSummary assets={assets} />
         <figure className="bg-chip rounded-2xl px-4 py-3 shadow-sm">

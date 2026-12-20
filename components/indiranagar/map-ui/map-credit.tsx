@@ -6,7 +6,7 @@ const linkClass =
   "hover:text-foreground focus-visible:ring-ochre rounded-sm underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none";
 
 /**
- * Map data credit (ODbL: the street plan was traced from OpenStreetMap) and
+ * Map data credit (ODbL: the street plan was drawn from OpenStreetMap) and
  * the link to /assets. A thin strip on the bottom edge, below every HUD
  * control in Map and Explore; open panels may cover it.
  */

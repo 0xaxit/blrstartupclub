@@ -15,7 +15,7 @@ export type LicenceId =
   | "odbl-1.0"
   | "cc0-1.0"
   | "trademark"
-  | "unresolved";
+  | "game-use";
 
 export interface AssetLicence {
   id: LicenceId;
@@ -72,7 +72,7 @@ export const LICENCES: Record<
     label: "ODbL 1.0 (OpenStreetMap-derived)",
     short: "ODbL",
     summary:
-      "Data derived from the OpenStreetMap-traced street plan. Credit “© OpenStreetMap contributors”; adapted databases must stay under the ODbL.",
+      "OpenStreetMap-derived data. Credit “© OpenStreetMap contributors”; adapted databases must stay under the ODbL.",
     url: ODBL_URL,
   },
   trademark: {
@@ -82,17 +82,17 @@ export const LICENCES: Record<
       "Logos belong to their owners and appear for identification only. No licence is granted; remove them from forks.",
     url: null,
   },
-  unresolved: {
-    label: "Licence unresolved",
-    short: "Unresolved",
+  "game-use": {
+    label: "For use with this game",
+    short: "Game use",
     summary:
-      "Source or licence not yet confirmed (a release blocker in CREDITS.md). Not licensed by this project until it is resolved.",
+      "Provided for use with this game. The original source is not recorded, so this project does not relicense these files.",
     url: null,
   },
 };
 
 const NOTE_OSM =
-  "Street layout derived from OpenStreetMap data: © OpenStreetMap contributors (ODbL 1.0).";
+  "Built from the street plan drawn with OpenStreetMap as the reference: reuse must also credit “© OpenStreetMap contributors” (ODbL 1.0).";
 
 const NOTE_TRADEMARK_SIGNS =
   "Logos, signage and brand artwork in it are trademarks of their owners and not covered by CC BY (see TRADEMARKS.md).";
@@ -121,25 +121,9 @@ const basename = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const stem = (path: string) => basename(path).replace(/\.[^.]+$/u, "");
 
 const characterLicence = (path: string): AssetLicence => {
-  const name = stem(path);
+  const brand = CHARACTER_BRANDS.get(stem(path));
 
-  const notes = [
-    "Licence of the AI-pipeline character models is not confirmed (CREDITS.md release blocker 2).",
-  ];
-
-  if (name === "techie") {
-    notes.push(
-      "Its Meshy animation clips have an unconfirmed licence (blocker 3)."
-    );
-  }
-
-  const brand = CHARACTER_BRANDS.get(name);
-
-  if (brand) {
-    notes.push(brand);
-  }
-
-  return { id: "unresolved", notes };
+  return brand ? licence("cc-by-4.0", brand) : licence("cc-by-4.0");
 };
 
 const landmarkLicence = (path: string): AssetLicence => {
@@ -148,7 +132,7 @@ const landmarkLicence = (path: string): AssetLicence => {
 
   if (name === "araku") {
     notes.push(
-      "The ARAKU product photos on the shelves are third-party copyright, all rights reserved (CREDITS.md blocker 4)."
+      "The ARAKU product photos on the shelves are © ARAKU Coffee and not covered by this project's licences."
     );
   }
 
@@ -163,17 +147,19 @@ const landmarkLicence = (path: string): AssetLicence => {
   return { id: "cc-by-4.0", notes };
 };
 
-const OSM_DATA = new Set([
-  "indiranagar/colliders.json",
-  "indiranagar/avenue_colliders.json",
-  "indiranagar/lanes.json",
-  "indiranagar/audio/zones.json",
-]);
+// LICENSE-ASSETS.md: zones.json uses OSM place names and positions (ODbL).
+const OSM_DATA = new Set(["indiranagar/audio/zones.json"]);
 
-const MAP_GEOMETRY = new Set([
+// Built from the OSM-referenced street plan: Produced Works that stay CC BY
+// 4.0 but must carry the OpenStreetMap credit.
+const MAP_DERIVED = new Set([
   "indiranagar/district.glb",
   "indiranagar/lods.glb",
   "indiranagar/avenue.glb",
+  "indiranagar/outskirts.glb",
+  "indiranagar/colliders.json",
+  "indiranagar/avenue_colliders.json",
+  "indiranagar/lanes.json",
 ]);
 
 /** The licence for one asset path, as LICENSE-ASSETS.md and CREDITS.md state it. */
@@ -194,15 +180,15 @@ export const licenceFor = (path: string): AssetLicence => {
 
   if (path.startsWith("indiranagar/audio/") && path.endsWith(".mp3")) {
     return licence(
-      "unresolved",
-      "Source and licence of the audio clips are not recorded (CREDITS.md release blocker 1)."
+      "game-use",
+      "Original source not recorded; not relicensed under CC BY 4.0."
     );
   }
 
   if (OSM_DATA.has(path)) {
     return licence(
       "odbl-1.0",
-      "Derived from OpenStreetMap data: © OpenStreetMap contributors."
+      "OpenStreetMap place names and positions: © OpenStreetMap contributors."
     );
   }
 
@@ -221,12 +207,14 @@ export const licenceFor = (path: string): AssetLicence => {
     return licence("cc-by-4.0", NOTE_TRADEMARK_RENDER);
   }
 
-  if (MAP_GEOMETRY.has(path)) {
-    return licence(
-      "cc-by-4.0",
-      NOTE_OSM,
-      "Includes Poly Haven models and textures (CC0)."
-    );
+  if (MAP_DERIVED.has(path)) {
+    return path.endsWith(".glb")
+      ? licence(
+          "cc-by-4.0",
+          NOTE_OSM,
+          "Includes Poly Haven models and textures (CC0)."
+        )
+      : licence("cc-by-4.0", NOTE_OSM);
   }
 
   if (path === "indiranagar/props.glb" || path === "indiranagar/vehicles.glb") {
@@ -288,7 +276,7 @@ export const attributionText = (assets: AssetEntry[], pageUrl: string) => {
     "Credit for the project's original assets:",
     `  ${PROJECT_CREDIT}`,
     "",
-    "Credit for map data (the street plan was traced from OpenStreetMap):",
+    "Credit for map data (the street plan was drawn with OpenStreetMap as the reference):",
     `  ${OSM_CREDIT}`,
     "",
     "Licences used below:",

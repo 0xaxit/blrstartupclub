@@ -94,7 +94,7 @@ const LicenceBadge = ({ asset }: { asset: AssetEntry }) => {
     "cc0-1.0": "bg-licence-open/10 text-licence-open",
     "odbl-1.0": "bg-licence-data/10 text-licence-data",
     trademark: "bg-ochre/15 text-foreground",
-    unresolved: "bg-danger/10 text-danger",
+    "game-use": "bg-foreground/10 text-foreground",
   }[asset.licence.id];
 
   return (
