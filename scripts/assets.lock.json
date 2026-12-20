@@ -392,14 +392,14 @@
       "sha256": "8ba12b9022d7413a881a81bf0cdb4083e15a4e1b1a594a4aad9ab04c2f98ce40"
     },
     {
-      "bytes": 5088448,
+      "bytes": 5017928,
       "path": "indiranagar/avenue.glb",
-      "sha256": "c5994a5ae478f5366dd9655dc80bf3be13670611ae239292ab350c7e3f435ae5"
+      "sha256": "4c12dec35a5691a5d3d5995c0cf24625e27a32dddde82d09e6823be049626631"
     },
     {
-      "bytes": 18155,
+      "bytes": 18067,
       "path": "indiranagar/avenue_colliders.json",
-      "sha256": "74a44e9d13b68c0e93af306d88d9b964084330b6176fcaf60897dee9b45c1369"
+      "sha256": "971527ab9142f7304ce90ba712cd3dc0c0f0020287765701bbb461d3744386f6"
     },
     {
       "bytes": 1139672,
@@ -462,119 +462,124 @@
       "sha256": "73a61fd8def68e36ec8e70a350405e778635b496f83139fa2c54be142ca339ac"
     },
     {
-      "bytes": 97399,
+      "bytes": 99889,
       "path": "indiranagar/colliders.json",
-      "sha256": "617bc5c5ca1e64424071778f2654dfdb1ee349b29c61565aadee8145194c99c3"
+      "sha256": "4ea0f607dc1870472ffb846eaa113d205a184190ae677bc88f489a6e05a5af9b"
     },
     {
-      "bytes": 2855336,
+      "bytes": 2922424,
       "path": "indiranagar/district.glb",
-      "sha256": "d20d7d9c5b99abe9605368bd7759f7c7229d76fbd88669bc01de07769ddf9fab"
+      "sha256": "f2fe8a229acdfab4b4933c32c199b1b19792065d2c5d346801ae34afc4e2a4a2"
     },
     {
-      "bytes": 992836,
+      "bytes": 1003248,
       "path": "indiranagar/landmark-araku.glb",
-      "sha256": "5e8cd88fbf77c08a4cec88abb78341cf86a17558665213f71d6602b35d657053"
+      "sha256": "c7a9f84ef0d15aa24b4a40abd795d353b0f033c7ae4f918d6846161f45dd8f56"
     },
     {
-      "bytes": 472168,
+      "bytes": 413168,
       "path": "indiranagar/landmark-chumbak.glb",
-      "sha256": "aeabc3af1992f009fee49f68e133ef0cafe9700f610fa88e9a95dea864e2e3e9"
+      "sha256": "9ecdefad91941f551a4405b49feb600ec356d6c241d0b94d4d6f479f7ec74a5a"
     },
     {
-      "bytes": 703796,
+      "bytes": 974076,
       "path": "indiranagar/landmark-devfolio.glb",
-      "sha256": "10e7cbdbf75be69838737b99cb04564d2355cb733fdfb73ff869d6665ee43cca"
+      "sha256": "5eb648994db1a393e4f7840167597b42359f7312cdeede6294e82be97de24836"
     },
     {
-      "bytes": 424716,
+      "bytes": 712452,
       "path": "indiranagar/landmark-kinara.glb",
-      "sha256": "f818dc1e4b7133c383311c82ef129467d37cb655b2a344355232c146c501d8d5"
+      "sha256": "8418bc9289a7807ff91ce69bff1057c79bf502eda62e44498d77d0ec77683b95"
     },
     {
-      "bytes": 542736,
+      "bytes": 596492,
       "path": "indiranagar/landmark-mokobara.glb",
-      "sha256": "264be1408c8003fb418b43e2d55504202699ddefeffec8a762cd24e908df24c9"
+      "sha256": "be8f4b51f2bd2b174da8332ec1ea73e632aaf31bee7b778ad9c1e24005ec2220"
     },
     {
-      "bytes": 710240,
+      "bytes": 699968,
       "path": "indiranagar/landmark-mtr.glb",
-      "sha256": "1f738f24191faa165f4125653cb39b9ac88aff158e250dc2653dad1aafb10827"
+      "sha256": "489786e33893a6bf1e14ff58ab65ff4155ee0ecf77e2905157e8a8a9c099bd65"
     },
     {
-      "bytes": 765192,
+      "bytes": 1259316,
       "path": "indiranagar/landmark-paperandpie.glb",
-      "sha256": "f986105dec2d4f71a5401d2db9b1cb71e55227ea012c5e735267ce06374816aa"
+      "sha256": "1e8ffeb8f47c9da0965bd04696c03b5aa8995464eaff906b97a715e84addbb62"
     },
     {
-      "bytes": 100124,
+      "bytes": 129740,
       "path": "indiranagar/landmark-pixxel.glb",
-      "sha256": "4156b53a149358893df58f2719f536a969646e8085ec8026e860a4216408018f"
+      "sha256": "5315b28e941043a0acbbf720a8ebeee1b7868539a075cc479504f1efd1b5485b"
     },
     {
-      "bytes": 715672,
+      "bytes": 813720,
       "path": "indiranagar/landmark-postman.glb",
-      "sha256": "cbb8dea6646d36917f336debd4952d5aeb733422842c64e86591149059b0aa14"
+      "sha256": "eb0be60d5f4befd980e8bd0e808e41a614d223ba82dd904a696661bd5c57ad8f"
     },
     {
-      "bytes": 2007596,
+      "bytes": 1309552,
       "path": "indiranagar/landmark-rameshwaram.glb",
-      "sha256": "13cef2c172ec51ac6dc48ef7cc00f34edc2efb7c49d06d7584039535064cea07"
+      "sha256": "87ac7a78a0475013f698df00525cefc450219207ad74b19cbdf460e1022128ae"
     },
     {
-      "bytes": 1206428,
+      "bytes": 1303208,
       "path": "indiranagar/landmark-toit.glb",
-      "sha256": "c15cccd2d2a25ba38135f94d5c46ffbb6b19a019ac8df312cd0ec85f41aa05fb"
+      "sha256": "7714539aa5fc48f65fa1083f19e4049edc0072b5360bd18125b6c87b9757540b"
     },
     {
-      "bytes": 1784203,
+      "bytes": 1074194,
       "path": "indiranagar/lanes.json",
-      "sha256": "991e6f3a82654a6c7a543b07c88848640882826fec7c7f50fffbf007bb5e5b46"
+      "sha256": "1d6df02d76261860d81d427a89da791798f6e18af5f1d38d90df7ca20dd02618"
     },
     {
-      "bytes": 1647516,
+      "bytes": 1811416,
       "path": "indiranagar/lods.glb",
-      "sha256": "0a7eb22c381c815f31d5593be75c3f1203224f7e99bcc263406b2dc79aed41ff"
+      "sha256": "80b3c08e8af3fbbfeffb196d3007fc2adce68642a7a12ee6029276037fa84472"
     },
     {
-      "bytes": 7526,
+      "bytes": 7770,
       "path": "indiranagar/manifest.json",
-      "sha256": "83a5239d9beee637ddc9f1115b4fcd4fafe2ecc4359f33663be655be80225661"
+      "sha256": "e7c2cd8a2cd7cc7f97f09f0ae3d62c6a5ae7f2b557a3ccc68efbdc8262752944"
     },
     {
-      "bytes": 2208476,
+      "bytes": 889328,
+      "path": "indiranagar/outskirts.glb",
+      "sha256": "000754e2153bc86920bc167253528e32ea970fff0d6d404588030e5bfce112e2"
+    },
+    {
+      "bytes": 2670544,
       "path": "indiranagar/props.glb",
-      "sha256": "c3438630a14a6231c0012818fd1f5c9148811dc45a180bb57e7494272f086582"
+      "sha256": "364b35c6ddf43c3cab6ef5c9aeb7474fdaafadde99416106233c587a3cfc8a94"
     },
     {
-      "bytes": 180812,
+      "bytes": 215172,
       "path": "indiranagar/render-chumbak.webp",
-      "sha256": "1de45024af5eab336c1df73806f13e2f02068dd8374a9519b687f279019ecf07"
+      "sha256": "c03a48ef94d395502f45620088c549d20c32abb081398932ae91d2f0478feac5"
     },
     {
-      "bytes": 252968,
+      "bytes": 194600,
       "path": "indiranagar/render-devfolio.webp",
-      "sha256": "d8f7f49375a432e92e1fbdafc5feab3a096c526999eac00778fc49c8a3a9085c"
+      "sha256": "7155fe060c16f041bb7650fad176f8c81e401cb028b41ace12de35c165cefa1d"
     },
     {
-      "bytes": 154626,
+      "bytes": 201936,
       "path": "indiranagar/render-kinara.webp",
-      "sha256": "9c7b11510a23cea21216a20b214bb95b4dc4a807125b0c7fd09ebc2b5f033fa0"
+      "sha256": "b69d57f6ed5c66d95492662f708348a98174901287a34adea5eb6fbe532d171b"
     },
     {
-      "bytes": 127938,
+      "bytes": 191074,
       "path": "indiranagar/render-mokobara.webp",
-      "sha256": "6592c0bfaf52f7c04f485989e191abb2a3d5022321d591a5ffa6683b2d966191"
+      "sha256": "59223b3022d6231377dea15594d62534d99dbd2cb7797aa904639f2ab73e3592"
     },
     {
-      "bytes": 124478,
+      "bytes": 151980,
       "path": "indiranagar/render-pixxel.webp",
-      "sha256": "46d5244bd305464467a7324f5f9c1f04c510d32d68acb3e4b1057fcffe6be880"
+      "sha256": "c1f19342ffcbd3dda88aa5437633eb24f9f82a4121ea32cccd4267115f004a5e"
     },
     {
-      "bytes": 186956,
+      "bytes": 185502,
       "path": "indiranagar/render-postman.webp",
-      "sha256": "7524601e20788400b1360c31eb002085fa1ac8b53218ccc4083f7b5f2c4b180a"
+      "sha256": "b11d9e52609866fffff4e5133196f6c33ad3676b8dd4c6d78ed5a0d6cfb779cd"
     },
     {
       "bytes": 1234848,
@@ -587,5 +592,5 @@
       "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798"
     }
   ],
-  "version": "v1"
+  "version": "v2"
 }
