@@ -197,6 +197,15 @@ export class WebAudioEngine implements AudioEngine {
   private readonly loops = new Map<string, LoopVoice>();
   private readonly pendingLoops = new Map<string, PendingLoop>();
   private readonly lastFile = new Map<string, string>();
+  private readonly prefetched = new Set<string>();
+  private markRunning: (() => void) | null = null;
+
+  // A one-time signal other code awaits; there is no library promise to reuse.
+  // oxlint-disable-next-line promise/avoid-new
+  private readonly runningPromise = new Promise<void>((resolve) => {
+    this.markRunning = resolve;
+  });
+
   private voiceCount = 0;
   private outputVolume = 1;
   private muted = false;
@@ -241,6 +250,7 @@ export class WebAudioEngine implements AudioEngine {
       this.note("unlock", "context", ctx.state);
       await this.loadIndex();
       this.flushPendingLoops();
+      this.markRunning?.();
     }
   }
 
@@ -358,13 +368,36 @@ export class WebAudioEngine implements AudioEngine {
     return results.every(Boolean);
   }
 
-  /** Loads every sound flagged lazy (or not) one after another. */
+  /**
+   * Fetches a sound once, in the background, ahead of its first play (the
+   * director calls this as the listener nears a zone). Repeat calls are free.
+   */
+  prefetch(id: string): void {
+    if (!this.running || this.prefetched.has(id)) {
+      return;
+    }
+
+    this.prefetched.add(id);
+    void this.preload(id);
+  }
+
+  /** Resolves once the context first runs (after a gesture, unmuted). */
+  whenRunning(): Promise<void> {
+    return this.runningPromise;
+  }
+
+  /**
+   * Loads every one-shot flagged lazy (or not) one after another. Loops are
+   * never warmed: each is fetched when it is first asked to play at a
+   * non-zero level within earshot (setLoop), so ambience beds, temple and
+   * metro hums and engine loops arrive by zone proximity.
+   */
   async warm(lazy: boolean, pauseMs = 0, batch = 0): Promise<void> {
     await this.loadIndex();
     const ids: string[] = [];
 
     for (const [id, def] of Object.entries(this.index?.sounds ?? {})) {
-      if (Boolean(def.lazy) === lazy) {
+      if (!def.loop && Boolean(def.lazy) === lazy) {
         ids.push(id);
       }
     }

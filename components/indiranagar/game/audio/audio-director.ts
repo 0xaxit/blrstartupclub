@@ -4,8 +4,10 @@
 // off the shared game state. It only talks to the engine; geometry lives in
 // audio-zones.ts.
 
+import { shoutSoundId } from "../audio-bus";
 import type { SoundPosition } from "../audio-bus";
 import type { GameStore } from "../game-store";
+import { KANNADA_LINES } from "../kannada-lines";
 import type { WebAudioEngine } from "./audio-engine";
 import type { WorldAudioGeometry, ZoneMix } from "./audio-zones";
 import { computeMix, viaductLine } from "./audio-zones";
@@ -46,12 +48,27 @@ const METRO_HEARING = 110;
 const METRO_PASS_SECONDS = 16;
 const FIRST_EVENT_DELAY = 9;
 
-/** Lazy files are warmed a few seconds after unlock; the first crow waits for them. */
+/** Birds are fetched on unlock (prefetchNear); the first crow waits for them. */
 const FIRST_BIRD_DELAY = 14;
 const VENDOR_PASS_SECONDS = 4;
 const VENDOR_PASS_MIN = 30;
 const VENDOR_PASS_MAX = 55;
 const VENDOR_MAX_AVENUE = 0.6;
+
+/** Fetch a zone's one-shots this many times its hearing distance out. */
+const PREFETCH_MARGIN = 1.5;
+const BIRD_GREEN = 0.3;
+
+/** Heard anywhere on foot: fetched once the player is walking. */
+const STREET_SOUNDS: readonly string[] = [
+  ...KANNADA_LINES.map(({ id }) => shoutSoundId(id)),
+  "bus_brake",
+  "tyre_skid",
+  "door_open",
+  "ui_open",
+  "ui_close",
+  "wind_gust",
+];
 
 type EventKind = "bird" | "bell" | "vendor" | "cooker" | "metro" | "honk";
 
@@ -158,6 +175,7 @@ export class AmbienceDirector {
       this.mixClock = MIX_INTERVAL;
       this.mix = computeMix(frame.focus.x, frame.focus.z, this.geo);
       this.applyBeds(this.mix, frame.mapMode);
+      this.prefetchNear(this.mix, frame.mapMode);
     }
 
     if (!engine.running) {
@@ -172,6 +190,51 @@ export class AmbienceDirector {
 
     this.tickFootsteps(dt);
     this.tickWind(dt);
+  }
+
+  // -- proximity loading ---------------------------------------------------
+
+  /**
+   * Lazy one-shots are fetched as the listener nears what plays them, a
+   * little before it is in earshot, instead of all at once after unlock.
+   * (Loops need nothing here: setLoop fetches a bed the first time its zone
+   * asks for it at a non-zero level.)
+   */
+  private prefetchNear(mix: ZoneMix, mapMode: boolean): void {
+    const { engine } = this;
+
+    if (!engine.running) {
+      return;
+    }
+
+    engine.prefetch("bird_crow");
+
+    if (mix.green > BIRD_GREEN) {
+      engine.prefetch("bird_koel");
+      engine.prefetch("bird_myna");
+    }
+
+    if (mix.templeDistance < TEMPLE_HEARING * PREFETCH_MARGIN) {
+      engine.prefetch("temple_bell");
+    }
+
+    if (mix.metroDistance < METRO_HEARING * PREFETCH_MARGIN) {
+      engine.prefetch("metro_pass");
+    }
+
+    if (mapMode) {
+      return;
+    }
+
+    // On foot: the street (shouts, brakes, doors) and side-street calls.
+    for (const id of STREET_SOUNDS) {
+      engine.prefetch(id);
+    }
+
+    if (mix.avenue < VENDOR_MAX_AVENUE) {
+      engine.prefetch("vendor_call");
+      engine.prefetch("cooker_whistle");
+    }
   }
 
   // -- beds ----------------------------------------------------------------

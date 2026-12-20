@@ -3,7 +3,8 @@
 // In-canvas audio: owns the WebAudio engine, registers it through
 // registerAudioEngine (audio-bus.ts), follows the camera as the listener, and
 // runs the AmbienceDirector (beds, zones, footsteps, wind). The context is
-// created and resumed on the first user gesture (browser autoplay rules).
+// created and resumed on the first user gesture with sound on (browser
+// autoplay rules; a muted player loads no audio at all until they unmute).
 // Master volume and mute persist in localStorage (audio-settings.ts); the M
 // key and the on-screen button toggle mute.
 
@@ -31,8 +32,6 @@ import type { AudioLogEntry, ZoneData, ZonePoint } from "./audio-types";
 import { setAudioZoneRange } from "./audio-zones";
 import type { WorldAudioGeometry } from "./audio-zones";
 
-const LAZY_WARM_DELAY_MS = 1500;
-const LAZY_WARM_PAUSE_MS = 80;
 const UI_CLICK_GAP_MS = 80;
 const UI_CLICK_VOLUME = 0.5;
 const GESTURE_EVENTS = ["pointerdown", "keydown", "touchend", "click"] as const;
@@ -123,16 +122,17 @@ export const AudioSystem = () => {
     const unregister = registerAudioEngine(engine);
     let cancelled = false;
 
-    const applySettings = () => {
-      const { muted, volume } = getAudioSettings();
-      engine.setMasterVolume(volume, muted);
-    };
-
-    applySettings();
-    const unsubscribeSettings = subscribeAudioSettings(applySettings);
-
-    let warmTimer: ReturnType<typeof setTimeout> | null = null;
     let warmed = false;
+    // Nothing audio-related loads before a user gesture with sound on: no
+    // AudioContext, no index, no zone file, no mp3. A muted player who never
+    // unmutes downloads none of it.
+    let gestured = false;
+
+    const audible = (): boolean => {
+      const { muted, volume } = getAudioSettings();
+
+      return !muted && volume > 0;
+    };
 
     const unlockAndWarm = async () => {
       await engine.unlock();
@@ -142,23 +142,34 @@ export const AudioSystem = () => {
       }
 
       warmed = true;
-      applySettings();
+      const { muted, volume } = getAudioSettings();
+      engine.setMasterVolume(volume, muted);
+      // Only the small eager one-shots (footsteps, honks, the UI click).
+      // Lazy one-shots and every loop are fetched by the director as the
+      // listener nears the zone that plays them.
       await engine.warm(false, 0, getGraphics().profile.audioBatch);
-
-      if (cancelled) {
-        return;
-      }
-
-      warmTimer = setTimeout(() => {
-        void engine.warm(true, LAZY_WARM_PAUSE_MS);
-      }, LAZY_WARM_DELAY_MS);
     };
 
     const unlock = () => {
-      if (!engine.running) {
+      gestured = true;
+
+      if (!engine.running && audible()) {
         void unlockAndWarm();
       }
     };
+
+    const applySettings = () => {
+      const { muted, volume } = getAudioSettings();
+      engine.setMasterVolume(volume, muted);
+
+      // Unmuting is itself a gesture (the button, or the M key).
+      if (gestured && !engine.running && audible()) {
+        void unlockAndWarm();
+      }
+    };
+
+    applySettings();
+    const unsubscribeSettings = subscribeAudioSettings(applySettings);
 
     for (const name of GESTURE_EVENTS) {
       window.addEventListener(name, unlock, { capture: true, passive: true });
@@ -263,10 +274,6 @@ export const AudioSystem = () => {
     return () => {
       cancelled = true;
 
-      if (warmTimer) {
-        clearTimeout(warmTimer);
-      }
-
       for (const name of GESTURE_EVENTS) {
         window.removeEventListener(name, unlock, { capture: true });
       }
@@ -297,6 +304,19 @@ export const AudioSystem = () => {
     const { avenue } = manifest;
 
     const setup = async () => {
+      const engine = runtime.current?.engine;
+
+      if (!engine) {
+        return;
+      }
+
+      // The zone file is audio data too: fetched only once sound is on.
+      await engine.whenRunning();
+
+      if (cancelled) {
+        return;
+      }
+
       const zones = await loadZones();
       const { current } = runtime;
 
