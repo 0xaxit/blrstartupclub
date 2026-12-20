@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { Vector3 } from "three";
 
+import { DEV_HOOKS } from "../../dev-hooks";
 import { getGraphics } from "../../graphics/graphics-settings";
 import { registerAudioEngine } from "../audio-bus";
 import { useGameContext } from "../game-context";
@@ -236,7 +237,7 @@ export const AudioSystem = () => {
     const root = createRoot(host);
     root.render(<AudioControls />);
 
-    if (process.env.NODE_ENV !== "production") {
+    if (DEV_HOOKS) {
       window.__audio = {
         log: engine.log,
         loops: () => engine.loopLevels(),

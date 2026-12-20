@@ -59,3 +59,6 @@ __pycache__/
 !/public/indiranagar/jobs/
 !/public/indiranagar/logos/
 /public/real/
+
+# Benchmark output (scripts/bench)
+/bench-results/

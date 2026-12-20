@@ -790,7 +790,13 @@ export const IndiranagarScene = ({
   // Base layers all in: landmark downloads start only now, so they do not
   // compete with avenue / lods for bandwidth and the main thread.
   const [layersReady, setLayersReady] = useState(false);
-  const markLayersReady = useCallback(() => setLayersReady(true), []);
+
+  const markLayersReady = useCallback(() => {
+    // User Timing marks: the benchmark (scripts/bench) reads these.
+    performance.mark("blr:layers-ready");
+    setLayersReady(true);
+  }, []);
+
   // The style toggle is a Map control: Explore keeps its own (Ghibli) look.
   const sceneStyle: MapStyle = explore ? "ghibli" : mapStyle;
   const { profile, quality } = useGraphics();
@@ -900,7 +906,12 @@ export const IndiranagarScene = ({
                 url={primaryLayer.url}
               />
             ) : null}
-            <ReadySignal onReady={() => setEagerReady(true)} />
+            <ReadySignal
+              onReady={() => {
+                performance.mark("blr:eager-ready");
+                setEagerReady(true);
+              }}
+            />
           </Suspense>
           {eagerReady ? (
             <StaggeredLayers
