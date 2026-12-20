@@ -30,7 +30,6 @@ export const metadata: Metadata = {
 const ROOT = process.cwd();
 const LOGO_FOLDERS = ["indiranagar/logos", "indiranagar/jobs"];
 const LICENCE_FILES = ["LICENSE-ASSETS.md", "TRADEMARKS.md"];
-const DRAFT_NOTICE = /^>\s*\*\*Draft\b/mu;
 
 const link =
   "underline underline-offset-4 hover:text-foreground focus-visible:ring-ochre rounded-sm focus-visible:ring-2 focus-visible:outline-none";
@@ -131,10 +130,6 @@ const AssetsPage = async () => {
 
   const total = assets.reduce((sum, { bytes }) => sum + bytes, 0);
 
-  const draft = licenceFiles.some(
-    ({ name, text }) => name === "LICENSE-ASSETS.md" && DRAFT_NOTICE.test(text)
-  );
-
   return (
     <main className="bg-background text-foreground mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-8 sm:py-12">
       <header className="flex flex-col gap-3">
@@ -166,16 +161,6 @@ const AssetsPage = async () => {
         <h2 className="text-xl font-black tracking-tight" id="licence-heading">
           Licences and attribution
         </h2>
-        {draft ? (
-          <p
-            className="border-ochre bg-ochre/10 rounded-2xl border-l-4 px-4 py-3 text-sm leading-6"
-            role="note"
-          >
-            <strong>The asset licence is still a draft</strong>, pending
-            confirmation by the maintainers. Until that notice is removed from
-            LICENSE-ASSETS.md, treat the assets as all rights reserved.
-          </p>
-        ) : null}
         <p className="text-muted max-w-3xl text-sm leading-6">
           The project&apos;s original models, textures, renders and data are
           licensed under{" "}
