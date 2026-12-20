@@ -1,0 +1,15 @@
+# Keep CLI deploys to what the app needs (mirrors .gitignore; runtime assets come from R2).
+/node_modules
+/.next
+/.playwright-mcp
+/blender
+/.env*
+!/.env.example
+/public/indiranagar/audio
+/public/indiranagar/characters
+/public/indiranagar/*.glb
+/public/indiranagar/*.json
+/public/indiranagar/*.webp
+/public/real
+**/__pycache__
+**/.DS_Store
