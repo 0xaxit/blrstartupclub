@@ -39,6 +39,19 @@ export interface QualityProfile {
   shadowExplore: number;
   /** Re-render the shadow map every Nth frame (1 = every frame). */
   shadowCadence: number;
+  /**
+   * Post-processing composer. Off (Low): the scene renders straight to the
+   * canvas with the renderer's own tone mapping: no HDR scene buffer, no
+   * full-screen pass, no AA, grade or vignette.
+   */
+  postprocessing: boolean;
+  /** Map view: draw small props (people, two-wheelers) at overview zoom. */
+  mapSmallProps: boolean;
+  /**
+   * Map view: one detail level per instanced source (the one most of its
+   * instances use), so each source is a single draw call.
+   */
+  mapSingleLevel: boolean;
   /** Ambient occlusion pass; null drops it. */
   ao: "performance" | "low" | "medium" | "high" | null;
   /** Run the AO at half resolution (depth-aware upsampled). */
@@ -108,9 +121,13 @@ export const DISTANCE_LABELS: Record<DistanceId, string> = {
 
 // No preset renders under ~0.85 pixels per CSS pixel: the game is CPU and
 // draw-call bound on most machines, so fewer pixels buys little and costs a
-// lot of sharpness. Low saves on passes instead (one resolve pass, no AO, no
-// MSAA, no shadows); Medium adds shadows, half-res AO and ink; High and Ultra
-// keep the full look (MSAA, full AO, Kuwahara, temporal stability).
+// lot of sharpness. Low saves on passes and draw calls instead: no
+// post-processing at all (straight to the canvas, renderer tone mapping), no
+// shadows, fewer traffic bodies and no wind particles, and on the map one
+// draw per instanced prop source with the small props culled at overview
+// zoom (scripts/bench measures each preset). Medium adds shadows, half-res AO
+// and ink; High and Ultra keep the full look (MSAA, full AO, Kuwahara,
+// temporal stability).
 const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
   high: {
     ao: "medium",
@@ -120,8 +137,11 @@ const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
     dpr: [1, 1.75],
     dprFloor: 1,
     ink: true,
+    mapSingleLevel: false,
+    mapSmallProps: true,
     msaa: 4,
     painterly: true,
+    postprocessing: true,
     preloadCharacters: true,
     shadowCadence: 1,
     shadowExplore: 2048,
@@ -142,19 +162,22 @@ const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
     dpr: [0.85, 1],
     dprFloor: 0.85,
     ink: false,
+    mapSingleLevel: true,
+    mapSmallProps: false,
     msaa: 0,
     painterly: false,
+    postprocessing: false,
     preloadCharacters: false,
     shadowCadence: 2,
     shadowExplore: 1024,
     shadowMap: 1024,
     shadows: false,
-    sharpen: 0.3,
+    sharpen: 0,
     temporal: false,
     tiltShift: false,
-    traffic: 0.45,
-    vignette: true,
-    windParticles: 0.3,
+    traffic: 0.3,
+    vignette: false,
+    windParticles: 0,
   },
   medium: {
     ao: "performance",
@@ -164,8 +187,11 @@ const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
     dpr: [1, 1.25],
     dprFloor: 0.85,
     ink: true,
+    mapSingleLevel: false,
+    mapSmallProps: true,
     msaa: 0,
     painterly: false,
+    postprocessing: true,
     preloadCharacters: false,
     shadowCadence: 1,
     shadowExplore: 1024,
@@ -186,8 +212,11 @@ const QUALITY_PROFILES: Record<QualityId, QualityProfile> = {
     dpr: [1.25, 2],
     dprFloor: 1,
     ink: true,
+    mapSingleLevel: false,
+    mapSmallProps: true,
     msaa: 4,
     painterly: true,
+    postprocessing: true,
     preloadCharacters: true,
     shadowCadence: 1,
     shadowExplore: 4096,

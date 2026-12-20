@@ -148,5 +148,6 @@ export const WindSystem = () => {
     }
   });
 
-  return particlesOn ? <WindParticles /> : null;
+  // A zero share (Low) unmounts the particle meshes and their per-frame update.
+  return particlesOn && particleShare > 0 ? <WindParticles /> : null;
 };

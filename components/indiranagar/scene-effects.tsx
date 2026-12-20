@@ -12,7 +12,13 @@ import { ToneMappingMode } from "postprocessing";
 import type { Effect } from "postprocessing";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { MathUtils, Vector2 } from "three";
+import {
+  AgXToneMapping,
+  MathUtils,
+  NeutralToneMapping,
+  NoToneMapping,
+  Vector2,
+} from "three";
 
 import { GhibliGradeEffect } from "./ghibli-grade-effect";
 import type { QualityProfile } from "./graphics/graphics-settings";
@@ -374,45 +380,75 @@ const ToneResolve = ({
     <FinalResolve sharpen={profile.sharpen} tone={tone} />
   );
 
+/**
+ * Low: no composer. The scene renders straight to the canvas and the
+ * renderer tone maps in each material's shader with the same curve the
+ * resolve pass would use, so there is no HDR scene buffer and no full-screen
+ * pass. The grade, AA and vignette go with the composer.
+ */
+const DirectTone = ({
+  tone,
+  exposure = 1,
+}: {
+  tone: ResolveTone;
+  exposure?: number;
+}) => {
+  const gl = useThree((state) => state.gl);
+  useLayoutEffect(() => {
+    gl.toneMapping = tone === "agx" ? AgXToneMapping : NeutralToneMapping;
+    gl.toneMappingExposure = exposure;
+
+    return () => {
+      gl.toneMapping = NoToneMapping;
+      gl.toneMappingExposure = 1;
+    };
+  }, [exposure, gl, tone]);
+
+  return null;
+};
+
 // The realistic Map look (the default): contact AO, then one resolve pass
 // that tone maps with AgX and sharpens (FXAA too on presets without MSAA),
 // then the photographic grade. No tilt-shift or painterly blur: the aerial
 // reads crisp at every zoom, and distance is carried by the fog's haze.
 // The HDR scene buffer stays half-float so the sunlit highlights reach the
 // tone curve unclipped.
-export const RealisticEffects = ({ profile }: { profile: QualityProfile }) => (
-  <EffectComposer multisampling={profile.msaa}>
-    {profile.ao ? (
-      <AmbientOcclusion
-        color={REAL_AO_COLOR}
-        falloff={REAL_AO_DISTANCE_FALLOFF}
-        halfRes={profile.aoHalfRes}
-        intensity={REAL_AO_INTENSITY}
-        quality={profile.ao}
-        radius={REAL_AO_RADIUS}
-        radiusPerDistance={REAL_AO_RADIUS_PER_DISTANCE}
+export const RealisticEffects = ({ profile }: { profile: QualityProfile }) =>
+  profile.postprocessing ? (
+    <EffectComposer multisampling={profile.msaa}>
+      {profile.ao ? (
+        <AmbientOcclusion
+          color={REAL_AO_COLOR}
+          falloff={REAL_AO_DISTANCE_FALLOFF}
+          halfRes={profile.aoHalfRes}
+          intensity={REAL_AO_INTENSITY}
+          quality={profile.ao}
+          radius={REAL_AO_RADIUS}
+          radiusPerDistance={REAL_AO_RADIUS_PER_DISTANCE}
+        />
+      ) : null}
+      <FinalResolve
+        exposure={REAL_EXPOSURE}
+        fxaa={profile.msaa === 0}
+        sharpen={Math.max(profile.sharpen, REAL_SHARPEN)}
+        tone="agx"
       />
-    ) : null}
-    <FinalResolve
-      exposure={REAL_EXPOSURE}
-      fxaa={profile.msaa === 0}
-      sharpen={Math.max(profile.sharpen, REAL_SHARPEN)}
-      tone="agx"
-    />
-    <RealisticGrade />
-    {profile.temporal ? <TemporalStability /> : null}
-    {profile.vignette ? (
-      <Vignette darkness={REAL_VIGNETTE_DARKNESS} offset={VIGNETTE_OFFSET} />
-    ) : null}
-  </EffectComposer>
-);
+      <RealisticGrade />
+      {profile.temporal ? <TemporalStability /> : null}
+      {profile.vignette ? (
+        <Vignette darkness={REAL_VIGNETTE_DARKNESS} offset={VIGNETTE_OFFSET} />
+      ) : null}
+    </EffectComposer>
+  ) : (
+    <DirectTone exposure={REAL_EXPOSURE} tone="agx" />
+  );
 
 // Kuwahara runs first on the linear HDR frame (it samples its input buffer,
 // so it needs its own pass), then the tilt-shift, then a neutral tone curve
 // that keeps hues intact and the Ghibli grade in display space.
 // At eye level (Explore) the Kuwahara and tilt-shift passes are dropped
 // entirely: signage must stay readable and the frame budget goes to 60 fps.
-// On Low this is a single pass after the scene: resolve, grade, vignette.
+// On Low there is no composer at all (DirectTone).
 export const GhibliEffects = ({
   bounds,
   painterly,
@@ -423,28 +459,31 @@ export const GhibliEffects = ({
   painterly: boolean;
   explore: boolean;
   profile: QualityProfile;
-}) => (
-  <EffectComposer multisampling={profile.msaa}>
-    {profile.ao ? (
-      <AmbientOcclusion
-        color={GHIBLI_AO_COLOR}
-        halfRes={profile.aoHalfRes}
-        intensity={GHIBLI_AO_INTENSITY}
-        quality={profile.ao}
-      />
-    ) : null}
-    {painterly && profile.painterly && !explore ? (
-      <PainterlyFilter bounds={bounds} />
-    ) : null}
-    {explore || !profile.tiltShift ? null : (
-      <MiniatureTiltShift bounds={bounds} />
-    )}
-    <ToneResolve profile={profile} tone="neutral" />
-    <GhibliGrade />
-    {profile.ink ? <InkLines bounds={bounds} /> : null}
-    {profile.temporal ? <TemporalStability /> : null}
-    {profile.vignette ? (
-      <Vignette darkness={VIGNETTE_DARKNESS * 0.6} offset={VIGNETTE_OFFSET} />
-    ) : null}
-  </EffectComposer>
-);
+}) =>
+  profile.postprocessing ? (
+    <EffectComposer multisampling={profile.msaa}>
+      {profile.ao ? (
+        <AmbientOcclusion
+          color={GHIBLI_AO_COLOR}
+          halfRes={profile.aoHalfRes}
+          intensity={GHIBLI_AO_INTENSITY}
+          quality={profile.ao}
+        />
+      ) : null}
+      {painterly && profile.painterly && !explore ? (
+        <PainterlyFilter bounds={bounds} />
+      ) : null}
+      {explore || !profile.tiltShift ? null : (
+        <MiniatureTiltShift bounds={bounds} />
+      )}
+      <ToneResolve profile={profile} tone="neutral" />
+      <GhibliGrade />
+      {profile.ink ? <InkLines bounds={bounds} /> : null}
+      {profile.temporal ? <TemporalStability /> : null}
+      {profile.vignette ? (
+        <Vignette darkness={VIGNETTE_DARKNESS * 0.6} offset={VIGNETTE_OFFSET} />
+      ) : null}
+    </EffectComposer>
+  ) : (
+    <DirectTone tone="neutral" />
+  );

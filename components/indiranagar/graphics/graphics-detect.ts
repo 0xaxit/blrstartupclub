@@ -12,8 +12,8 @@ import type { QualityId } from "./graphics-settings";
 // graphics-governor.tsx can then only lower it further: the browser caps
 // frames at the display rate, so frame time cannot prove headroom for more.
 // Low is no longer a low-resolution preset (it renders at about one pixel
-// per CSS pixel with a single post pass), so landing on it costs effects and
-// shadows, not sharpness.
+// per CSS pixel, straight to the canvas with no post pass), so landing on it
+// costs effects and shadows, not sharpness.
 
 const SOFTWARE_RENDERER =
   /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|lavapipe/iu;

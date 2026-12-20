@@ -360,6 +360,10 @@ const thresholdsFor = (source: Source, bias: number): Thresholds => {
   if (explore) {
     const base = source.small ? SMALL_PROP_DISTANCE : HARD_CULL_DISTANCE;
     cull = (base * cullScale) / source.worldScale;
+  } else if (source.small && !getGraphics().profile.mapSmallProps) {
+    // Low: people, two-wheelers and litter are a few pixels from the map
+    // overview; they appear once the camera is down near street level.
+    cull = SMALL_PROP_DISTANCE / source.worldScale;
   }
 
   return { cull, lod };
@@ -444,6 +448,29 @@ const sortInstances = (source: Source, thresholds: Thresholds) => {
   return perLevel;
 };
 
+const dominantLevel = (perLevel: number[]) => {
+  let best = 0;
+
+  for (let level = 1; level < perLevel.length; level += 1) {
+    if (perLevel[level] > perLevel[best]) {
+      best = level;
+    }
+  }
+
+  return best;
+};
+
+const collapseToLevel = (source: Source, level: number) => {
+  const { levels } = source;
+
+  for (let i = 0; i < source.count; i += 1) {
+    if (levels[i] >= 0 && levels[i] !== level) {
+      levels[i] = level;
+      source.wholeDirty = true;
+    }
+  }
+};
+
 const showWhole = (source: Source, whole: InstancedMesh[]) => {
   if (source.usingWhole && !source.wholeDirty) {
     return;
@@ -488,7 +515,19 @@ const updateSource = (source: Source, bias: number) => {
 
   cameraLocal.copy(cameraWorld).applyMatrix4(source.inverseWorld);
   const perLevel = sortInstances(source, thresholdsFor(source, bias));
-  const levelsInUse = perLevel.filter((n) => n > 0).length;
+  let levelsInUse = perLevel.filter((n) => n > 0).length;
+
+  // Low, map view: every instance of a source at the level most of them
+  // use, so each source is one draw call instead of one per cell and level.
+  if (
+    !explore &&
+    source.whole &&
+    levelsInUse > 1 &&
+    getGraphics().profile.mapSingleLevel
+  ) {
+    collapseToLevel(source, dominantLevel(perLevel));
+    levelsInUse = 1;
+  }
 
   // One level everywhere (the overview): one draw for the whole source.
   if (source.whole && levelsInUse <= 1) {
@@ -865,7 +904,8 @@ export const chunkInstancedMeshes = (root: Object3D) => {
   scheduleLodLoad();
 };
 
-// Explore switches on distance culling; the map overview draws everything.
+// Explore switches on distance culling; the map overview draws everything
+// (on Low, all but the small props; see thresholdsFor).
 export const setChunkedInstances = (enabled: boolean) => {
   explore = enabled;
   forceRefresh = true;
