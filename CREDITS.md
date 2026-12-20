@@ -55,13 +55,13 @@ All font files in the repository are used only to render sign and texture images
 | Playfair Display | `blender/signs/frontage/src/PlayfairDisplay.ttf` | SIL OFL 1.1, © The Playfair Display Project Authors |
 | Marcellus | `blender/signs/paperandpie/Marcellus-Regular.ttf` (licence text in `Marcellus-OFL.txt`) | SIL OFL 1.1, © Brian J. Bonislawsky (Astigmatic) |
 | Cinzel Bold and Black | `blender/signs/toit/fonts/Cinzel-*.ttf` | SIL OFL 1.1, © The Cinzel Project Authors |
-| Arvo Bold | `blender/signs/toit/fonts/Arvo-Bold.ttf` | SIL OFL 1.1 as published on Google Fonts, © Anton Koovit. The embedded licence URL points to korkork.com: confirm this copy is the OFL release. |
-| Yellowtail | `blender/signs/mokobara/Yellowtail.woff2` | Apache-2.0 as published on Google Fonts (Astigmatic). The name table was not readable here: confirm the copy's licence. |
+| Arvo Bold | `blender/signs/toit/fonts/Arvo-Bold.ttf` | SIL OFL 1.1, © Anton Koovit (the Google Fonts release; replaced the earlier copy with the `google/fonts` file) |
+| Yellowtail | `blender/signs/mokobara/Yellowtail.woff2` | Apache-2.0, © Brian J. Bonislawsky (Astigmatic); the name table states Apache 2.0 and the Google Fonts release is under `apache/yellowtail` |
 | DejaVu Sans and Serif | System fonts on the build machine, used by several Pillow texture scripts | Bitstream Vera / DejaVu licence (free, redistributable) |
 | Figtree | Referenced by `blender/signs/signs.html` but not in the repository | SIL OFL 1.1 (Google Fonts) |
 | Geist, Geist Mono | Loaded by the web app through `next/font/google` (`app/layout.tsx`) | SIL OFL 1.1, © Vercel |
 
-OFL fonts may be bundled and redistributed with the project as long as each font keeps its copyright notice and licence; add the OFL text next to each font file before release (only Marcellus has one today).
+OFL fonts may be bundled and redistributed with the project as long as each font keeps its copyright notice and licence. Each font folder holds the licence text taken from the [google/fonts](https://github.com/google/fonts) repository: `OFL-<Family>.txt` per OFL family (Marcellus keeps `Marcellus-OFL.txt`) and `LICENSE-2.0.txt` for Yellowtail (Apache-2.0). The copyright line in a licence file is the upstream one and can differ from the one inside an older font file (for example Noto Sans Kannada, whose font says © Google Inc. 2018 and whose upstream licence says © The Noto Project Authors).
 
 ### Photos
 
