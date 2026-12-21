@@ -6,16 +6,11 @@ import Link from "next/link";
 
 import { AssetBrowser } from "@/components/assets/asset-browser";
 import {
-  CC_BY_URL,
-  LICENCES,
-  OSM_COPYRIGHT_URL,
-  OSM_CREDIT,
-  PROJECT_CREDIT,
   categoryFor,
   formatBytes,
   licenceFor,
 } from "@/components/assets/catalog";
-import type { AssetEntry, LicenceId } from "@/components/assets/catalog";
+import type { AssetEntry } from "@/components/assets/catalog";
 import lock from "@/scripts/assets.lock.json";
 
 // Static page: the lock file, the logo folders and the licence texts are read
@@ -84,47 +79,6 @@ const readLicenceFiles = () =>
     }))
   );
 
-const LICENCE_ORDER: LicenceId[] = [
-  "cc-by-4.0",
-  "odbl-1.0",
-  "cc0-1.0",
-  "trademark",
-  "game-use",
-];
-
-const LicenceSummary = ({ assets }: { assets: AssetEntry[] }) => (
-  <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-    {LICENCE_ORDER.map((id) => {
-      const info = LICENCES[id];
-      const files = assets.filter((asset) => asset.licence.id === id);
-
-      return (
-        <li className="bg-chip rounded-2xl px-4 py-3 shadow-sm" key={id}>
-          <p className="flex items-baseline justify-between gap-2 text-sm font-semibold">
-            {info.url ? (
-              <a
-                className={link}
-                href={info.url}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {info.label}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ) : (
-              info.label
-            )}
-            <span className="text-muted font-mono text-xs tabular-nums">
-              {files.length} {files.length === 1 ? "file" : "files"}
-            </span>
-          </p>
-          <p className="text-muted mt-1 text-xs leading-5">{info.summary}</p>
-        </li>
-      );
-    })}
-  </ul>
-);
-
 const AssetsPage = async () => {
   const [logos, licenceFiles] = await Promise.all([
     readLogos(),
@@ -161,52 +115,6 @@ const AssetsPage = async () => {
           ATTRIBUTION.txt for the files in it.
         </p>
       </header>
-
-      <section
-        aria-labelledby="licence-heading"
-        className="flex flex-col gap-4"
-      >
-        <h2 className="text-xl font-black tracking-tight" id="licence-heading">
-          Licences and attribution
-        </h2>
-        <p className="text-muted max-w-3xl text-sm leading-6">
-          The project&apos;s original models, textures, renders and data are
-          licensed under{" "}
-          <a
-            className={link}
-            href={CC_BY_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            CC BY 4.0
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          . The street plan was drawn with OpenStreetMap as the reference, so
-          the map models and data built from it also need the credit{" "}
-          <a
-            className={link}
-            href={OSM_COPYRIGHT_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            © OpenStreetMap contributors
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>{" "}
-          (ODbL 1.0). Brand names and logos are trademarks of their owners and
-          are not licensed by this project, and the audio clips are provided for
-          use with this game only. Each file below shows its own terms.
-        </p>
-        <LicenceSummary assets={assets} />
-        <figure className="bg-chip rounded-2xl px-4 py-3 shadow-sm">
-          <figcaption className="text-muted text-xs font-semibold tracking-widest uppercase">
-            Attribution to copy
-          </figcaption>
-          <blockquote className="mt-2 font-mono text-xs leading-5 select-all">
-            <p>{PROJECT_CREDIT}</p>
-            <p>{OSM_CREDIT}</p>
-          </blockquote>
-        </figure>
-      </section>
 
       <AssetBrowser
         assets={assets}
