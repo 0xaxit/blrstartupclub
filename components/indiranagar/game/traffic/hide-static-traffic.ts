@@ -3,7 +3,8 @@
 // carriageway are collapsed to zero scale; vehicles parked at the kerb stay
 // and are returned as circles so moving traffic and pedestrians avoid them.
 // Node names (three strips the dots from glTF names, so match both forms):
-//   avenue.glb  inst.avenue.dr_{auto_N, car_N, bus, bus_1, bike_rN, scooter_rN}__*, inst.avenue.pv_plates
+//   avenue.glb  inst.avenue.dr_{auto_N, car_N, bus, bus_1, bike_rN, scooter_rN}__*, inst.avenue.pv_plates,
+//               and the buses' boards and livery, inst.avenue.decal_bmtc_{dest,side}[NNN]
 //               (parked, always kept: inst.avenue.dr_pk2w_N__*, inst.avenue.dr_auto_parked__*)
 //   props.glb   inst.props._src_sl.{auto_rickshaw, car.<paint>, bike, scooter, bmtc_bus}__*
 // The integrator can drop the in-road ones from the build instead (see export_vehicles.py).
@@ -16,13 +17,15 @@ import type { RoadLine } from "./lanes";
 import type { Circle } from "./network";
 
 const AVENUE_TRAFFIC =
-  /^inst\.?avenue\.?(?:dr_(?:auto_\d|car_\d|bus(?:_1)?|bike_r\d|scooter_r\d)__|pv_plates)/u;
+  /^inst\.?avenue\.?(?:dr_(?:auto_\d|car_\d|bus(?:_1)?|bike_r\d|scooter_r\d)__|pv_plates|decal_bmtc_(?:dest|side))/u;
 
 const STREET_TRAFFIC =
   /^inst\.?props\.?_src_sl\.?(?:auto_rickshaw|car\.?[a-z]+|bike|scooter|bmtc_bus)__/u;
 
 const PARKED = /^inst\.?avenue\.?dr_(?:pk2w_\d|auto_parked)__/u;
-const PLATES = /pv_plates$/u;
+
+// Plates and bus boards are flat quads: hidden with their vehicle, never an obstacle.
+const PLATES = /pv_plates$|decal_bmtc_/u;
 
 /** Avenue: parked on the shoulder when this close to the kerb (district.py rule). */
 const AVENUE_SHOULDER = 2;
