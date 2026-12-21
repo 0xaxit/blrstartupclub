@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 
 import { assetUrl } from "@/components/indiranagar/asset-url";
 
@@ -13,6 +13,7 @@ import {
   extensionOf,
   fileName,
   formatBytes,
+  titleOf,
 } from "./catalog";
 import type { AssetCategory, AssetEntry } from "./catalog";
 import { buildZip, downloadFile, isAbortError, saveBlob } from "./zip-download";
@@ -28,7 +29,7 @@ const GlbViewer = dynamic(
   {
     loading: () => (
       <p
-        className="text-muted bg-foreground/5 flex h-72 items-center justify-center rounded-2xl text-sm sm:h-96"
+        className="bg-tile flex h-80 items-center justify-center rounded-2xl text-sm text-white/60 sm:h-112"
         role="status"
       >
         Loading 3D viewer…
@@ -48,6 +49,7 @@ const quietButton = `text-foreground hover:bg-chip-hover rounded-full px-3 py-1.
 const PREVIEW_IMAGE = new Set(["webp", "png", "svg", "jpg"]);
 const THUMB_WIDTH = 160;
 const THUMB_HEIGHT = 100;
+const THUMB_SIZE = 432;
 
 type CategoryFilter = AssetCategory | "all";
 
@@ -73,7 +75,7 @@ const matches = (asset: AssetEntry, query: string) => {
   }
 
   const haystack =
-    `${asset.path} ${LICENCES[asset.licence.id].label}`.toLowerCase();
+    `${asset.path} ${titleOf(asset.path)} ${LICENCES[asset.licence.id].label}`.toLowerCase();
 
   return query
     .toLowerCase()
@@ -106,15 +108,7 @@ const LicenceBadge = ({ asset }: { asset: AssetEntry }) => {
   );
 };
 
-const Preview = ({
-  asset,
-  active,
-  onToggleModel,
-}: {
-  asset: AssetEntry;
-  active: boolean;
-  onToggleModel: (path: string) => void;
-}) => {
+const Preview = ({ asset }: { asset: AssetEntry }) => {
   const ext = extensionOf(asset.path);
   const href = hrefFor(asset);
   const name = fileName(asset.path);
@@ -155,38 +149,20 @@ const Preview = ({
     );
   }
 
-  if (ext === "glb") {
-    return (
-      <button
-        aria-expanded={active}
-        className={`bg-chip ring-foreground/10 hover:bg-chip-hover shrink-0 ring-1 ${chipButton}`}
-        onClick={() => onToggleModel(asset.path)}
-        type="button"
-      >
-        {active ? "Close 3D preview" : "Preview in 3D"}
-        <span className="sr-only"> of {name}</span>
-      </button>
-    );
-  }
-
   return null;
 };
 
 const AssetRow = ({
   asset,
   checked,
-  activeModel,
   saving,
   onCheck,
-  onToggleModel,
   onSave,
 }: {
   asset: AssetEntry;
   checked: boolean;
-  activeModel: boolean;
   saving: boolean;
   onCheck: (path: string, checked: boolean) => void;
-  onToggleModel: (path: string) => void;
   onSave: (asset: AssetEntry) => void;
 }) => {
   const id = `asset-${asset.path.replaceAll(/[^a-z\d]+/giu, "-")}`;
@@ -210,11 +186,7 @@ const AssetRow = ({
             </span>
           </label>
         </div>
-        <Preview
-          active={activeModel}
-          asset={asset}
-          onToggleModel={onToggleModel}
-        />
+        <Preview asset={asset} />
         <div className="flex shrink-0 items-center gap-2">
           <LicenceBadge asset={asset} />
           <span className="text-muted w-16 text-right font-mono text-xs tabular-nums">
@@ -247,12 +219,165 @@ const AssetRow = ({
           ))}
         </ul>
       ) : null}
-      {activeModel ? (
-        <div className="mt-3">
-          <GlbViewer key={asset.path} label={name} url={hrefFor(asset)} />
+    </li>
+  );
+};
+
+const ModelCard = ({
+  asset,
+  checked,
+  onCheck,
+  onOpen,
+}: {
+  asset: AssetEntry;
+  checked: boolean;
+  onCheck: (path: string, checked: boolean) => void;
+  onOpen: (asset: AssetEntry) => void;
+}) => {
+  const id = `model-${asset.path.replaceAll(/[^a-z\d]+/giu, "-")}`;
+  const title = titleOf(asset.path);
+
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="relative">
+        <button
+          className={`bg-tile group block aspect-square w-full overflow-hidden rounded-2xl ring-1 ring-white/10 transition hover:ring-white/40 ${focusRing}`}
+          onClick={() => onOpen(asset)}
+          type="button"
+        >
+          {asset.thumb ? (
+            <Image
+              alt=""
+              className="size-full object-contain p-6 transition-transform duration-300 group-hover:scale-105"
+              height={THUMB_SIZE}
+              loading="lazy"
+              src={asset.thumb}
+              unoptimized
+              width={THUMB_SIZE}
+            />
+          ) : (
+            <span className="flex size-full items-center justify-center text-sm text-white/50">
+              No preview
+            </span>
+          )}
+          <span className="sr-only">Open 3D preview of {title}</span>
+        </button>
+        <input
+          aria-label={`Select ${title}`}
+          checked={checked}
+          className="accent-foreground absolute top-3 left-3 size-4 cursor-pointer"
+          id={id}
+          onChange={(event) => onCheck(asset.path, event.target.checked)}
+          type="checkbox"
+        />
+      </div>
+      <p className="flex min-w-0 items-center gap-2 px-1">
+        <span className="truncate text-sm font-medium">{title}</span>
+        <span className="bg-foreground/10 text-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs tabular-nums">
+          {formatBytes(asset.bytes)}
+        </span>
+      </p>
+    </li>
+  );
+};
+
+const ModelDialog = ({
+  asset,
+  saving,
+  onClose,
+  onSave,
+}: {
+  asset: AssetEntry | null;
+  saving: boolean;
+  onClose: () => void;
+  onSave: (asset: AssetEntry) => void;
+}) => {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+
+    if (asset && dialog && !dialog.open) {
+      dialog.showModal();
+    }
+
+    if (!asset && dialog?.open) {
+      dialog.close();
+    }
+  }, [asset]);
+
+  const title = asset ? titleOf(asset.path) : "";
+
+  return (
+    <dialog
+      aria-labelledby="model-dialog-title"
+      className="bg-background text-foreground m-auto w-full max-w-4xl rounded-3xl p-0 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      onClick={(event) => {
+        // A click on the backdrop lands on the dialog element itself.
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+      onClose={onClose}
+      ref={ref}
+    >
+      {asset ? (
+        <div className="flex flex-col gap-4 p-4 sm:p-6">
+          <div className="flex items-start gap-4">
+            <div className="min-w-0 flex-1">
+              <h3
+                className="truncate text-xl font-black tracking-tight"
+                id="model-dialog-title"
+              >
+                {title}
+              </h3>
+              <p className="text-muted truncate font-mono text-xs">
+                {asset.path}
+              </p>
+            </div>
+            <button className={quietButton} onClick={onClose} type="button">
+              Close
+            </button>
+          </div>
+          <GlbViewer key={asset.path} label={title} url={hrefFor(asset)} />
+          <div className="flex flex-wrap items-center gap-3">
+            <LicenceBadge asset={asset} />
+            <span className="text-muted font-mono text-xs tabular-nums">
+              {formatBytes(asset.bytes)}
+            </span>
+            <span className="text-muted text-xs">
+              Drag to orbit, scroll or pinch to zoom.
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <a
+                className={`text-muted hover:text-foreground text-xs font-medium underline underline-offset-4 ${focusRing}`}
+                href={hrefFor(asset)}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Open
+                <span className="sr-only"> {title} in a new tab</span>
+              </a>
+              <button
+                className={solidButton}
+                disabled={saving}
+                onClick={() => onSave(asset)}
+                type="button"
+              >
+                {saving ? "Saving…" : "Download"}
+              </button>
+            </div>
+          </div>
+          {asset.licence.notes.length > 0 ? (
+            <ul className="text-muted flex flex-col gap-0.5 text-xs leading-5">
+              {asset.licence.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : null}
-    </li>
+    </dialog>
   );
 };
 
@@ -368,7 +493,7 @@ export const AssetBrowser = ({
   const deferredQuery = useDeferredValue(query.trim());
   const [filter, setFilter] = useState<CategoryFilter>("all");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [activeModel, setActiveModel] = useState<string | null>(null);
+  const [openModel, setOpenModel] = useState<AssetEntry | null>(null);
   const [savingPath, setSavingPath] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [job, setJob] = useState<ZipJob>({ status: "idle" });
@@ -404,9 +529,6 @@ export const AssetBrowser = ({
       group.map(({ path }) => path),
       checked
     );
-
-  const toggleModel = (path: string) =>
-    setActiveModel((current) => (current === path ? null : path));
 
   const saveOne = async (asset: AssetEntry) => {
     setSavingPath(asset.path);
@@ -604,22 +726,41 @@ export const AssetBrowser = ({
               />
             </span>
           </div>
-          <ul className="flex flex-col gap-2">
-            {items.map((asset) => (
-              <AssetRow
-                activeModel={activeModel === asset.path}
-                asset={asset}
-                checked={selected.has(asset.path)}
-                key={asset.path}
-                onCheck={(path, checked) => setChecked([path], checked)}
-                onSave={saveOne}
-                onToggleModel={toggleModel}
-                saving={savingPath === asset.path}
-              />
-            ))}
-          </ul>
+          {id === "models" ? (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+              {items.map((asset) => (
+                <ModelCard
+                  asset={asset}
+                  checked={selected.has(asset.path)}
+                  key={asset.path}
+                  onCheck={(path, checked) => setChecked([path], checked)}
+                  onOpen={setOpenModel}
+                />
+              ))}
+            </ul>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {items.map((asset) => (
+                <AssetRow
+                  asset={asset}
+                  checked={selected.has(asset.path)}
+                  key={asset.path}
+                  onCheck={(path, checked) => setChecked([path], checked)}
+                  onSave={saveOne}
+                  saving={savingPath === asset.path}
+                />
+              ))}
+            </ul>
+          )}
         </section>
       ))}
+
+      <ModelDialog
+        asset={openModel}
+        onClose={() => setOpenModel(null)}
+        onSave={saveOne}
+        saving={openModel !== null && savingPath === openModel.path}
+      />
     </>
   );
 };

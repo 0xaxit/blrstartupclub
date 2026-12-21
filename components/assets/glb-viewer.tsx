@@ -20,6 +20,10 @@ import { useCompressedGLTF } from "@/components/indiranagar/gltf-loaders";
 // The one 3D preview on /assets. It mounts only after a click and is dropped
 // (with its cached GLB) when the user closes it or opens another one, so the
 // page never holds more than one WebGL context.
+//
+// `still` renders one transparent frame with no controls, for
+// scripts/assets/render-thumbs.mjs: the wrapper gets data-ready once the model
+// is framed.
 
 const MAX_DPR = 1.5;
 const FIT_MARGIN = 1.15;
@@ -118,11 +122,26 @@ const Loading = () => (
   </p>
 );
 
-export const GlbViewer = ({ url, label }: { url: string; label: string }) => {
+export const GlbViewer = ({
+  url,
+  label,
+  still = false,
+}: {
+  url: string;
+  label: string;
+  still?: boolean;
+}) => {
   const [ready, setReady] = useState(false);
 
   return (
-    <div className="bg-foreground/5 relative h-72 w-full overflow-hidden rounded-2xl sm:h-96">
+    <div
+      className={
+        still
+          ? "relative size-full"
+          : "bg-tile relative h-80 w-full overflow-hidden rounded-2xl sm:h-112"
+      }
+      data-ready={ready ? "true" : undefined}
+    >
       <LoadBoundary
         fallback={
           <p
@@ -136,18 +155,25 @@ export const GlbViewer = ({ url, label }: { url: string; label: string }) => {
         <Canvas
           aria-label={`3D preview of ${label}. Drag to orbit, scroll or pinch to zoom.`}
           camera={{ fov: 40, position: [6, 4, 6] }}
-          dpr={[1, MAX_DPR]}
+          dpr={still ? 1 : [1, MAX_DPR]}
           frameloop="demand"
-          gl={{ antialias: true, powerPreference: "low-power" }}
+          gl={{
+            alpha: true,
+            antialias: true,
+            powerPreference: "low-power",
+            preserveDrawingBuffer: still,
+          }}
         >
           <hemisphereLight args={["#ffffff", "#8a8f94", 1.6]} />
           <directionalLight intensity={2.2} position={[5, 8, 4]} />
           <Suspense fallback={null}>
             <Model onReady={() => setReady(true)} url={url} />
           </Suspense>
-          <OrbitControls enablePan={false} makeDefault target={[0, 0, 0]} />
+          {still ? null : (
+            <OrbitControls enablePan={false} makeDefault target={[0, 0, 0]} />
+          )}
         </Canvas>
-        {ready ? null : <Loading />}
+        {ready || still ? null : <Loading />}
       </LoadBoundary>
     </div>
   );

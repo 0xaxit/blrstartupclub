@@ -30,7 +30,18 @@ export interface AssetEntry {
   /** "bucket": Cloudflare R2 (NEXT_PUBLIC_ASSET_BASE); "site": in git under public/. */
   source: "bucket" | "site";
   licence: AssetLicence;
+  /** Site path of a pre-rendered thumbnail (models only), if one exists. */
+  thumb?: string;
 }
+
+/** "landmark-paperandpie.glb" -> "Landmark Paperandpie". */
+export const titleOf = (assetPath: string) =>
+  (assetPath.split("/").at(-1) ?? assetPath)
+    .replace(/\.[^.]+$/u, "")
+    .split(/[-_\s]+/u)
+    .filter(Boolean)
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(" ");
 
 export const CATEGORIES: { id: AssetCategory; label: string }[] = [
   { id: "models", label: "3D models" },

@@ -31,6 +31,7 @@ const projectPath = (...parts: string[]) =>
   // oxlint-disable-next-line eslint/no-inline-comments
   path.join(/* turbopackIgnore: true */ ROOT, ...parts);
 
+const THUMB_FOLDER = "asset-thumbs";
 const LOGO_FOLDERS = ["indiranagar/logos", "indiranagar/jobs"];
 const LICENCE_FILES = ["LICENSE-ASSETS.md", "TRADEMARKS.md"];
 
@@ -71,6 +72,21 @@ const readLogos = async () => {
   return folders.flat();
 };
 
+// Thumbnails from scripts/assets/render-thumbs.mjs, keyed by model path.
+const readThumbs = async () => {
+  const names = await readdir(projectPath("public", THUMB_FOLDER), {
+    recursive: true,
+  });
+
+  return new Set(names.filter((name) => name.endsWith(".webp")));
+};
+
+const thumbFor = (assetPath: string, thumbs: Set<string>) => {
+  const name = assetPath.replace(/\.glb$/u, ".webp");
+
+  return thumbs.has(name) ? `/${THUMB_FOLDER}/${name}` : undefined;
+};
+
 const readLicenceFiles = () =>
   Promise.all(
     LICENCE_FILES.map(async (name) => ({
@@ -80,13 +96,17 @@ const readLicenceFiles = () =>
   );
 
 const AssetsPage = async () => {
-  const [logos, licenceFiles] = await Promise.all([
+  const [logos, licenceFiles, thumbs] = await Promise.all([
     readLogos(),
     readLicenceFiles(),
+    readThumbs(),
   ]);
 
   const assets = [
-    ...lock.files.map((file) => entry(file.path, file.bytes, "bucket")),
+    ...lock.files.map((file) => ({
+      ...entry(file.path, file.bytes, "bucket"),
+      thumb: thumbFor(file.path, thumbs),
+    })),
     ...logos,
   ].toSorted((a, b) => a.path.localeCompare(b.path));
 

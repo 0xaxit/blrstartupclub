@@ -9,7 +9,8 @@
     "start": "next start",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "bench": "node scripts/bench/bench.mjs"
+    "bench": "node scripts/bench/bench.mjs",
+    "thumbs": "node scripts/assets/render-thumbs.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -41,6 +41,7 @@ Other scripts:
 | `pnpm build` / `pnpm start` | Production build and server. The build does not need the assets. |
 | `pnpm check` | Lint and format check (Ultracite: oxlint + oxfmt). |
 | `pnpm fix` | Apply the automatic lint and format fixes. |
+| `pnpm thumbs` | With `pnpm dev` running, re-render the `/assets` model thumbnails into `public/asset-thumbs/`. Run it after a model changes and commit the images. |
 
 ## Controls
 
